@@ -16,6 +16,10 @@ Y esta es la ventanita de los pasos 9 y 10:
 
 ![La ventana para pegar el enlace, con los pasos 9 y 10 marcados](guia/wowup-enlace.png)
 
+En el paso 11 tocás **Instalar** (arriba) y termina así (abajo). El número de versión puede ser más nuevo:
+
+![La misma ventana, con el botón Instalar del paso 11 y, abajo, el cartel de Instalado](guia/wowup-listo.png)
+
 1. Cerrá el juego del todo.
 2. Bajá **WowUp-CF** desde [este enlace directo](https://github.com/WowUp/WowUp.CF/releases/download/v2.26.0/WowUp-CF-Setup-2.26.0.exe). Es un programa gratis que instala y actualiza add-ons. No uses el botón de su página principal: ese baja otra edición, que no trae los add-ons de CurseForge.
    - **Tenés que ver:** un archivo `WowUp-CF-Setup` en Descargas.
@@ -31,11 +35,13 @@ Y esta es la ventanita de los pasos 9 y 10:
    - **Tenés que ver:** una ventanita que dice **Instalar addon desde URL**.
 9. En **URL del addon**, pegá este enlace: `https://github.com/fatfrodo-dev/GrimorioDeOro`
 10. Tocá **Importar** (*Import*).
-    - **Tenés que ver:** el Grimorio, con un botón **Instalar** al lado.
+    - **Tenés que ver:** **GrimorioDeOro**, con la foto de un gato, y un botón **Instalar** a la derecha.
 11. Tocá **Instalar**.
     - **Tenés que ver:** un tilde verde y **¡Instalado!** Ya podés cerrar WowUp.
 12. Entrá al juego con tu personaje, escribí `/grimorio` en el chat y apretá Enter.
-    - **Tenés que ver:** el libro abierto. También se abre con su botón en el minimapa.
+    - **Tenés que ver:** el libro abierto, como en esta foto y con el nombre de tu personaje. También se abre con su botón en el minimapa.
+
+![El Grimorio abierto en la primera página](guia/libro.jpg)
 
 **¿No se abre el libro?** En la pantalla donde elegís el personaje, abrí la lista de add-ons, abajo a la izquierda, y fijate que el Grimorio y Auctionator estén tildados.
 
