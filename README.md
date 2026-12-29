@@ -51,13 +51,12 @@ Cuando te digan que hay una versión nueva:
 
 ![WowUp, con los pasos 2 a 4 marcados](guia/wowup-actualizar.png)
 
-En la foto se ve otro add-on. Vos buscá el renglón del Grimorio.
-
 1. Cerrá el juego.
 2. Abrí WowUp y, a la izquierda, tocá **Mis addons** (*My Addons*).
-3. Fijate que diga **World of Warcraft: Forever** y tocá **Buscar actualizaciones** (*Check Updates*).
-   - **Tenés que ver:** un botón **Actualizar** al lado del Grimorio. Si no aparece, ya tenés la última.
-4. Tocá **Actualizar** (*Update*), esperá a que termine y volvé a entrar al juego.
+3. Fijate que diga **World of Warcraft: Forever** y tocá **Buscar actualizaciones** (*Check Updates*), arriba a la derecha. No te saltees este paso: sin eso, la versión nueva puede no aparecer.
+   - **Tenés que ver:** **GrimorioDeOro**, con la foto del gato y un botón **Actualizar** al lado. Si no tiene ese botón, ya tenés la última.
+4. Tocá **Actualizar** (*Update*) en ese renglón, no **Actualizar todo**.
+   - **Tenés que ver:** que dice **Copiando** y que, al terminar, el botón ya no está. Volvé a entrar al juego.
 
 Tus datos y opciones no se pierden.
 
