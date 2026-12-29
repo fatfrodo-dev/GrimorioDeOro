@@ -66,17 +66,17 @@ Sirve para errores, para consejos que te parecen malos y para cosas que no se en
 
 ### Mandar un aviso (cada vez)
 
-1. En el juego, dejá el problema a la vista y apretá **Windows + Mayús + S**. Marcá con el ratón la parte que querés mostrar.
-2. Abrí **[Avisar un problema](https://github.com/fatfrodo-dev/GrimorioDeOro/issues/new?template=aviso.yml)**. Si te pide entrar, usá tu cuenta de GitHub.
+1. **Sacar la captura.** En el juego, dejá el problema a la vista y apretá **Windows + Mayús + S**. Marcá con el ratón la parte que querés mostrar. La imagen queda copiada, lista para pegar.
+2. **Abrir el formulario.** Entrá a **[Avisar un problema](https://github.com/fatfrodo-dev/GrimorioDeOro/issues/new?template=aviso.yml)**. Si te pide entrar, usá tu cuenta de GitHub.
    - **Tenés que ver:** un formulario con el recuadro **¿Qué pasó?**
-3. En el título, después de "Aviso:", poné tres o cuatro palabras. Por ejemplo, "vara que no puedo usar".
-4. Hacé clic en **¿Qué pasó?** y apretá **Ctrl + V**.
+3. **Ponerle título.** Después de "Aviso:", escribí tres o cuatro palabras. Por ejemplo, "vara que no puedo usar".
+4. **Pegar la captura.** Hacé clic en **¿Qué pasó?** y apretá **Ctrl + V**.
    - **Tenés que ver:** un renglón nuevo con el nombre de la imagen. Esperá a que termine de subir.
-5. Abajo de la imagen, contá qué pasó y qué esperabas, con tus palabras.
-6. Volvé al juego, escribí `/grimorio reporte` y apretá Enter. Tocá **Seleccionar todo** y apretá **Ctrl + C**.
-7. Volvé al formulario, hacé clic en **El texto del libro** y apretá **Ctrl + V**.
-   - **Tenés que ver:** un texto con la versión del libro, tu clase y tu nivel. No lleva tu nombre, tu cuenta ni tu reino.
-8. Tocá el botón verde de abajo (*Create*).
+5. **Contar el problema.** Abajo de la imagen, escribí qué pasó y qué esperabas, con tus palabras.
+6. **Copiar los datos del libro.** Volvé al juego, escribí `/grimorio reporte` y apretá Enter. Tocá **Seleccionar todo** y apretá **Ctrl + C**. Es un texto con tu clase, tu nivel y la versión del libro, para encontrar el error más rápido. No lleva tu nombre, tu cuenta ni tu reino.
+7. **Pegar esos datos.** Volvé al formulario, hacé clic en **El texto del libro** y apretá **Ctrl + V**.
+   - **Tenés que ver:** el mismo texto que copiaste.
+8. **Enviar el aviso.** Tocá el botón verde de abajo (*Create*).
    - **Tenés que ver:** tu aviso publicado, con un número. Listo.
 
 Un aviso por problema. Cualquiera puede verlos: si en la captura aparece el chat o tu nombre, marcá solo la parte del problema. Cuando haya respuesta, GitHub te escribe por correo.
