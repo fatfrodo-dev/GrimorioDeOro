@@ -8,20 +8,28 @@ Un libro dentro de WoW Forever que lee tus bolsas, tu banco, tus profesiones y l
 
 Son unos diez minutos y no hace falta ninguna cuenta. Hacé un paso por vez: abajo de cada uno dice qué tenés que ver.
 
+WowUp se ve así, con el número de cada paso:
+
+![WowUp, con los pasos 5 a 8 marcados](guia/wowup-instalar.png)
+
+Y esta es la ventanita de los pasos 9 y 10:
+
+![La ventana para pegar el enlace, con los pasos 9 y 10 marcados](guia/wowup-enlace.png)
+
 1. Cerrá el juego del todo.
 2. Bajá **WowUp-CF** desde [este enlace directo](https://github.com/WowUp/WowUp.CF/releases/download/v2.26.0/WowUp-CF-Setup-2.26.0.exe). Es un programa gratis que instala y actualiza add-ons. No uses el botón de su página principal: ese baja otra edición, que no trae los add-ons de CurseForge.
    - **Tenés que ver:** un archivo `WowUp-CF-Setup` en Descargas.
 3. Abrí ese archivo con doble clic y esperá a que termine.
    - **Tenés que ver:** WowUp abierto. Si antes sale un cartel azul de Windows, tocá **Más información** y **Ejecutar de todas formas**.
 4. Si te pregunta por la telemetría, elegí lo que quieras: no cambia nada.
-5. Tocá la pestaña **Obtener addons** (en inglés, *Get Addons*).
-6. En la lista **World of Warcraft**, elegí **World of Warcraft: Forever**.
+5. A la izquierda, tocá **Obtener addons** (en inglés, *Get Addons*).
+6. Arriba, en la lista **World of Warcraft**, elegí **World of Warcraft: Forever**.
    - **Tenés que ver:** ese nombre elegido. Si no está, abrí Battle.net, dejá que se actualice y volvé a abrir WowUp.
-7. En **Buscar**, escribí `Auctionator` y apretá Enter. En el renglón que se llama justo así, tocá **Instalar**. El libro lo usa para saber los precios.
-   - **Tenés que ver:** que ese renglón ya no ofrece instalarlo.
-8. En la misma pestaña, tocá **Instalar desde URL** (*Install from URL*).
-   - **Tenés que ver:** una ventanita con un lugar para escribir.
-9. Pegá ahí este enlace: `https://github.com/fatfrodo-dev/GrimorioDeOro`
+7. En **Buscar**, escribí `Auctionator` y apretá Enter. Salen varios parecidos: el tuyo se llama solo **Auctionator** y tiene un martillo. En ese renglón, tocá **Instalar**. El libro lo usa para saber los precios.
+   - **Tenés que ver:** que ese renglón ahora dice **Instalado**, en gris.
+8. Arriba a la derecha, tocá **Instalar desde URL** (*Install from URL*).
+   - **Tenés que ver:** una ventanita que dice **Instalar addon desde URL**.
+9. En **URL del addon**, pegá este enlace: `https://github.com/fatfrodo-dev/GrimorioDeOro`
 10. Tocá **Importar** (*Import*).
     - **Tenés que ver:** el Grimorio, con un botón **Instalar** al lado.
 11. Tocá **Instalar**.
@@ -35,8 +43,12 @@ Son unos diez minutos y no hace falta ninguna cuenta. Hacé un paso por vez: aba
 
 Cuando te digan que hay una versión nueva:
 
+![WowUp, con los pasos 2 a 4 marcados](guia/wowup-actualizar.png)
+
+En la foto se ve otro add-on. Vos buscá el renglón del Grimorio.
+
 1. Cerrá el juego.
-2. Abrí WowUp y tocá la pestaña **Mis addons** (*My Addons*).
+2. Abrí WowUp y, a la izquierda, tocá **Mis addons** (*My Addons*).
 3. Fijate que diga **World of Warcraft: Forever** y tocá **Buscar actualizaciones** (*Check Updates*).
    - **Tenés que ver:** un botón **Actualizar** al lado del Grimorio. Si no aparece, ya tenés la última.
 4. Tocá **Actualizar** (*Update*), esperá a que termine y volvé a entrar al juego.
