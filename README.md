@@ -26,7 +26,7 @@ Y esta es la ventanita de los pasos 9 y 10:
 6. Arriba, en la lista **World of Warcraft**, elegí **World of Warcraft: Forever**.
    - **Tenés que ver:** ese nombre elegido. Si no está, abrí Battle.net, dejá que se actualice y volvé a abrir WowUp.
 7. En **Buscar**, escribí `Auctionator` y apretá Enter. Salen varios parecidos: el tuyo se llama solo **Auctionator** y tiene un martillo. En ese renglón, tocá **Instalar**. El libro lo usa para saber los precios.
-   - **Tenés que ver:** que ese renglón ahora dice **Instalado**, en gris.
+   - **Tenés que ver:** que ese renglón ahora dice **Instalado**, en gris. Si ya lo tenías, lo dice de entrada: seguí de largo.
 8. Arriba a la derecha, tocá **Instalar desde URL** (*Install from URL*).
    - **Tenés que ver:** una ventanita que dice **Instalar addon desde URL**.
 9. En **URL del addon**, pegá este enlace: `https://github.com/fatfrodo-dev/GrimorioDeOro`
@@ -54,6 +54,15 @@ En la foto se ve otro add-on. Vos buscá el renglón del Grimorio.
 4. Tocá **Actualizar** (*Update*), esperá a que termine y volvé a entrar al juego.
 
 Tus datos y opciones no se pierden.
+
+### Si ya usás CurseForge
+
+No hace falta que lo desinstales. Elegí una de estas dos formas, así los dos programas no actualizan lo mismo:
+
+- **La más simple:** seguí con CurseForge para tus otros add-ons y usá WowUp solo para el Grimorio. En WowUp no toques **Actualizar todo**.
+- **Todo junto:** actualizá todos con WowUp y dejá de hacerlo desde CurseForge. WowUp reconoce los que ya tenés. Si alguno no lo reconoce, ese seguí actualizándolo como hasta ahora.
+
+El Grimorio no está en CurseForge: ese se actualiza siempre con WowUp.
 
 ## Qué hacer la primera vez
 
