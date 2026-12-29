@@ -1,0 +1,30 @@
+GRIMORIO DEL AVENTURERO, versión 0.17.1 (WoW Forever)
+
+Abrir: botón del libro en el minimapa, o escribir /grimorio (o /gri). También con una tecla, que se elige en Opciones, arriba a la derecha.
+Pestañas: Inicio, Mi personaje (Equipo y Bolsas), Mazmorras (Mazmorras y Bandas), Profesiones, Hacer oro (con el Diario de oro) y Objetos. Las hojas de Mi personaje y de Mazmorras se cambian con la lengüeta de cuero del borde. Arriba a la derecha: Ayuda (Guía, Consejos y Sobre el libro) y Opciones
+Desde las bolsas: Mayús + Alt + clic en un objeto abre el libro ahí.
+Marcas: el círculo al lado de "Mapa" guarda un lugar; el sello del pie abre "Mis marcas". En el mapa, Alt + clic deja una marca donde quieras, y el ojo de arriba muestra o esconde lo de otros add-ons.
+Mayús sobre una pieza de equipo dice qué suma y qué resta.
+Comandos: /grimorio tutorial, mazmorras (abre un jefe y dice qué pudo leer del juego), opciones, centrar, minimapa, tooltip, reporte (arma un texto para avisar de un problema), prueba (dice qué pudo leer), autoprueba (recorre el libro solo, mide todo y saca una foto de cada pantalla; no vende, no compra y no gasta)
+
+Necesita Auctionator para ver los precios de tu subasta. Para mayor precisión, se recomienda sumar TradeSkillMaster (add-on y aplicación de escritorio): mantiene al día las ventas de todos los reinos. Sin TradeSkillMaster el libro funciona igual, con datos de referencia.
+
+Créditos y agradecimientos
+- Creado por Fat Frodø.
+- Recetas, objetos, misiones y botín: LibForeverProfessions, SkillUp Forever, ForeverDB y wow-forever-items.
+- Dónde salen las vetas, las plantas y los bancos de peces: GatherLite, de Wuild, y ForeverNodes, de Lvcid (los dos con licencia MIT; el texto, en LICENCIAS.txt), y ForeverDB.
+- Dibujos de las lengüetas de cuero: Lorc, https://game-icons.net, con licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Están pasados a dorado y puestos sobre cuero.
+- Peso de cada número del equipo: simulador WoWSims Forever y guías de Warcraft Tavern e Icy Veins.
+- Nivel y rango de los monstruos y misiones de grupo: cmangos classic-db.
+- Mazmorras y bandas: jefes y partes, AllTheThings; botín, ForeverDB; posición y habilidades de los jefes, bases públicas de WoW Classic (cmangos). El nombre y el texto de cada habilidad los da el juego.
+- Qué criaturas soltaron cada pieza: Forever Drop Tables contributors, https://github.com/valcheffnet/DropTables, con licencia CC BY-SA 4.0. Los registros de Azar.lua se comparten con esa misma licencia.
+- Precios de tu subasta: Auctionator, de plusmouse y borjamacare.
+- Ventas por día y precio de otros reinos: TradeSkillMaster, de Sapu94. Pricing data from TradeSkillMaster, https://tradeskillmaster.com (23/12/2026).
+
+Antes de usarlo
+- Son sugerencias, no pasos que haya que seguir al pie de la letra. La decisión final es tuya.
+- Lo diseñó y programó una inteligencia artificial, con las decisiones y las pruebas de Fat Frodø. Puede tener errores.
+- Los precios salen de tu último escaneo de la subasta y cambian todo el tiempo. Las ganancias son un cálculo, no una promesa.
+- Se ofrece tal como está, sin garantías, y se usa bajo tu propio riesgo: el autor no se hace responsable del oro, los objetos o los datos que se pierdan.
+- No envía información: lo que anota queda en tu PC.
+- Es el proyecto gratuito de un jugador. Blizzard Entertainment no lo hizo, no lo avala ni lo patrocina. World of Warcraft® y Blizzard® son marcas registradas de Blizzard Entertainment, Inc. en EE. UU. y otros países. El arte y los sonidos del juego son suyos.

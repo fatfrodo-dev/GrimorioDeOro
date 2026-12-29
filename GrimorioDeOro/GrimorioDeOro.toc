@@ -1,0 +1,75 @@
+## Interface: 16001
+## Title: |cffffd100Grimorio del Aventurero|r
+## Notes: Un libro que lee tus bolsas, banco, profesiones y precios de Auctionator, y te dice qué guardar, vender, fabricar y ponerte.
+## Author: Fat Frodø
+## Version: 0.17.1
+## Category: Professions
+## OptionalDeps: Auctionator, TradeSkillMaster, BagBrother, Bagnon
+## SavedVariables: GrimorioDeOroDB
+## SavedVariablesPerCharacter: GrimorioDeOroPJ
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## AddonCompartmentFunc: GrimorioDeOro_Abrir
+
+Idioma.lua
+Datos.lua
+Fuentes.lua
+Series.lua
+Recursos.lua
+Formas.lua
+Vendedores.lua
+Equipo.lua
+Efectos.lua
+Tocayos.lua
+Clases.lua
+Orden.lua
+Extras_datos.lua
+Horda.lua
+Cosas.lua
+Motor.lua
+Juego.lua
+Plan.lua
+Donde.lua
+Azar.lua
+Origenes.lua
+Elites.lua
+Intendentes.lua
+Vestir.lua
+Animar.lua
+Piezas.lua
+Tinta.lua
+Medallas.lua
+Libro.lua
+Extras.lua
+Junto.lua
+Viene.lua
+Zonas.lua
+Ambiente.lua
+MapaLimpio.lua
+Lugares.lua
+Marcas.lua
+Mazmorras_datos.lua
+Mazmorras.lua
+Misiones.lua
+Mazmorras_hojas.lua
+Paginas.lua
+Metas.lua
+Oro.lua
+Cajones.lua
+Profesiones.lua
+Objetos.lua
+Persona.lua
+Ventas.lua
+Porque.lua
+Reporte.lua
+Pasos.lua
+Paso.lua
+Diario.lua
+Dia.lua
+Graficos.lua
+Guia.lua
+Opciones.lua
+Info.lua
+Tutorial.lua
+Autoprueba.lua
+Tooltip.lua
+Inicio.lua

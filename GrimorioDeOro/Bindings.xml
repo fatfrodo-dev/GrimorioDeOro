@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="GRIMORIODEORO_ABRIR" category="Grimorio del Aventurero">
+		GrimorioDeOro_Abrir()
+	</Binding>
+	<Binding name="GRIMORIODEORO_BUSCAR" category="Grimorio del Aventurero">
+		GrimorioDeOro_Buscar()
+	</Binding>
+</Bindings>

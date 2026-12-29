@@ -1,0 +1,77 @@
+name: Publicar versión
+
+# Subir código solo lo comprueba. Se publica únicamente cuando el dueño toca "Run workflow".
+on:
+  push:
+    branches: [main]
+    paths: ["GrimorioDeOro/**", ".github/publicar/**", ".github/workflows/publicar.yml", "LICENSE", "DATOS-Y-LICENCIAS.md"]
+  workflow_dispatch:
+    inputs:
+      ensayo:
+        description: "Solo ensayar (no publica nada)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.event_name }}
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Comprobar y armar los dos archivos
+        run: python3 .github/publicar/armar.py salida
+
+  publicar:
+    needs: comprobar
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ENSAYO: ${{ inputs.ensayo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Armar los dos archivos
+        id: armar
+        run: python3 .github/publicar/armar.py salida
+      - name: Subirlos a un borrador, compararlos y publicar
+        env:
+          VERSION: ${{ steps.armar.outputs.version }}
+          ZIP: ${{ steps.armar.outputs.zip }}
+        run: |
+          set -euo pipefail
+          if [ "$ENSAYO" = "true" ]; then
+            etiqueta="ensayo-$GITHUB_RUN_ID"
+          else
+            etiqueta="$VERSION"
+            if gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' | grep -Fxq "$VERSION"; then
+              echo "::error::La versión $VERSION ya existe en la página. No se cambió nada."
+              exit 1
+            fi
+          fi
+          # si algo falla antes de publicar, no queda un borrador a medias
+          listo=no
+          trap '[ "$listo" = si ] || gh release delete "$etiqueta" --yes || true' EXIT
+          gh release create "$etiqueta" "salida/$ZIP" salida/release.json --draft --title "$etiqueta" --notes-file .github/publicar/novedades.md --target "$GITHUB_SHA"
+          gh release download "$etiqueta" --dir bajado
+          diff -r salida bajado
+          if [ "$ENSAYO" = "true" ]; then
+            echo "Ensayo bien: los dos archivos llegaron idénticos. El borrador se borra ahora." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release edit "$etiqueta" --draft=false --latest
+          listo=si
+          echo "Publicada la versión $VERSION." | tee -a "$GITHUB_STEP_SUMMARY"
