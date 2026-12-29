@@ -1,1 +1,86 @@
-# GrimorioDeOro
+# Grimorio del Aventurero
+
+Un libro dentro de WoW Forever que lee tus bolsas, tu banco, tus profesiones y los precios de tu subasta, y te dice qué vender, qué guardar, qué fabricar y qué equipo te conviene. Está en español.
+
+> **Es una versión de prueba.** El add-on está en desarrollo: puede tener errores y consejos equivocados, y va a cambiar seguido. Antes de vender, comprar o romper algo valioso, revisalo dos veces. No vende ni compra solo, y no envía datos a ningún lado.
+
+## 1. Instalarlo (una sola vez)
+
+Son unos diez minutos y no hace falta ninguna cuenta. Hacé un paso por vez: abajo de cada uno dice qué tenés que ver.
+
+1. Cerrá el juego del todo.
+2. Bajá **WowUp-CF** desde [este enlace directo](https://github.com/WowUp/WowUp.CF/releases/download/v2.26.0/WowUp-CF-Setup-2.26.0.exe). Es un programa gratis que instala y actualiza add-ons. No uses el botón de su página principal: ese baja otra edición, que no trae los add-ons de CurseForge.
+   - **Tenés que ver:** un archivo `WowUp-CF-Setup` en Descargas.
+3. Abrí ese archivo con doble clic y esperá a que termine.
+   - **Tenés que ver:** WowUp abierto. Si antes sale un cartel azul de Windows, tocá **Más información** y **Ejecutar de todas formas**.
+4. Si te pregunta por la telemetría, elegí lo que quieras: no cambia nada.
+5. Tocá la pestaña **Obtener addons** (en inglés, *Get Addons*).
+6. En la lista **World of Warcraft**, elegí **World of Warcraft: Forever**.
+   - **Tenés que ver:** ese nombre elegido. Si no está, abrí Battle.net, dejá que se actualice y volvé a abrir WowUp.
+7. En **Buscar**, escribí `Auctionator` y apretá Enter. En el renglón que se llama justo así, tocá **Instalar**. El libro lo usa para saber los precios.
+   - **Tenés que ver:** que ese renglón ya no ofrece instalarlo.
+8. En la misma pestaña, tocá **Instalar desde URL** (*Install from URL*).
+   - **Tenés que ver:** una ventanita con un lugar para escribir.
+9. Pegá ahí este enlace: `https://github.com/fatfrodo-dev/GrimorioDeOro`
+10. Tocá **Importar** (*Import*).
+    - **Tenés que ver:** el Grimorio, con un botón **Instalar** al lado.
+11. Tocá **Instalar**.
+    - **Tenés que ver:** un tilde verde y **¡Instalado!** Ya podés cerrar WowUp.
+12. Entrá al juego con tu personaje, escribí `/grimorio` en el chat y apretá Enter.
+    - **Tenés que ver:** el libro abierto. También se abre con su botón en el minimapa.
+
+**¿No se abre el libro?** En la pantalla donde elegís el personaje, abrí la lista de add-ons, abajo a la izquierda, y fijate que el Grimorio y Auctionator estén tildados.
+
+## 2. Actualizarlo
+
+Cuando te digan que hay una versión nueva:
+
+1. Cerrá el juego.
+2. Abrí WowUp y tocá la pestaña **Mis addons** (*My Addons*).
+3. Fijate que diga **World of Warcraft: Forever** y tocá **Buscar actualizaciones** (*Check Updates*).
+   - **Tenés que ver:** un botón **Actualizar** al lado del Grimorio. Si no aparece, ya tenés la última.
+4. Tocá **Actualizar** (*Update*), esperá a que termine y volvé a entrar al juego.
+
+Tus datos y opciones no se pierden.
+
+## Qué hacer la primera vez
+
+1. Seguí el recorrido que aparece al abrirlo. Dura dos minutos.
+2. Abrí una vez tu banco y la ventana de cada profesión, para que el libro las conozca.
+3. En la casa de subastas, pestaña Auctionator, hacé un escaneo completo. Sin eso, los precios son de referencia.
+4. Entrá a **Mi personaje** y mirá si el equipo que te recomienda tiene sentido para tu clase. Es lo que más sirve revisar.
+5. Mirá **Mazmorras**, **Profesiones** y **Hacer oro**, y fijate si los consejos son para tu nivel, tu clase y tu facción.
+
+**Si jugás con brujo:** el orden de los atributos sale de guías, y cuánto vale cada uno es una estimación. Si algo no te cierra, avisá.
+
+## 3. Avisar un problema
+
+Sirve para errores, para consejos que te parecen malos y para cosas que no se entienden. Para esto sí necesitás una cuenta gratis de GitHub, una sola vez.
+
+### Crear la cuenta (una sola vez)
+
+1. Entrá a [github.com/signup](https://github.com/signup). La página está en inglés.
+2. Completá tu correo, una contraseña y un nombre de usuario. **El nombre se ve en público:** usá un apodo.
+3. Te llega un código por correo. Copialo en la página.
+   - **Tenés que ver:** tu cuenta abierta, sin que te pida nada más. Si te ofrece planes pagos, elegí el gratis (*Free*).
+
+### Mandar un aviso (cada vez)
+
+1. En el juego, dejá el problema a la vista y apretá **Windows + Mayús + S**. Marcá con el ratón la parte que querés mostrar.
+2. Abrí **[Avisar un problema](https://github.com/fatfrodo-dev/GrimorioDeOro/issues/new?template=aviso.yml)**. Si te pide entrar, usá tu cuenta de GitHub.
+   - **Tenés que ver:** un formulario con el recuadro **¿Qué pasó?**
+3. En el título, después de "Aviso:", poné tres o cuatro palabras. Por ejemplo, "vara que no puedo usar".
+4. Hacé clic en **¿Qué pasó?** y apretá **Ctrl + V**.
+   - **Tenés que ver:** un renglón nuevo con el nombre de la imagen. Esperá a que termine de subir.
+5. Abajo de la imagen, contá qué pasó y qué esperabas, con tus palabras.
+6. Volvé al juego, escribí `/grimorio reporte` y apretá Enter. Tocá **Seleccionar todo** y apretá **Ctrl + C**.
+7. Volvé al formulario, hacé clic en **El texto del libro** y apretá **Ctrl + V**.
+   - **Tenés que ver:** un texto con la versión del libro, tu clase y tu nivel. No lleva tu nombre, tu cuenta ni tu reino.
+8. Tocá el botón verde de abajo (*Create*).
+   - **Tenés que ver:** tu aviso publicado, con un número. Listo.
+
+Un aviso por problema. Cualquiera puede verlos: si en la captura aparece el chat o tu nombre, marcá solo la parte del problema. Cuando haya respuesta, GitHub te escribe por correo.
+
+---
+
+Creado por Fat Frodø. De dónde salen los datos y con qué licencia: [DATOS-Y-LICENCIAS.md](DATOS-Y-LICENCIAS.md). Proyecto gratuito, sin relación con Blizzard Entertainment.

@@ -1,0 +1,20 @@
+name: Avisar un problema
+description: Algo anda mal, no se entiende o un consejo te parece equivocado
+title: "Aviso: "
+body:
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué pasó?
+      description: Con tus palabras. Para sumar una captura, pegala acá con Ctrl + V o arrastrala.
+      placeholder: "Ejemplo: me recomienda una vara que mi brujo no puede usar."
+    validations:
+      required: true
+  - type: textarea
+    id: reporte
+    attributes:
+      label: El texto del libro
+      description: "En el juego escribí /grimorio reporte, tocá Seleccionar todo, copialo con Ctrl + C y pegalo acá."
+  - type: markdown
+    attributes:
+      value: "Los avisos son públicos. Si en la captura se ve el chat o tu nombre y no querés mostrarlos, recortala."
