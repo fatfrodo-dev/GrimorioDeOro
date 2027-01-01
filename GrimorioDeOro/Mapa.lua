@@ -9,6 +9,7 @@ G.Mapa = X
 local tema, vino -- lo que se está mostrando (nada: tus marcas), y la página desde donde se pidió
 local elegida -- la nota elegida, por su clave
 local T, titulo, dice = {}, PAGINA, nil -- las notas de ahora
+local LEJANO = "cruzando el mar"
 local visto, vistaDe = {}, nil -- las marcas que ya se escribieron una vez, y para qué se acomodó la vista
 local pagina
 
@@ -206,10 +207,17 @@ local function hacerNota(p, k, x, y, w, alto)
 	end)
 	return f
 end
+-- está del otro lado del mar: no hay camino para dibujar ni distancia para decir
+local function cruzaElMar(e)
+	local x = M.Yo()
+	return x and e and e.ux and not e.zona and (x > 1480) ~= (e.ux > 1480)
+end
+local function cuanto(e, yo) -- a qué distancia y hacia dónde
+	if e and not e.hecha and not e.zona and e.mapa and e.x then return K.Hasta(e, yo) end
+end
 local function medir(f, yo)
 	local e = f.e
-	local d, giro
-	if e and not e.hecha and not e.zona and e.mapa and e.x then d, giro = K.Hasta(e, yo) end
+	local d, giro = cuanto(e, yo)
 	f.m:SetText(e and e.cuenta or d and K.Metros(d) or "")
 	f.flecha:SetShown(d ~= nil)
 	if d then f.flecha:SetRotation(giro) end
@@ -236,7 +244,7 @@ local function escribir(f, e, nueva)
 	local resto = angosta and f.w - x - 14 or f.w - x - 120
 	for _, t in ipairs({ f.t, f.d }) do
 		t:ClearAllPoints()
-		t.ancho = t == f.t and resto or angosta and resto - 72 or resto
+		t.ancho = t == f.t and resto or angosta and (e.cuenta or cuanto(e, K.MiLugar())) and resto - 72 or resto
 		t:SetWidth(t.ancho)
 	end
 	local solo = e.d == "" and not angosta
@@ -244,7 +252,7 @@ local function escribir(f, e, nueva)
 	f.d:SetPoint("TOPLEFT", x, -(angosta and 28 or 31))
 	Z.nombre(f.t, e.t, 15, angosta, 12, 12)
 	if angosta then -- un nombre largo va en dos renglones, y lo demás baja un poco
-		local baja = f.t.renglones and 5 or 0
+		local baja = f.t.renglones and 3 or 0
 		f.t:SetPoint("TOPLEFT", x, -(f.t.renglones and 3 or 7))
 		f.d:SetPoint("TOPLEFT", x, -(28 + baja))
 		f.m:SetPoint("TOPRIGHT", f, "TOPRIGHT", -derecha, -28 - baja)
@@ -282,9 +290,8 @@ local function hacerPie(p, x, y, w)
 	q:SetPoint("TOPLEFT", x, -y)
 	q:SetSize(w, ancha and 120 or 116)
 	q.t = en(q, 0, 0, 17, Z.VINO, "LEFT", w - 40, nil, true)
-	q.d = en(q, 0, 24, 13, Z.TINTA, "LEFT", w - 40)
+	q.d = en(q, 0, ancha and 24 or 4, 13, Z.TINTA, "LEFT", w - 40)
 	q.t:SetShown(ancha)
-	q.d:SetShown(ancha)
 	q.c = Z.campo(q, 0, ancha and -1 or 0, ancha and 250 or w, 22, 40)
 	Z.ayuda(q.c, "Nombre de tu marca", "Escribí para qué es y apretá Entrar.")
 	q.c:HookScript("OnEditFocusLost", function(self)
@@ -293,7 +300,7 @@ local function hacerPie(p, x, y, w)
 		L.Refrescar(true)
 	end)
 	q.chinche = Z.sellar(q, w - 18, 14, 32)
-	local y1 = ancha and 48 or 26
+	local y1 = ancha and 48 or 28
 	q.sigue = Z.casilla(q, 0, y1, "Seguirla", function() return T.ve and T.ve.m and T.ve.m.elegida end, function(v)
 		local e = T.ve
 		if not e then return end
@@ -308,7 +315,7 @@ local function hacerPie(p, x, y, w)
 		K.Sacar(e.m)
 		L.Refrescar()
 	end, 12)
-	local y2 = ancha and 84 or 58
+	local y2 = ancha and 84 or 68 -- en el papel abierto, el doblez pasa entre los dos renglones
 	q.y2 = y2
 	q.juego = Z.boton(q, 0, y2, 130, 24, "Mapa del juego", nil, function() G.VerEnJuego(T.ve and (T.ve.l or T.ve)) end, 12)
 	Z.ayuda(q.juego, "Mapa del juego", "Lo abre en esa zona. Al cerrarlo, vuelve el libro.")
@@ -324,12 +331,18 @@ local function ponerPie(q)
 	local suya = m and not m.clave and not m.quien -- una marca que dejaste vos: tiene el nombre que le quieras poner
 	local hay = e ~= nil and not e.zona
 	q.t:SetShown(ancha and e ~= nil and not suya)
-	q.d:SetShown(ancha and e ~= nil)
+	q.d:SetShown(e ~= nil and (ancha or not suya and hay))
 	q.c:SetShown(suya or false)
 	if suya and not q.c:HasFocus() then q.c:SetText(m.t or "Tu marca") end
 	if e then
 		Z.nombre(q.t, e.t, 17)
-		q.d:SetText(e.zona and e.d or (e.d ~= "" and e.d .. " " or "") .. (e.x and not e.d:find("%(%d") and string.format("(%.0f, %.0f)", e.x, e.y) or ""))
+		local sitio = e.x and string.format("(%.0f, %.0f)", e.x, e.y) or ""
+		local mar = cruzaElMar(e) and LEJANO or nil
+		if e.zona then q.d:SetText(e.d)
+		elseif ancha then
+			local s = (e.d ~= "" and e.d .. " " or "") .. (e.d:find("%(%d") and "" or sitio)
+			Z.mejor(q.d, mar and s .. ", " .. mar or s, mar and sitio .. ", " .. mar or s)
+		else Z.mejor(q.d, mar and sitio .. ", " .. mar or sitio, sitio) end
 	end
 	q.sigue:SetShown(hay and not e.hecha)
 	q.sigue:refrescar()
@@ -368,7 +381,7 @@ local function hacer(p)
 	en(v, 0, 104, 15, Z.TINTA, "CENTER", H):SetText("Tocá este redondel donde lo veas")
 	en(v, 0, 128, 12, Z.SUAVE, "CENTER", H):SetText("En recetas, instructores, misiones y vendedores.")
 	en(v, 0, 146, 12, Z.SUAVE, "CENTER", H):SetText("O en este mapa, con Alt + clic.")
-	p.vacia = v
+	p.vacia = { v }
 	-- la derecha: el mapa, y debajo lo que se puede hacer
 	local raiz = M.Hacer(p)
 	F.Hacer(raiz)
@@ -387,11 +400,37 @@ local function hacer(p)
 	q.titulo:SetPoint("TOPLEFT", MARGEN, -10)
 	Z.pluma(q, MARGEN, 44, W, 2)
 	Z.pluma(q, MARGEN, 47, W * 0.62, 1)
-	hacerLista(q, MARGEN - 14, 54, W + 8, 5, 52)
-	hacerPie(q, MARGEN, 326, W)
-	q.volver = Z.pasar(q, MARGEN + 34, 440, W - 34, "Volver", true, function() X.Volver() end)
+	hacerLista(q, MARGEN - 14, 54, W + 8, 5, 48)
+	hacerPie(q, MARGEN, 302, W)
+	local u = CreateFrame("Frame", nil, q) -- lo mismo que en la hoja, a la medida de este margen
+	u:SetPoint("TOPLEFT", MARGEN, -96)
+	u:SetSize(W, 170)
+	u.s = Z.chinche(u, W / 2, 34, 52)
+	u.s:EnableMouse(false)
+	for k, t in ipairs({ "Tocá este redondel", "donde lo veas" }) do en(u, 0, 62 + k * 19, 15, Z.TINTA, "CENTER", W):SetText(t) end
+	for k, t in ipairs({ "En recetas, instructores,", "misiones y vendedores.", "O en el mapa, con Alt + clic." }) do en(u, 0, 110 + k * 17, 12, Z.SUAVE, "CENTER", W):SetText(t) end
+	p.vacia[2] = u
+	q.volver = Z.pasar(q, MARGEN, 426, W, "Volver", true, function() X.Volver() end)
 	function F.escrito(t) q:SetAlpha(t) end
+	-- el papel de la lámina siempre va encima de lo escrito en la hoja izquierda, y ese texto se corta justo en su borde
+	local entera = h:GetWidth()
+	function F.alDoblar()
+		local alto = 0
+		local function mirar_(f)
+			alto = math.max(alto, f:GetFrameLevel())
+			for _, c in ipairs({ f:GetChildren() }) do mirar_(c) end
+		end
+		mirar_(h)
+		F.orden = alto .. " contra " .. raiz:GetFrameLevel() -- para la autoprueba: cómo lo había dejado el juego
+		if raiz:GetFrameLevel() <= alto then raiz:SetFrameLevel(alto + 1) end
+		h:SetClipsChildren(true)
+	end
+	function F.alBorde(x) -- sin x, como siempre
+		if not x then h:SetClipsChildren(false) end
+		h:SetWidth(x and math.max(1, math.min(entera, x)) or entera)
+	end
 	function F.alCambiar(si)
+		F.alBorde()
 		q:SetShown(si)
 		q:SetAlpha(si and 0 or 1)
 		h:SetShown(not si)
@@ -455,7 +494,7 @@ local function refrescar(p)
 	end
 	p.orden:SetText(not tema and #T > 1 and "La más cercana, primero" or "")
 	p.pregunta:Mostrar(MARGEN + math.ceil(p.titulo:GetStringWidth()) + 10, dice)
-	p.vacia:SetShown(#T == 0)
+	for _, v in ipairs(p.vacia) do v:SetShown(#T == 0) end
 	-- las notas
 	local yo = K.MiLugar()
 	for _, q in ipairs(listas) do
@@ -494,7 +533,7 @@ local function refrescar(p)
 	end
 	local ve = T.ve
 	M.deQuien = ve and ve.mapa
-	M.Marcas(C_, ve and ve.ux and not ve.hecha and not (tema and tema.recorrido) and { clave = ve.cruz or ve.clave } or nil, tema and tema.recorrido ~= nil)
+	M.Marcas(C_, ve and ve.ux and not ve.hecha and not cruzaElMar(ve) and not (tema and tema.recorrido) and { clave = ve.cruz or ve.clave } or nil, tema and tema.recorrido ~= nil)
 	if not tema then
 		for _, e in ipairs(T) do visto[e.clave] = true end
 		visto.ya = true
@@ -534,6 +573,7 @@ function X.MisMarcas()
 	tema, vino, elegida = nil, nil, nil
 end
 function X.Tema() return tema end
+function X.DeDonde() return tema and vino end -- la página desde donde se pidió lo que se ve
 function X.Elegida() return T.ve end
 -- Muestra algo en el mapa del libro: { quien, zona, x, y }, { quien, zonas } (por dónde anda), { quien, territorios } o { quien, recorrido }. Devuelve si pudo
 function G.VerEnMapa(l)

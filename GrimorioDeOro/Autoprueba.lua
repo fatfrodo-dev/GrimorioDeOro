@@ -12,20 +12,10 @@ local caja, pantalla, marcha, antes, avisado, vistas, enMapa, retratados
 -- Lo que cambió en ESTA versión, por página. true: la página entera. Una lista: solo esas pantallas, por un pedazo de su nombre; con "$" al final, las que terminan ahí; con un número, a lo sumo esa cantidad de fotos.
 -- La portada de cada página va siempre. Además de las páginas: "Carteles" (comparar con el juego), "Mapa" y "Paso" (el cartel del paso terminado).
 -- Se rehace con cada versión, para que saque entre 30 y 70 fotos: pruebas/consejos/cambio.py dice qué falta. Si CAMBIO_DE no es la versión instalada, la corta no se fía y hace la completa.
-Ap.CAMBIO_DE = "0.18.0"
+Ap.CAMBIO_DE = "0.18.1"
 Ap.CAMBIO = {
-	["Inicio"] = {},
-	["Hacer oro"] = { { ", por qué", 3 } },
-	["Bolsas y banco"] = { ", por qué Subasta$" },
-	["Profesiones"] = { "parte 2$", "parte 3$", { ", parte 2, Instructor", 2 }, { ", parte 3, ", 8 } },
-	["Objetos"] = { { ", ficha de", 8 }, { ", receta de", 3 } },
-	["Diario"] = { "Hoy, vCon$", "Últimos 30 días, vCon$" },
-	["Guía"] = {},
-	["Opciones"] = {},
 	["Info"] = {},
-	["Lo que viene"] = {},
 	["Mapa"] = true,
-	["Paso"] = true,
 }
 local soloEstas, van -- en la corta: qué vale en la página que se está mirando, y cuántas fotos lleva cada pedazo
 -- ¿va esta pantalla? Con anota, la cuenta.
@@ -989,12 +979,22 @@ local function recorrido(corta)
 			ver("Mapa, lámina a medio abrir " .. k, function() F.Congelar(t) end, { espera = 0.5, igual = true, sinPasar = true })
 		end
 		F.Congelar()
+		-- y de verdad, andando: después de pasar hojas el papel tiene que seguir tapando lo escrito
+		ver("Mapa, lámina abriéndose", function()
+			F.Poner(true)
+			caja.ordenPapel = F.orden
+		end, { espera = 0.8, igual = true, sinPasar = true })
+		dormir(1)
 		ver("Mapa, lámina abierta", function() F.Poner(true, nil, true) end, quieta)
+		ver("Mapa, lámina abierta, la capital", function() M.Ir(2202, 1290, 1.3, true) end, quieta)
 		ver("Mapa, lámina abierta, el continente", function() M.Ir(2430, 940, 0.62, true) end, quieta)
 		ver("Mapa, lámina abierta, el mundo", function() M.Ir(1480, 950, 0.178, true) end, quieta)
 		ver("Mapa, lámina abierta, bien cerca", function() local x, y = M.Lugar(1437, 49.9, 39.4) M.Ir(x, y, 3.2, true) end, quieta)
 		F.Poner(false, nil, true)
 		G.PJ.lamina = abierta
+		probar("Mapa, del otro lado del mar", { quien = "Prueba", t = "Una receta de nombre bien largo", zona = "Marjal Revolcafango", x = 67.8, y = 49 })
+		ver("Mapa, del otro lado del mar, abierta", function() F.Poner(true, nil, true) end, quieta)
+		F.Poner(false, nil, true)
 		G.Mapa.MisMarcas()
 		-- el mapa del juego, y la vuelta al libro
 		if not InCombatLockdown() and WorldMapFrame and not WorldMapFrame:IsShown() then
