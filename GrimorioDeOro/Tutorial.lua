@@ -22,14 +22,14 @@ local PASOS = {
 		{ "lengueta", "Proximo-der", "La lengüeta de cuero lleva a la otra parte del capítulo." },
 		{ "punta", nil, "La punta doblada pasa la hoja." } } },
 	{ p = "Inicio", z = PIE, t = "Lo único que te pido", datos = true, d = "Un escaneo por día en la subasta, con Auctionator. Lo demás lo leo solo.\n\nSi algo está en rojo, tocalo y te digo cómo resolverlo." },
-	{ p = "Inicio", z = hoja(M - 6, 4, H + 12, 500), t = "¿Qué hacemos hoy?", d = "Tocá una puerta y empezá por ahí.", s = {
+	{ p = "Inicio", z = hoja(M - 6, 4, H + 12, 510), t = "¿Qué hacemos hoy?", d = "Tocá una puerta y empezá por ahí.", s = {
 		{ "puerta", { "Hacer oro", "Las Minas de la Muerte" }, "Cuatro puertas: cada una dice qué hay adentro." },
 		{ "puerta", { "Entrar", "Gnomeregan" }, "Abajo, la mazmorra que más te mejora hoy." } }, pie = "A la derecha, lo que no conviene olvidar." },
-	{ p = "Lo que viene", z = IZQ, t = "Lo que viene", d = "En Inicio, la lengüeta Próximo: tu camino, nivel por nivel.", s = {
+	{ p = "Lo que viene", z = IZQ, t = "Próximo", d = "En Inicio, la lengüeta Próximo: tu camino, nivel por nivel.", s = {
 		{ "parada", { "40", "papel" }, "En qué nivel llega cada cosa." },
 		{ "icono", I .. "INV_Misc_Coin_02", "Tocá una y te digo cuánto oro juntar y a dónde ir." } } },
 	{ p = "Mi personaje", z = DER, t = "Mejorar tu equipo", d = "Comparo miles de piezas con las tuyas, según tus talentos.", s = {
-		{ "flechas", 2, "Cuánto mejora: tres flechas es muchísimo." },
+		{ "medida", 0.6, "Marrón, lo que da la tuya. Verde, lo que agrega la nueva." },
 		{ "icono", I .. "INV_Misc_PocketWatch_01", "Si conviene esperar, arriba te digo cuál y en qué nivel." },
 		{ "espacio", I .. "INV_Shoulder_02", "En tu personaje, tocá un espacio con flecha y ves solo esas piezas." } } },
 	{ p = "Bolsas y banco", z = IZQ, t = "Qué vender", d = "En Mi personaje, la lengüeta Bolsas.", s = {
@@ -101,7 +101,7 @@ local DIBUJO = {
 	end,
 	lengueta = function(f, cual) Z.poner(Z.imagen(f, Z.ARTE .. "Lengueta-" .. cual .. ".tga"), MX - 18, MY - 20, 40, 40) end,
 	punta = function(f) Z.poner(Z.imagen(f, Z.ARTE .. "Punta.tga"), ANCHO_ - 35, ALTO_ - 35, 32, 32) end,
-	flechas = function(f, n) Z.flechas(f, MX + 27, MY - 9, 18):Poner(n) end,
+	medida = function(f, n) Z.medida(f, MX - 26, MY - 5, 52, 10):Poner(1, n, 1 + n) end,
 	parada = function(f, c) Z.parada(f, MX, MY, 28):Poner(c[1], c[2]) end,
 	aguja = function(f, v) Z.aguja(f, 7, MY - 5, ANCHO_ - 14, 10):Poner(v) end,
 	candado = function(f) Z.poner(Z.imagen(f, Z.ARTE .. "Candado.tga"), MX - 13, MY - 13, 26, 26) end,
@@ -183,8 +183,10 @@ local function hacer()
 	for k = 1, 4 do c.datos[k] = Z.dato(c, 26, 0, 388, 22, 13, true) end
 	c.salir = Z.boton(c, 24, 258, 120, 25, "Salir", nil, function() T.Terminar() end, 12)
 	c.antes = Z.boton(c, 176, 258, 110, 25, "Anterior", nil, function() T.Ir(paso - 1) end, 12)
+	c:SetClipsChildren(true) -- el alto cambia de a poco: lo de abajo no asoma
 	c.sigue = Z.boton(c, 294, 258, 122, 25, "Siguiente", nil, function() if paso >= #PASOS then T.Terminar() else T.Ir(paso + 1) end end, 12)
 	capa:Hide()
+	G.Animar.AlCerrar(capa)
 end
 local function iluminar(z)
 	local W, A = Z.ANCHO, Z.ALTO
@@ -201,7 +203,7 @@ local function iluminar(z)
 	Z.poner(capa.marco, x - 2, y - 2, w + 4, h + 4)
 end
 -- la luz se corre de una parte a la otra
-local antes
+local VIAJE, antes = {}, nil
 local function cubrir(z)
 	local a = antes
 	antes = z
@@ -213,6 +215,26 @@ local function cubrir(z)
 		local q = {}
 		for k = 1, 4 do q[k] = a[k] + (z[k] - a[k]) * t end
 		iluminar(q)
+	end, G.Animar.suave)
+end
+-- y el cartel viaja con ella: cambia de lugar y de alto mientras aparece el texto nuevo
+local function viajar(c, x1, y1, h1)
+	local function poner(x, y, h)
+		c.x, c.y, c.h = x, y, h
+		c:ClearAllPoints()
+		c:SetPoint("CENTER", x, y)
+		c:SetHeight(h)
+	end
+	local letras = { c.n, c.t, c.d, c.pie }
+	if not (capa:IsShown() and not capa.yendo and c.x and G.Animar.Prendido()) then
+		G.Animar.Cortar(VIAJE)
+		for _, o in ipairs(letras) do o:SetAlpha(1) end
+		return poner(x1, y1, h1)
+	end
+	local x0, y0, h0 = c.x, c.y, c.h
+	G.Animar.Ir(VIAJE, 0.35, function(t)
+		poner(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h0 + (h1 - h0) * t)
+		for _, o in ipairs(letras) do o:SetAlpha(t) end
 	end, G.Animar.suave)
 end
 -- el estado de cada dato, que cambia solo cuando hacés lo que faltaba
@@ -252,14 +274,14 @@ function T.Ir(n)
 		c.pie:SetPoint("TOPLEFT", 26, -alto)
 		alto = alto + math.ceil(c.pie:GetStringHeight()) + 14
 	else alto = alto + (e.s and 6 or 0) end
-	c:SetHeight(alto + 43)
 	c.salir:SetPoint("TOPLEFT", 24, -alto)
 	c.antes:SetPoint("TOPLEFT", 176, -alto)
 	c.sigue:SetPoint("TOPLEFT", 294, -alto)
 	-- el cartel va del lado que no tapa lo que se está mostrando
-	c:ClearAllPoints()
-	if not z or z[3] > 700 then c:SetPoint("CENTER", 0, z and z[4] > 100 and -60 or 0)
-	else c:SetPoint("CENTER", z[1] + z[3] / 2 < Z.ANCHO / 2 and 256 or -256, -20) end
+	local x1, y1, h1 = 0, 0, alto + 43
+	if not z or z[3] > 700 then y1 = z and z[4] > 100 and -60 or 0
+	else x1, y1 = z[1] + z[3] / 2 < Z.ANCHO / 2 and 256 or -256, -20 end
+	viajar(c, x1, y1, h1)
 	capa:Show()
 end
 -- Sale una vez con cada versión grande (0.18, 0.19) y no con las que solo traen arreglos (0.18.1): cuentan los dos primeros números.

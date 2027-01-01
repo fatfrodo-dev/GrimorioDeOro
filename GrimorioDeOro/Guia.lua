@@ -39,7 +39,7 @@ local CAPITULOS = {
 		{ "INV_Misc_Bag_08", "O buscalo desde las bolsas", "@ATAJO@ sobre un objeto de tus bolsas abre su ficha. Podés cambiarlo en Opciones." },
 		{ "INV_Misc_Note_01", "Marcá los lugares a los que querés ir", "Tocá la chinche al lado de \"Mapa\". La del pie abre \"Mis marcas\", con una flecha que te guía. Lo que ya hiciste se borra al otro día." } }, "Información completa antes de comprar o vender." },
 	{ "INV_Chest_Plate05", "Mejorar mi equipo", "Según tus talentos, en la pestaña Mi personaje.", {
-		{ "INV_Sword_04", "Revisá las mejoras", "Tres flechas es muchísimo. Si conviene esperar otra mejor, arriba te digo cuál. Lo que todavía no podés usar está en \"Más adelante\"." },
+		{ "INV_Sword_04", "Revisá las mejoras", "Marrón es la tuya; verde, lo que agrega la nueva. Si conviene esperar otra, arriba te digo cuál. Lo que todavía no podés usar está en \"Más adelante\"." },
 		{ "INV_Misc_Eye_01", "Compará con Mayús", "Pasá el cursor sobre una pieza y mantené Mayús para ver qué suma y qué resta." },
 		{ "INV_Misc_Book_09", "Recompensas de misión", "Cuando hay que elegir una, te indico al lado cuál elegiría y por qué." },
 		{ "INV_Misc_Bone_Skull_02", "Mirá qué suelta cada jefe", "En la pestaña Mazmorras: qué piezas te mejoran en cada una, qué misiones tomar y por dónde empezar." } }, "Un personaje más fuerte, sin gastar de más." },

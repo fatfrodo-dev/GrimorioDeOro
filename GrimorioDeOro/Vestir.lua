@@ -176,7 +176,6 @@ end
 -- El número es cuántas veces más grande es tu daño entero que la parte del arma y del poder de ataque, a nivel 60. Medido en WoWSims Forever (25/12/2026); el cazador, disparando de lejos y con mascota.
 local ENTERO = { WARRIOR = { 1.2, 1.2 }, PALADIN = { nil, nil, 2.3 }, HUNTER = { 1.65, 1.65, 1.65 }, ROGUE = { 2, 1.5, 1.5 }, SHAMAN = { nil, 2.05 }, DRUID = { nil, 1.4 } }
 local PEGAN = { "dps", "pro", "str", "agi", "ap", "rap", "crit", "hit", "haste", "exp", "sp", "sd", "sar", "sfu", "sfr", "ssa", "sna", "sso" }
-G.POCO, G.CLARO = 0.03, 0.10 -- menos de 3% más de daño es casi igual; desde 10%, la diferencia es clara
 -- ¿con lo que va en esa ranura pega tu rama? El cazador, con el arco; en Supervivencia, cuerpo a cuerpo.
 local function pega(peso, r)
 	local clase = select(2, UnitClass("player"))
@@ -233,9 +232,18 @@ function G.MiRama()
 	local elegida = C.ramas[G.PJ.rama or 0] and G.PJ.rama or nil -- lo guardado puede venir roto
 	local r = elegida or m or SOLA[clase] or 1
 	local rama = C.ramas[r]
-	local peso = G.PesoDe(clase, r, rama, G.Juego.visible(UnitLevel("player")) or 1)
-	peso.num = r
+	local peso = G.PesoDe(clase, r, rama, G.Juego.visible(UnitLevel("player")) or 1, pts)
 	return { nombre = rama.nombre, nodos = rama.nodos, peso = peso }, C, r, m, pts
+end
+
+-- Las que comparten categoría única: aunque sean dos piezas distintas, se lleva una sola. Las sortijas de Don Julio y de Don Rodrigo, desde el 1/12/2026.
+local UNA_SOLA = { [19325] = 1, [21563] = 1 }
+local function juntas(id) return UNA_SOLA[id] and -UNA_SOLA[id] or id end
+-- ¿va en este hueco? No, si en el otro ya llevás una de las mismas
+local OTRO_HUECO = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
+local function chocan(id, r, puesto)
+	local o = UNA_SOLA[id] and OTRO_HUECO[r] and puesto[OTRO_HUECO[r]]
+	return o and o.id and UNA_SOLA[o.id] == UNA_SOLA[id] or false
 end
 
 -- en qué ranuras va cada pieza, y con qué forma de pelear
@@ -435,16 +443,18 @@ function G.OrigenPieza(p, sabe, para)
 			elseif g1 == "" and de then g1 = de == 81 and " Es de una mazmorra: andá en grupo." or " Es una misión de grupo." end
 			if not banda and p.calidad >= 4 and n >= 55 then g1, banda = " Es épica: suele pedir una banda.", 86 end
 			local desde = G.MinMision[tonumber(e or "") or 0] or 0 -- el nivel en que te la dan, que suele ser menor que el de la misión
+			-- el nivel que falta para tomarla (nil: ya se puede). Apenas te la dan se ofrece, aunque pida ayuda (pedido del 1/1/2027); si no sé cuándo la dan, dos niveles antes del de la misión
+			local falta_ = desde > nivel and desde or desde == 0 and n > nivel + 2 and n - 2 or nil
 			local duda = G.SinConfirmar[tonumber(e or "") or 0]
 			if duda then g1 = g1 .. " No está confirmada en WoW Forever." end
 			if not otra and not hecha and not G.ZonaAjena(c) then
 				local falta = S_.Cerrada(tonumber(e or "") or 0)
 				if falta then mas("Todavía no", "Misión \"" .. b .. "\"", "Pide algo de " .. falta .. ". Esa banda todavía no abrió en WoW Forever.", 99)
-				else mas("Misión", "Misión \"" .. b .. "\"", G.LugarMision(c, n) .. (desde > nivel and " Se toma desde el nivel " .. desde .. "." or n > nivel + 2 and " Todavía es difícil para tu nivel." or n == 0 and " No sé de qué nivel es." or " No la hiciste todavía.") .. g1,
-					banda or (desde > nivel or n > nivel + 2) and (para and math.max(desde, n - 2) <= para + 5 and (duda and 72 or 45) or 90 + math.max(n, desde)) or n == 0 and 40 or duda and 72 or n >= nivel - 6 and (de and n > nivel - 5 and 12 or 5) or 20)
+				else mas("Misión", "Misión \"" .. b .. "\"", G.LugarMision(c, n) .. (desde > nivel and " Se toma desde el nivel " .. desde .. "." or n > nivel + 2 and (banda and " Todavía es difícil para tu nivel." or g1 ~= "" and " Es de nivel " .. n .. "." or " Es de nivel " .. n .. ": vas a necesitar ayuda.") or n == 0 and " No sé de qué nivel es." or " No la hiciste todavía.") .. g1,
+					banda or falta_ and (para and falta_ <= para + 5 and (duda and 72 or 45) or 90 + math.max(n, desde)) or n > nivel + 2 and (duda and 72 or 28) or n == 0 and 40 or duda and 72 or n >= nivel - 6 and (de and n > nivel - 5 and 12 or 5) or 20)
 					L[#L].mision, L[#L].nombre, L[#L].nivel, L[#L].desde, L[#L].grupo, L[#L].maz = tonumber(e or ""), b, n, desde, g1 ~= "" and de ~= nil, G.Mazmorras.De(c)
-					L[#L].tarde = para and not banda and (desde > nivel or n > nivel + 2) or nil
-					L[#L].aun = not banda and (desde > nivel or n > nivel + 2) and math.max(desde, n - 2) or nil -- desde qué nivel se puede
+					L[#L].tarde = para and not banda and falta_ and true or nil
+					L[#L].aun = not banda and falta_ or nil -- desde qué nivel se puede
 				end
 			end
 		elseif a == "d" then
@@ -544,7 +554,7 @@ function G.Proximas(M, P, C, clase, pausa)
 						if r == 16 and p.hueco == 16 and not base2 then base = sumar(base, M.puesto[17] and M.puesto[17].partes) end
 						suma, pierde, sube = comparar(enMano(suyas, r), base, peso, r, M.fuerza)
 					end
-					if not (r == 17 and base2) and (solo or suma > 0.5 and (vacio or (sube or suma / math.max(1, M.total)) >= (sube and G.POCO or G.CASI))) then
+					if not (r == 17 and base2) and not chocan(p.id, r, M.puesto) and (solo or suma > 0.5 and not G.EsCasi({ suma = suma, ranura = r, p = p, vacio = vacio }, M)) then
 						F[r] = F[r] or {}
 						table.insert(F[r], { p = p, suma = suma, pierde = pierde, pega = sube, ranura = r, vacio = vacio, efecto = solo and true, luego = true, facil = 0, precio = 0 })
 					end
@@ -559,7 +569,7 @@ function G.Proximas(M, P, C, clase, pausa)
 		local N, mejor, efectos, sueltas = {}, 0, 0, 0
 		local tardes, mejorT, efectosT = 0, 0, 0 -- las que hoy son difíciles van aparte: se suman, no tapan a las que están más a mano
 		for _, m in ipairs(L) do
-			if #N - tardes >= 8 then break end
+			if #N - tardes >= 16 then break end -- de más: las que no le ganan a lo de hoy se sacan después
 			local ajena, supuesta = G.Juego.OtraClase(m.p.id, true)
 			if ajena == nil or supuesta then faltan = true end
 			if ajena then -- es de otra clase
@@ -581,6 +591,10 @@ function G.Proximas(M, P, C, clase, pausa)
 					if m.p.req <= P.nivel then faltan = true -- su nivel era estimado y ya te la podés poner: en la próxima cuenta va con las de hoy
 					else
 						N[#N + 1] = m
+						-- si a ese nivel todavía es difícil conseguirla, el nivel que se promete es el otro
+						local desde
+						for _, c in ipairs(m.caminos) do if c.peso < 86 then desde = math.min(desde or 99, c.aun or 0) end end
+						m.desde = desde and desde > m.p.req and desde or nil
 						if m.tarde then
 							tardes = tardes + 1
 							if m.efecto then efectosT = efectosT + 1 else mejorT = m.suma end
@@ -590,7 +604,7 @@ function G.Proximas(M, P, C, clase, pausa)
 			end
 		end
 		-- el juego pudo corregir un nivel estimado: el orden, con los niveles de verdad
-		F[r] = G.Motor.ordenar(N, function(a, b) if a.azar ~= b.azar then return b.azar == true end if a.p.req ~= b.p.req then return a.p.req < b.p.req end return a.suma < b.suma end)
+		F[r] = G.Motor.ordenar(N, function(a, b) if a.azar ~= b.azar then return b.azar == true end if G.NivelDe(a) ~= G.NivelDe(b) then return G.NivelDe(a) < G.NivelDe(b) end return a.suma < b.suma end)
 	end
 	VUELTAS = DE0 == clave and VUELTAS + 1 or 0
 	LUEGO, DE, DE0 = F, (not faltan or VUELTAS >= 5) and clave or nil, clave
@@ -602,6 +616,23 @@ end
 function G.Prioridad(m) return m.suma * (m.tuya and 3 or m.facil < 0.5 and m.facil or 1) end
 -- lo mismo dentro de un espacio: entre armas, siempre la que más pega
 function G.Rinde(m) return m.pega and m.suma or G.Prioridad(m) end
+-- Una misión que pasa tu nivel por más de 5 se ofrece con su aviso, pero no abre una lista: arriba queda algo que puedas conseguir hoy (pedido del 1/1/2027)
+function G.MuyArriba(m, nivel)
+	local a = m.camino
+	return not m.tuya and a and a.tipo == "Misión" and (a.nivel or 0) > (nivel or G.R.P.nivel) + 5 or false
+end
+function G.QuePuedas(L, nivel)
+	if L[1] and G.MuyArriba(L[1], nivel) then
+		for k = 2, #L do
+			local m = L[k]
+			if not m.efecto and not m.casi and not m.luego and (m.facil or 0) >= 0.5 and not G.MuyArriba(m, nivel) then
+				table.insert(L, 1, table.remove(L, k))
+				break
+			end
+		end
+	end
+	return L
+end
 -- desde qué nivel es un plan una pieza de "Más adelante": el que pide o, si ya la podés usar, el que hace falta para conseguirla
 function G.NivelDe(m) return m.desde or m.p.req end
 local MAX_TARDE = 3 -- por espacio, cuántas de hoy pasan a "Más adelante"
@@ -684,7 +715,7 @@ function G.CalcularMejoras(P, pausa)
 					local suma, pierde, sube, otros = comparar(enMano(suyas, r), base, peso, r, M.fuerza)
 					if r == 17 and dosManos then suma = -1e9 end
 					-- va a la lista de cada hueco donde mejora: los anillos, los abalorios y las armas de una mano tienen dos
-					if suma > 0.5 and vale > 0 then
+					if suma > 0.5 and vale > 0 and not chocan(p.id, r, puesto) then
 						M.por[r] = M.por[r] or {}
 						table.insert(M.por[r], { p = p, vale = vale, suma = suma, pierde = pierde, pega = sube, otros = otros, ranura = r, tuya = mia, vacio = not (puesto[r] and puesto[r].id) })
 					end
@@ -822,10 +853,8 @@ function G.CalcularMejoras(P, pausa)
 				-- qué tan a mano está: lo que ya tenés, lo que podés pagar y las misiones de tu nivel van primero
 				m.facil = m.tuya and 3 or m.precio > 0 and m.precio <= 0.25 * P.dinero and 2 or m.camino and m.camino.peso <= 5 and 1.6 or m.paga and 1.3 or m.camino and m.camino.peso <= 30 and 1 or m.camino and m.camino.peso < 75 and 0.5 or 0.1
 				-- pagar mucho por casi nada no es un consejo: queda en la lista de esa ranura, pero no entre lo mejor
-				m.casi = not m.vacio and m.suma / math.max(1, M.total) < G.CASI -- cambia tan poco que no vale la pena salir a buscarla
+				m.casi = G.EsCasi(m, M) -- cambia tan poco que no vale la pena salir a buscarla
 				if m.pega then
-					-- un arma que casi no pega más, pero suma bastante de lo demás, no es "casi igual"
-					m.casi = not m.vacio and m.pega < G.POCO and not (m.pega >= 0 and m.otros and m.otros / math.max(1, M.total) >= 0.03)
 					-- el precio se muestra, pero no la baja: si el arma vale la pena, el oro lo decide el jugador
 					if m.precio > 0 then m.facil = math.max(m.facil, 1) end
 					m.falta = m.camino and m.camino.tipo == "Subasta" and m.precio > P.dinero and m.precio - P.dinero or nil
@@ -880,27 +909,45 @@ function G.CalcularMejoras(P, pausa)
 	-- la misma pieza no se aconseja para dos huecos a la vez
 	local vistas, U = {}, {}
 	for _, m in ipairs(M.mejores) do
-		if vistas[m.p.id] then
+		if vistas[juntas(m.p.id)] then
 			local otra
-			for _, x in ipairs(M.por[m.ranura]) do if x.facil >= 0.5 and not vistas[x.p.id] and not G.Juego.OtraClase(x.p.id, true) and (not otra or G.Rinde(x) > G.Rinde(otra)) then otra = x end end
+			for _, x in ipairs(M.por[m.ranura]) do if x.facil >= 0.5 and not vistas[juntas(x.p.id)] and not G.Juego.OtraClase(x.p.id, true) and (not otra or G.Rinde(x) > G.Rinde(otra)) then otra = x end end
 			m = otra
 		end
-		if m then vistas[m.p.id], U[#U + 1] = true, m end
+		if m then vistas[juntas(m.p.id)], U[#U + 1] = true, m end
 	end
-	M.mejores = G.Motor.ordenar(U, function(a, b) return G.Prioridad(a) > G.Prioridad(b) end)
+	M.mejores = G.QuePuedas(G.Motor.ordenar(U, function(a, b) return G.Prioridad(a) > G.Prioridad(b) end), nivel)
 	-- las de hoy que todavía no se pueden conseguir van con las de más adelante. Lista nueva: la otra queda guardada de una cuenta a la otra
 	M.luego = {}
-	for r, L in pairs(G.Proximas(M, P, C, clase, pausa)) do M.luego[r] = L end
-	for r, T in pairs(M.tarde) do
-		local L = {}
-		for _, m in ipairs(M.luego[r] or {}) do L[#L + 1] = m end
+	-- y solo las que le ganan a lo que ya se puede conseguir hoy para ese espacio: algo peor no es un plan. En anillos y abalorios, a la segunda, porque llevás dos
+	local function hoy(r)
+		local a, b = 0, 0
+		for _, m in ipairs(M.por[r] or {}) do
+			if m.facil >= 0.5 then if m.suma > a then a, b = m.suma, a elseif m.suma > b then b = m.suma end end
+		end
+		return OTRO_HUECO[r] and b or a
+	end
+	local proximas = G.Proximas(M, P, C, clase, pausa)
+	for _, r in ipairs(G.RANURAS) do
+		local L, N, van = {}, {}, 0
+		for _, m in ipairs(proximas[r] or {}) do L[#L + 1] = m end
+		local T = M.tarde[r] or {}
 		G.Motor.ordenar(T, function(a, b) return a.suma > b.suma end)
 		for k = 1, math.min(MAX_TARDE, #T) do L[#L + 1] = T[k] end
-		M.luego[r] = G.Motor.ordenar(L, function(a, b)
+		G.Motor.ordenar(L, function(a, b)
 			if (a.azar or false) ~= (b.azar or false) then return not a.azar end
 			if G.NivelDe(a) ~= G.NivelDe(b) then return G.NivelDe(a) < G.NivelDe(b) end
 			return a.suma < b.suma
 		end)
+		local piso = hoy(r)
+		for _, m in ipairs(L) do
+			if m.efecto or m.suma > piso and (m.tarde or van < 8) then
+				N[#N + 1] = m
+				-- una difícil de conseguir no tapa a las que están más a mano
+				if not m.tarde and not m.azar and not m.efecto then van, piso = van + 1, m.suma end
+			end
+		end
+		M.luego[r] = #N > 0 and N or nil
 	end
 	return M
 end
@@ -920,12 +967,12 @@ function G.ValorPieza(id, link, lineas, soloLibro)
 	local suyas, r, suma, pierde, sube = partes(st, e.rama.peso, p.hueco, p.vel), nil, nil, nil, nil
 	local puesta = e.puesto[16]
 	local dos = esDeDos(puesta)
-	for _, n in ipairs(huecos(p, C, e.rama, dos)) do
+	for _, n in ipairs(huecos(p, C, e.rama, dos)) do if not chocan(id, n, e.puesto) then
 		local base = e.puesto[n] and e.puesto[n].partes or {}
 		if n == 16 and p.hueco == 16 and not dos then base = sumar(base, e.puesto[17] and e.puesto[17].partes) end
 		local s, q, g = comparar(enMano(suyas, n), base, e.rama.peso, n, e.fuerza)
 		if not (n == 17 and dos) and (not suma or s > suma) then r, suma, pierde, sube = n, s, q, g end
-	end
+	end end
 	local no = G.SigueConEscudo(p, e)
 	if no then return math.min(suma or 0, 0), r, p, st, pierde, nil, nil, no end
 	-- lo tuyo que va en las manos se decide en pareja: el cartel tiene que decir lo mismo que el consejo
@@ -942,8 +989,41 @@ function G.ValorPieza(id, link, lineas, soloLibro)
 	return suma, r, p, st, pierde, nota, sube
 end
 -- las palabras de una mejora ya calculada. Con la mano vacía no hay con qué comparar el daño
-function G.CuantoDe(m, total, gratis)
-	return G.Cuanto(m.suma, total, gratis or m.vacio, not (m.vacio and m.ranura ~= 17) and m.pega or nil)
+-- Siempre contra la que llevás en ese espacio, no contra todo el personaje (pedido del 31/12/2026).
+G.CASI = 0.10 -- menos de un 10% más que la tuya es casi igual
+-- Lo que da la tuya y cuánto más rinde la nueva (0,59 = 59% más). Con el espacio vacío, o si la tuya no suma nada, no hay con qué comparar: rinde es nil. E: el equipo, si todavía se está calculando
+function G.Contra(m, E)
+	E = E or G.R and G.R.equipo
+	local function vale(r)
+		local s = 0
+		for _, v in pairs(E and E.puesto[r] and E.puesto[r].partes or {}) do s = s + v end
+		return s
+	end
+	local s = m.vacio and 0 or vale(m.ranura)
+	if m.ranura == 16 and m.p and m.p.hueco == 16 then s = s + vale(17) end -- una de dos manos reemplaza a las dos
+	if s <= 0.5 then return 0, nil end
+	return s, m.suma / s
+end
+-- Tan parecida a la que llevás que no vale la pena ni cambiar ni lamentarse: para arriba o para abajo
+function G.EsCasi(m, E)
+	local _, v = G.Contra(m, E)
+	return v ~= nil and math.abs(v) < G.CASI
+end
+function G.CuantoDe(m, E)
+	if m.efecto then return "Efecto especial", "1F8080" end
+	local _, v = G.Contra(m, E)
+	if not v then return "Te mejora", "2F8A36" end
+	if v < G.CASI then return "Casi igual", "6A6A6A" end
+	return v >= 2 and "El triple" or v >= 0.995 and "El doble" or "+" .. math.floor(v * 100 + 0.5) .. "%", "2F8A36"
+end
+-- sin nada con qué comparar: por qué
+function G.SinTuya(m) return m.vacio and "Espacio vacío" or "La tuya no suma" end
+-- lo mismo en una frase. tuya: cómo se nombra la que llevás
+function G.FraseDe(m, tuya)
+	local cuanto = G.CuantoDe(m)
+	if cuanto == "Te mejora" then return m.vacio and "Te mejora: ese espacio está vacío" or "Te mejora: la tuya no te suma nada" end
+	if cuanto == "Casi igual" then return "Casi igual a " .. tuya end
+	return cuanto:find("^%+") and cuanto .. " contra " .. tuya or cuanto .. " que " .. tuya
 end
 -- La habilidad con un tipo de arma nuevo se sube rápido: se avisa, sin bajarla en la lista. Devuelve el aviso, o nil.
 local HABILIDAD = { e1 = 43, h1 = 44, m1 = 54, da = 173, pu = 473, e2 = 55, h2 = 172, m2 = 160, ba = 136, as = 229, ar = 45, fu = 46, bl = 226 }
@@ -978,14 +1058,6 @@ function G.AvisoHabilidad(p)
 	if type(rango) ~= "number" or rango <= 0 then return "Si todavía no sabés usar este tipo de arma, te lo enseña un maestro de armas." end
 	if rango < nivel * 4 then return "Tu habilidad con este tipo de arma es " .. rango .. " de " .. nivel * 5 .. ": sube rápido contra enemigos de menor nivel." end
 end
--- palabras para la mejora, comparada con todo lo que llevás
-G.CASI = 0.015
--- Tan parecida a la que llevás que no vale la pena ni cambiar ni lamentarse: para arriba o para abajo
-function G.EsCasi(suma, total, sube)
-	local v = suma / math.max(1, total)
-	if sube then return math.abs(sube) < G.POCO and v > -G.POCO end
-	return math.abs(v) < G.CASI
-end
 -- "Casi igual a lo que llevás", con el motivo. L: los cambios, del que más pesa al que menos
 function G.PorQueCasi(suma, L, rama)
 	local da, quita
@@ -995,13 +1067,4 @@ function G.PorQueCasi(suma, L, rama)
 	if quita and da then return "Casi igual a lo que llevás: para " .. rama .. " pesa un poco más lo que perdés de " .. n .. "." end
 	return "Casi igual a lo que llevás: la diferencia es mínima."
 end
-function G.Cuanto(suma, total, gratis, sube)
-	if sube then -- un arma: cuánto más daño hacés en total
-		local n = math.floor(sube * 100 + 0.5)
-		if sube < G.POCO then return gratis and "Mejora un poco" or "Casi igual", "6A6A6A" end
-		return "+" .. n .. "% de daño", sube >= G.CLARO and "2F8A36" or "2A6CB8"
-	end
-	local v = suma / math.max(1, total)
-	if v < G.CASI then return gratis and "Mejora un poco" or "Casi igual", "6A6A6A" end
-	return v >= 0.08 and "Mejora muchísimo" or v >= 0.03 and "Mejora mucho" or "Mejora bastante", v >= 0.03 and "2F8A36" or "2A6CB8"
-end
+

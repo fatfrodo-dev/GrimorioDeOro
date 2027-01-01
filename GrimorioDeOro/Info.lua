@@ -9,10 +9,10 @@ local I = "Interface\\Icons\\"
 G.PROBADO = "1.60.1" -- la versión del juego con la que se probó este libro: cambiarla después de probarlo con otra
 local FECHA = "1 de enero de 2027" -- la de esta versión: cambiarla con cada una
 local NUEVO = {
-	"El mapa que se despliega tapa lo de abajo y ya no parpadea.",
-	"Los nombres del mapa salen una sola vez y enteros.",
+	"Cada pieza muestra cuánto mejora, con su número y su barra.",
+	"El mapa plegado ocupa toda la hoja y se pliega más rápido.",
+	"Las hojas, las listas y las ventanas se mueven con suavidad.",
 	"De la 0.18.0: un mapa pintado a mano, adentro del libro.",
-	"De la 0.18.0: tus marcas son chinches que vuelan al mapa.",
 	"De la 0.18.0: el Diario compara mis precios con lo que cobraste.",
 }
 -- {ícono, título, texto, alto}. Lo que suelen avisar otros add-ons (sin relación con Blizzard, marcas, sin garantía) y las normas de uso de marcas de Blizzard.

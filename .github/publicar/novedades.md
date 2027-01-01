@@ -1,5 +1,17 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Nuevo en la 0.19.0**
+- Un solo criterio en todo el libro: cada objeto se ve igual en todas las páginas, y cada pieza muestra cuánto mejora, con su número y su barra.
+- El mapa plegado ocupa toda la hoja, y se pliega más rápido.
+- Las hojas, las listas y las ventanas se mueven con suavidad.
+
+**Arreglado en la 0.19.0**
+- "Fabrica para vender" ya no cuenta con comprarle muchos materiales a un vendedor que tiene pocos: el gasto y la ganancia salen con el precio de la subasta.
+- Una misión muy por encima de tu nivel ya no sale primera si hay algo que puedas hacer hoy.
+- La recompensa de una misión aparece apenas la podés tomar, y avisa si vas a necesitar ayuda.
+- Las páginas ya no se contradicen al decir si conviene esperar a otra pieza.
+- Repaso con lupa de esquinas, sombras y bordes de todo el libro.
+
 **Arreglado en la 0.18.1**
 - Al desplegar el mapa, el papel tapa lo que hay escrito debajo, sin parpadeos.
 - Los nombres del mapa salen una sola vez y enteros.

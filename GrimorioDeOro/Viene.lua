@@ -247,7 +247,7 @@ function V.Camino(T, nv)
 end
 
 local function hacer(p)
-	local titulo = Z.titulo(p, M, "Lo que viene")
+	local titulo = Z.titulo(p, M, "Próximo")
 	p.que = Z.pregunta(p, M + math.ceil(titulo:GetUnboundedStringWidth()) + 8, 17)
 	local function elegir(self)
 		G.PJ.meta = self.clave
@@ -355,20 +355,20 @@ local function hacer(p)
 		if x.prof then L.VerProfesion(x.prof, x.listo and 1 or 3) elseif x.ver then x.ver() end
 	end, 14)
 	-- al llegar, el camino se dibuja de arriba para abajo y los aros se llenan
-	p:HookScript("OnShow", function()
+	function p.AlLlegar(espera)
 		if not p.linea then return end
-		G.Animar.Ir(p.camino, 0.6, function(q) p.camino.Poner(p.linea[1], p.linea[1] + (p.linea[2] - p.linea[1]) * q, p.linea[3]) end)
+		G.Animar.Ir(p.camino, 0.6, function(q) p.camino.Poner(p.linea[1], p.linea[1] + (p.linea[2] - p.linea[1]) * q, p.linea[3]) end, G.Animar.suave, espera)
 		local n = 0
 		for _, F in ipairs({ p.f, p.meds, { p.montura } }) do
 			for _, f in ipairs(F) do
 				if f:IsShown() then
-					(f.Llenar and f or f.med.Llenar and f.med or f.med[p.talla]):Llenar(n * 0.1)
+					(f.Llenar and f or f.med.Llenar and f.med or f.med[p.talla]):Llenar(espera + n * 0.1)
 					n = n + 1
 				end
 			end
 		end
-		c.med:Llenar(0.1)
-	end)
+		c.med:Llenar(espera + 0.1)
+	end
 end
 local function ir(b, x) b:Llevar(x and x.lugar, x and x.mazmorra and function() L.VerMazmorra(x.mazmorra) end or nil, x and x.icono) end
 local function baja(o, x, y)

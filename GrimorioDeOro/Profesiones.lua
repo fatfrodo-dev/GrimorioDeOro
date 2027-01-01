@@ -13,6 +13,7 @@ local MODO = {
 	["Opcional"] = { "7A6038", "No la necesitás ahora. Si igual la querés, conviene ir al vendedor." },
 	["Ya no suma"] = { "6A6A6A", "Ya no te da puntos: aprendela solo si querés fabricarla." },
 	["Esperá"] = { "6A6A6A", "Nadie la vende y todavía no la necesitás." }, ["Ya la tenés"] = { "2F8A36", "Está en tus bolsas o en el banco." }, ["Instructor"] = { "7E44B8", "Te la enseña un instructor." }, ["Botín o misión"] = { "7A6038", "La sueltan monstruos, o se obtiene por misión o reputación." },
+	["Favor"] = { "2A6CB8", "Se paga con Favor del mercader, que te dan por entregar cajones arrebatados." },
 }
 local FILTROS = { "Todas", "Se compran", "Instructor", "Botín o misión" }
 
@@ -58,7 +59,8 @@ local function hacerRangos(p)
 		f.c = en(f, 180, 34, 12, Z.SUAVE, "LEFT", 262)
 		g.f[k] = f
 	end
-	en(g, M, 464, 12, Z.SUAVE, "LEFT", H, 2):SetText("Además, al llegar a 150, 225 y 300 en cada profesión ganás un punto de legado, que vale para toda tu cuenta.")
+	g.que = Z.pregunta(g, M + H - 21, 168, "Puntos de legado")
+	g.que:Mostrar(M + H - 21, "Al llegar a 150, 225 y 300 en cada profesión ganás un punto de legado, que vale para toda tu cuenta.")
 	g.icono = Z.icono(g, 44, D, 10)
 	g.sub = en(g, D + 56, 10, 12, Z.SUAVE, "LEFT", 390)
 	g.nombre = en(g, D + 56, 26, 21, Z.VINO, "LEFT", 390, nil, true)
@@ -71,8 +73,9 @@ local function hacerRangos(p)
 	Z.titulo(q, D, "Requisitos", 74, 16)
 	for k = 1, 2 do
 		local f = renglon(q, k, D, 106 + (k - 1) * 32, H, 30)
-		f.a = en(f, 12, 7, 14, Z.TINTA, "LEFT", 230)
-		f.b = en(f, 250, 7, 14, Z.TINTA, "RIGHT", 188)
+		f.s = Z.tilde(f, 6, 3, 24)
+		f.a = en(f, 40, 7, 14, Z.TINTA, "LEFT", 220)
+		f.b = en(f, 264, 7, 14, Z.TINTA, "RIGHT", 174)
 		g.pide[k] = f
 	end
 	Z.titulo(q, D, "Cómo conseguirlo", 182, 16)
@@ -124,6 +127,7 @@ local function refrescarRangos(g, p)
 	local function pedido(k, ok, a, b)
 		local f = g.pide[k]
 		f:Show()
+		f.s:Poner(ok)
 		f.a:SetText(a)
 		f.b:SetText(b)
 		f.b:SetTextColor(Z.hex(ok and Z.VERDE or "8F1A0A"))
@@ -179,16 +183,15 @@ local function hacerFaltan(p)
 	g.viaje = Z.monto(g, M, 236, "Mi viaje vale", "Si viajar te ahorra menos que esto, te sugiero comprar en la subasta.", H, function() return G.AJUSTES.viaje end, function(v) G.Ajustar("viaje", v) end)
 	g.vuelta = Z.casilla(g, M, 267, "Contar también el vuelo de vuelta", function() return G.AJUSTES.vuelta end, function(v) G.Ajustar("vuelta", v) end, H, "Desmarcalo si no pensás volver.")
 	Z.titulo(g, M, "Mostrar", 310, 16)
+	g.cuales = Z.indice(g, M, 341, H, 28, { { "Todas", "Todas las que te faltan." }, { "Se compran", "Las vende un vendedor o están en la subasta." }, { "Instructor", "Te las enseña un instructor." }, { "Botín o misión", "Las sueltan monstruos o se ganan en una misión." } }, function(k)
+		p.filtro = FILTROS[k]
+		g.hojas.n = 1
+		L.Refrescar()
+	end, nil, 13)
 	g.filtro = {}
-	for k, n in ipairs(FILTROS) do
-		g.filtro[n] = boton(g, M + (k - 1) % 2 * 228, 344 + math.floor((k - 1) / 2) * 32, 222, 26, n, nil, function()
-			p.filtro = n
-			g.hojas.n = 1
-			L.Refrescar()
-		end)
-		Z.ayuda(g.filtro[n], n, ({ ["Todas"] = "Todas las que te faltan.", ["Se compran"] = "Las vende un vendedor o están en la subasta.", ["Instructor"] = "Te las enseña un instructor.", ["Botín o misión"] = "Las sueltan monstruos o se ganan en una misión." })[n])
-	end
-	en(g, M, 420, 12, Z.SUAVE, "LEFT", H, 5):SetText("Primero, lo que usa tu ruta. El costo del vuelo es estimado y supone que ya conocés esos puntos de vuelo.")
+	for k, n in ipairs(FILTROS) do g.filtro[n] = g.cuales.b[k] end
+	g.que = Z.pregunta(g, M + H - 21, 168, "Cómo los ordeno")
+	g.que:Mostrar(M + H - 21, "Primero, lo que usa tu ruta. El costo del vuelo es estimado y supone que ya conocés esos puntos de vuelo.")
 
 	Z.titulo(g, D, "Recetas que te faltan")
 	g.cuantas = en(g, D + 260, 21, 13, Z.SUAVE, "RIGHT", H - 260)
@@ -245,6 +248,7 @@ local function comoConseguir(R, r)
 	end
 	local p = (r.scroll or 0) > 0 and R.enSubasta(r.scroll) or 0
 	if p > 0 then return s >= r.z and not deja(r) and "Ya no suma" or "Subasta", p, antes .. "Alguien la vende hoy en la subasta." end
+	if r.favor then return "Favor", 0, antes .. "La vende " .. G.Lugar(r.txt).quien .. " y se paga con Favor del mercader." end
 	return "Botín o misión", 0, antes .. r.txt:sub(1, 1):upper() .. r.txt:sub(2) .. ". No tengo el lugar exacto."
 end
 -- Una sola vez el nombre de quien las enseña, y debajo sus recetas. Los grupos van en el orden de su mejor receta.
@@ -253,15 +257,15 @@ local function agrupar(F)
 	local Q, por = {}, {}
 	for _, e in ipairs(F) do
 		local r = e.r
-		local quien = r.src == "T" and (r.maestro or r.txt) or r.src == "V" and "V" or "D"
+		local quien = r.src == "T" and (r.maestro or r.txt) or r.src == "V" and "V" or r.favor and "F" or "D"
 		local q = por[quien]
 		if not q then
-			local l = r.src == "T" and G.Lugar(r.maestro)
+			local l = r.src == "T" and G.Lugar(r.maestro) or r.favor and G.Lugar(r.txt)
 			local proba = r.src == "T" and not l and G.Lugar(r.txt:match("^[Pp]robá con (.+)$")) -- no es seguro que la enseñe, pero hay a quién preguntarle
 			local de = r.src == "T" and not l and not proba and quien:match("^Instructor de (.-) %(no tengo cuál%)")
-			q = { maestro = r.src == "T", l = l and l.quien and l or proba or nil, icono = r.src == "T" and G.IconoProf[r.p] or r.src == "V" and "INV_Misc_Coin_01" or "INV_Sword_04",
-				t = r.src == "V" and "Se compran" or r.src == "D" and "Botín o misión" or l and (l.quien or l.zona) or quien:find("Viene con la profesión") and "Vienen con la profesión" or "Tu instructor",
-				d = l and l.quien and l.zona or proba and "Probá con " .. (proba.quien and proba.quien .. ", " or "") .. proba.zona or de and de:gsub("^%l", string.upper) or "" }
+			q = { maestro = r.src == "T" or r.favor, l = l and l.quien and l or proba or nil, icono = (r.src == "T" or r.favor) and G.IconoProf[r.p] or r.src == "V" and "INV_Misc_Coin_01" or "INV_Sword_04",
+				t = r.src == "V" and "Se compran" or r.src == "D" and not r.favor and "Botín o misión" or l and (l.quien or l.zona) or quien:find("Viene con la profesión") and "Vienen con la profesión" or "Tu instructor",
+				d = l and l.quien and l.zona .. (r.favor and "   Pide Favor" or "") or proba and "Probá con " .. (proba.quien and proba.quien .. ", " or "") .. proba.zona or de and de:gsub("^%l", string.upper) or "" }
 			por[quien] = q
 			Q[#Q + 1] = q
 		end
@@ -280,7 +284,7 @@ function refrescarFaltan(g, p)
 	local que, F, n = p.filtro or "Todas", {}, { ["Todas"] = 0, ["Se compran"] = 0, ["Instructor"] = 0, ["Botín o misión"] = 0 }
 	for _, r in ipairs(R.deProf[p.elegida] or {}) do
 		if not r.sabida then
-			local t = r.src == "V" and "Se compran" or r.src == "T" and "Instructor" or "Botín o misión"
+			local t = (r.src == "V" or r.favor) and "Se compran" or r.src == "T" and "Instructor" or "Botín o misión"
 			n[t], n["Todas"] = n[t] + 1, n["Todas"] + 1
 			if que == "Todas" or que == t then
 				local s = r.s
@@ -293,7 +297,12 @@ function refrescarFaltan(g, p)
 		return refrescarFaltan(g, p)
 	end
 	G.Motor.ordenar(F, function(a, b) return a.k < b.k end)
-	for _, t in ipairs(FILTROS) do g.filtro[t]:Poner(t .. " (" .. n[t] .. ")", t == que and "1C6B22" or nil) end
+	local cual
+	for k, t in ipairs(FILTROS) do
+		g.cuales:Nombre(k, t .. " (" .. n[t] .. ")")
+		if t == que then cual = k end
+	end
+	g.cuales:Poner(cual, function(k) return k == 1 or n[FILTROS[k]] > 0 end)
 	g.cuantas:SetText("De " .. p.elegida .. ": " .. #F)
 	F = agrupar(F)
 	-- lo que ocupa cada una: el nombre del grupo, cuando empieza o cuando es lo primero que se ve, y su renglón
@@ -357,7 +366,8 @@ function refrescarFaltan(g, p)
 			f.pide:SetText(pide and "pide " .. r.learn or "")
 			f.n.ancho = (q.maestro and (pide and 280 or 330) or 288 - sello - (precio > 0 and math.ceil(f.p:GetUnboundedStringWidth()) + 8 or 0))
 			f.n:SetPoint("TOPLEFT", 44, q.maestro and -7 or -3)
-			f.n:SetTextColor(Z.hex(pide and Z.SUAVE or Z.TINTA)) -- las que todavía no podés, más apagadas
+			Z.calidad(f.n, r.id)
+			f.n:SetAlpha(pide and 0.85 or 1) -- las que todavía no podés, más apagadas
 			f.n:SetWidth(f.n.ancho)
 			Z.mejor(f.n, r.es, (r.es:gsub("^Encantar ", ""):gsub("^%l", string.upper)), (r.es:gsub(" %(pide %d+%)$", ""))) -- "Encantar capa: …" sin la primera palabra si no entra; el número que pide ya está en el renglón
 			f.d:SetShown(not q.maestro)
@@ -427,15 +437,12 @@ local function hacerRuta(p)
 		cambio()
 	end, 136, "Marcado, primero usa tus materiales y te digo qué falta. Sin marcar, calculo la ruta comprando todo en la subasta, y lo tuyo queda intacto.")
 	-- comprar por partes: si los puntos salen antes de lo previsto, no sobran materiales de lo que sigue
-	local function alcance(toda) return function()
-		G.PJ.listaToda = toda or nil
+	g.alcance = Z.indice(g, M + H - 206, 186, 206, 26, { { "Este paso", "Solo lo que falta para el paso marcado a la derecha. Es la opción recomendada: al terminarlo, el libro sigue con el próximo y las cantidades ya son exactas." }, { "Toda la ruta", "Todo junto, hasta tu nivel objetivo, para ir una sola vez a la subasta. Atención: subir depende en parte de la suerte, y te pueden sobrar materiales." } }, function(k)
+		G.PJ.listaToda = k == 2 or nil
 		g.compras.n = 1
 		L.Refrescar()
-	end end
-	g.parte = boton(g, M + H - 214, 188, 105, 21, "Este paso", nil, alcance(false), 11)
-	Z.ayuda(g.parte, "Este paso", "Solo lo que falta para el paso marcado a la derecha. Es la opción recomendada: al terminarlo, el libro sigue con el próximo y las cantidades ya son exactas.")
-	g.toda = boton(g, M + H - 105, 188, 105, 21, "Toda la ruta", nil, alcance(true), 11)
-	Z.ayuda(g.toda, "Toda la ruta", "Todo junto, hasta tu nivel objetivo, para ir una sola vez a la subasta. Atención: subir depende en parte de la suerte, y te pueden sobrar materiales.")
+	end, nil, 12)
+	g.parte, g.toda = g.alcance.b[1], g.alcance.b[2]
 	-- la tabla: qué, cuánto pide, cuánto hay y cuánto se compra
 	g.cab = {}
 	for k, t in ipairs({ "Material", "Necesitás", "Tenés", "Faltan", "Cuesta", "Lo junto" }) do
@@ -521,6 +528,7 @@ local function hacerRuta(p)
 			f.caja = Z.marco(f, 0, 0, ANCHO_PASO, 100, "FFEFB4", 0.55, "8A5A10")
 			f.caja:EnableMouse(false)
 			f.caja:SetAllPoints()
+			Z.enMarco(f)
 			local q = CreateFrame("Frame", nil, f) -- lo escrito va por encima de su recuadro
 			q:SetAllPoints()
 			q:SetFrameLevel(f.caja:GetFrameLevel() + 1)
@@ -739,7 +747,7 @@ local function subirPasos(g)
 	G.Animar.Ir(g.f, 0.45, function(q)
 		for k, f in ipairs(g.f) do
 			f:SetPoint("TOPLEFT", P[k][1], P[k][2] - (k == 1 and 30 or ALTO_PASO) * (1 - q))
-			f:SetAlpha((f.alfa or 1) * (k == 1 and q or k >= ultimo and math.max(0, (q - 0.75) * 4) or 1)) -- el último no estaba a la vista: aparece cuando ya tiene lugar
+			f:SetAlpha((f.alfa or 1) * (k == 1 and math.min(1, q * 2.4) or k >= ultimo and math.max(0, (q - 0.75) * 4) or 1)) -- el último no estaba a la vista: aparece cuando ya tiene lugar
 		end
 	end, G.Animar.suave)
 end
@@ -1050,12 +1058,14 @@ local function refrescarRuta(g, p)
 		f.a.ancho = (r or e.rango) and 196 or ANCHO_PASO - 74
 		f.a:SetWidth(f.a.ancho)
 		f.a:SetTextColor(Z.hex(Z.VERDE))
+		f.n:SetTextColor(Z.hex(Z.TINTA))
 		if r then
 			local M_, seguras = lleva(e)
 			f.id, f.hechizo = r.id, r.rid
 			f.icono:SetTexture(Z.iconoReceta(r))
 			-- el juego tiene recetas distintas con el mismo nombre: ahí se agrega con qué se hace
 			Z.nombre(f.n, r.es .. (G.Gemela(r) and " (con " .. r.M[1][1].nombre .. ")" or ""), 17)
+			Z.calidad(f.n, r.id)
 			f.a:SetText("Hacé " .. (e.suerte and "unas " or "") .. e.n .. " y llegás a " .. e.b)
 			f.c:Poner(e.sube, e.color)
 			local desde = e == ya and comienzo(n, e, s) or e.a
@@ -1076,6 +1086,7 @@ local function refrescarRuta(g, p)
 					b.icono:SetTexture(mas and "Interface\\Icons\\INV_Misc_Bag_08" or C_Item.GetItemIconByID(c.q.id))
 					b.barra:SetShown(not mas and m ~= "subasta")
 					b.n:SetText(mas and "Y otros " .. mas or c.q.nombre)
+					Z.calidad(b.n, not mas and c.q.id or nil)
 					b.v:SetText(mas and "" or m == "subasta" and pide or hay_ .. " de " .. pide)
 					b.v:SetTextColor(Z.hex(m == "subasta" and Z.TINTA or lista_ and Z.VERDE or "8F1A0A"))
 					b.barra:Poner(hay_ / math.max(1, pide), "", c.q.id)
@@ -1191,10 +1202,12 @@ local function refrescarRuta(g, p)
 			f.alfa = frenado and not (tocado and e == elegido) and 0.62 or 1
 			f:SetAlpha(f.alfa)
 			f.d:SetTextColor(Z.hex(Z.SUAVE))
+			f.n:SetTextColor(Z.hex(Z.TINTA))
 			if r then
 				f.id, f.hechizo = r.id, r.rid
 				f.icono:SetTexture(Z.iconoReceta(r))
 				Z.nombre(f.n, (e.suerte and "Unas " or "") .. e.n .. " × " .. r.es .. (G.Gemela(r) and " (con " .. r.M[1][1].nombre .. ")" or ""), 15)
+				Z.calidad(f.n, r.id)
 				local pone = e.paga < 0.05 and "Tenés los materiales" or "Materiales: " .. redondo(e.paga)
 				local vale = r.precio > 0 and G.Plata(r.precio) or nil
 				if r.sabida then f.d:SetText(pone)
@@ -1267,10 +1280,8 @@ local function refrescarRuta(g, p)
 		L2[#L2 + 1] = c
 	end
 	g.faltan, g.aprender = faltan, aprender
-	g.parte:Estado(not toda and "1C6B22" or nil)
-	g.toda:Estado(toda and "1C6B22" or nil)
-	g.parte:SetShown(#C.compras > 0)
-	g.toda:SetShown(#C.compras > 0)
+	g.alcance:Poner(toda and 2 or 1)
+	g.alcance:SetShown(#C.compras > 0)
 	G.Motor.ordenar(L2, function(x, y)
 		if x.orden ~= y.orden then return x.orden < y.orden end
 		return x.cuesta > y.cuesta
@@ -1385,6 +1396,7 @@ local function refrescarRuta(g, p)
 			elseif c.orden == 1 and q.L == "Vendedor NPC" then nombre(COL[1][2], vende and "Lo vende " .. vende[1] .. ", " .. vende[2]:gsub("^Ciudad de ", "") .. "." or "Te lo vende un vendedor.", vende and "Se vende en " .. vende[2]:gsub("^Ciudad de ", "") .. "." or "Lo tiene un vendedor.", "Lo tiene un vendedor.")
 			else nombre(COL[1][2]) end
 			f.n:SetText(qm.nombre)
+			Z.calidad(f.n, qm.id)
 			f.v:SetText(c.partes and not z and (c.cuesta <= 0 and "Ya tenés" or "") or (lista_ or c.orden == 2) and "Ya tenés" or q.K > 0 and G.Plata(t.cuesta >= 100 and math.floor(t.cuesta + 0.5) or t.cuesta) or "sin precio")
 			if c.mio and q.K > 0 and (z or not c.partes) then
 				f.tacha:ClearAllPoints()
@@ -1465,15 +1477,14 @@ local function hacer(p)
 	Z.titulo(p, M, "Profesiones")
 	p.lista = {}
 	for k = 1, 5 do
-		local f = renglon(p, 1, M + (k - 1) * 91, 47, 86, 72)
+		local f = renglon(p, 1, M + (k - 1) * 91, 46, 86, 78)
 		f.linea:Hide()
-		f.borde = Z.marco(f, 0, 0, 86, 72, "FFF3D0", 0)
+		f.borde = Z.marco(f, 0, 0, 86, 78, "FFF3D0", 0)
 		f.borde:EnableMouse(false)
-		f.icono = Z.icono(f, 26, 7, 7)
-		f.s = en(f, 36, 5, 15, Z.TINTA, "CENTER", 46)
-		f.t = en(f, 36, 22, 11, Z.SUAVE, "CENTER", 46)
-		f.n = en(f, 4, 36, 11, Z.TINTA, "CENTER", 78)
-		f.c = Z.etiqueta(f, 5, 52, 76, 16, 11, nil, "CENTER")
+		Z.enMarco(f)
+		f.icono = Z.medallon(f, 24, 3, 38, "Frame")
+		f.n = en(f, 4, 45, 11, Z.TINTA, "CENTER", 78)
+		f.c = Z.etiqueta(f, 3, 57, 80, 16, 11, nil, "CENTER")
 		f.c:EnableMouse(false)
 		f:SetScript("OnClick", function(self)
 			if self.prof == p.elegida then return end
@@ -1535,11 +1546,10 @@ local function refrescar(p)
 		f:SetShown(d ~= nil)
 		if d then
 			f.prof, f.nombre = d.nombre, d.nombre
-			f.notas = { "Clic para elegirla." }
+			f.notas = { d.nivel .. " de " .. d.tope .. " puntos.", d.nombre ~= p.elegida and "Clic para elegirla." or nil }
 			f:marcar(d.nombre == p.elegida)
-			f.icono:SetTexture("Interface\\Icons\\" .. G.IconoProf[d.nombre])
-			f.s:SetText(d.nivel)
-			f.t:SetText("de " .. d.tope)
+			f.borde:Tenir("FFF3D0", 0, d.nombre == p.elegida and "C8912A" or nil)
+			f.icono:Poner("Interface\\Icons\\" .. G.IconoProf[d.nombre], d.nivel / d.tope, d.nivel, d.nombre) -- el tope, al apuntar
 			f.n:SetText(d.nombre == "Primeros auxilios" and "P. auxilios" or d.nombre)
 			f.c:Poner(d.cartel == "Pasá de rango" and "Nuevo rango" or d.cartel, Z.CARTEL[d.cartel] or "6A6A6A") -- en el recuadro chico tiene que leerse
 		end

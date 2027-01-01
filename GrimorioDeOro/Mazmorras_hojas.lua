@@ -79,7 +79,7 @@ local function doblez(p, x, w, tocar)
 		self:ClearAllPoints()
 		self:SetPoint("TOPLEFT", x, -y)
 		self:Abrir(abierto)
-		self.signo:SetText(abierto and "-" or "+")
+		self.signo:SetText(Z.signo(abierto))
 		self.i:SetShown(icono ~= nil)
 		if icono then self.i:SetTexture(icono) end
 		local q = icono and 54 or 26
@@ -240,7 +240,7 @@ end
 -- ---- el mapa de un piso: 1002 por 668, en dos dibujos. Van con el add-on (Arte\Planos) porque el juego en español no trae los suyos.
 local PLANOS = "Interface\\AddOns\\GrimorioDeOro\\Arte\\Planos\\"
 local MAXIMO = 4
--- los "+" y "−" del plano y del modelo 3D. alTocar(1) acerca, alTocar(-1) aleja.
+-- los "+" y "−" del modelo 3D (los mapas y planos se acercan solo con la rueda). alTocar(1) acerca, alTocar(-1) aleja.
 local function masYMenos(f, alTocar, que, arrastrar)
 	local function redondo(cual, d)
 		local b = Z.botonImagen(f, 0, 0, 28, "Interface\\Minimap\\UI-Minimap-Zoom" .. cual .. "Button", function()
@@ -313,7 +313,6 @@ local function mapa(p, x, y, w)
 			self:Acomodar()
 			if self.m then self:Ubicar() end
 		end)
-		self:Prender()
 	end
 	-- un mismo giro puede llegar por el plano y por la página: cuenta una vez
 	function f:Rueda(k)
@@ -323,33 +322,10 @@ local function mapa(p, x, y, w)
 		self:Acercar(k, cx - self:GetLeft(), self:GetTop() - cy)
 	end
 	f:SetScript("OnMouseWheel", f.Rueda)
-	-- los botones acercan al medio de lo que se ve. Van en una esquina del plano, la que no tenga la cara de un jefe.
-	f.mas, f.menos = masYMenos(f, function(d) f:Acercar(d) end, "el plano", "Arrastrá para moverte.")
-	function f:Prender()
-		self.mas:Activar(self.meta < MAXIMO)
-		self.menos:Activar(self.meta > 1)
-	end
-	function f:Botones()
-		self:Prender()
-		local A, mejor, menos = 668 * e, nil, nil
-		for _, q in ipairs({ { w - 30, A - 58 }, { w - 30, 6 }, { 6, A - 58 }, { 6, 6 } }) do
-			local n = 0
-			for _, b in ipairs(self.p) do
-				local j = b:IsShown() and b.jefe
-				-- se mira el plano entero: así no cambian de esquina mientras lo movés
-				if j and math.abs(j.x * w - q[1] - 12) < 34 and math.abs(j.y * A - q[2] - 26) < 48 then n = n + 1 end
-			end
-			if not menos or n < menos then mejor, menos = q, n end
-		end
-		self.bx, self.by = mejor[1] - 3, mejor[2] - 2
-		poner(self.mas, mejor[1] - 3, mejor[2] - 2, 28, 28)
-		poner(self.menos, mejor[1] - 3, mejor[2] + 25, 28, 28)
-	end
 	function f:Soltar() self:SetScript("OnUpdate", nil) end
 	function f:Agarrar()
 		G.Animar.Cortar(self) -- si se estaba acercando, queda donde lo agarraste
 		self.meta = self.cerca
-		self:Prender()
 		local ax, ay = cursor()
 		local ix, iy = ax, ay
 		self.movido = nil
@@ -453,16 +429,15 @@ local function alfileres(f, lado, tocar)
 			b:SetPoint("CENTER", self.d, "TOPLEFT", x, -y)
 		end
 		local w, alto = self:GetWidth(), self:GetHeight()
-		local bx, by = self.mx + (self.bx or -99) + 14, self.my + (self.by or -99) + 27
 		for n, q in ipairs(puestos) do
 			local e = self.p[n].nombre
 			local w2, entra = e.ancho / 2, nil
 			local px, py = q[1] - self.mx, q[2] - self.my
-			-- solo los de las caras a la vista, y siempre enteros: no los corta el borde ni los tapan los botones
+			-- solo los de las caras a la vista, y siempre enteros: no los corta el borde
 			if nombres > 0 and px > 0 and px < w and py > 0 and py < alto then
 				local x = self.mx + math.max(w2 + 2, math.min(w - w2 - 2, px))
 				for _, y in ipairs({ q[2] + lado * 0.42 + 8, q[2] - lado * 0.42 - 8 }) do
-					local bien = y - self.my > 9 and y - self.my < alto - 9 and (math.abs(x - bx) > w2 + 15 or math.abs(y - by) > 36)
+					local bien = y - self.my > 9 and y - self.my < alto - 9
 					for k, o in ipairs(puestos) do if k ~= n and math.abs(x - o[1]) < w2 + lado * 0.3 and math.abs(y - o[2]) < 8 + lado * 0.3 then bien = false end end
 					for _, o in ipairs(N) do if math.abs(x - o[1]) < w2 + o[3] and math.abs(y - o[2]) < 16 then bien = false end end
 					if bien then
@@ -494,7 +469,6 @@ local function alfileres(f, lado, tocar)
 			end
 		end
 		for k = n + 1, #self.p do self.p[k]:Hide() end
-		self:Botones()
 		self:Ubicar()
 		return n
 	end
@@ -519,6 +493,7 @@ local function tiene(v)
 	if v == "mapa" then return m.mapa ~= nil end
 	return #X.Misiones(m) > 0
 end
+X.Tiene = tiene -- para la autoprueba
 -- Si la marca elegida no tiene nada para esto, se pasa a la primera que sí
 local function acomodarVista()
 	if not tiene(V.hoja or "resumen") then
@@ -660,9 +635,11 @@ local function botin()
 				local m, l = nil, nil
 				if p and mia then m, l = X.Mejora(b.id, V.m) end
 				if m and E then
-					o.dice, o.color = G.CuantoDe(m, E.total)
+					o.dice, o.color = G.CuantoDe(m, E)
 					o.orden, o.vale, o.m = 1, m.suma or 0, m -- la que más suma, primero: el mismo orden que en el Resumen
 					if m.tuya then o.dice, o.color, o.orden, o.m = "Ya la tenés", "6A6A6A", 4, nil
+					else o.mide = m end
+					if m.tuya then -- ya está dicho
 					elseif m.chica then o.orden, o.m, o.poco = 3.5, nil, true end
 				elseif l then o.dice, o.color, o.orden, o.vale = "Te mejora al " .. l.nivel, "2A6CB8", 4.5, -l.nivel
 				elseif p and p.req > nivel then o.dice, o.color, o.orden, o.vale = "Pide nivel " .. p.req, "8F2A1A", 5, -p.req
@@ -686,8 +663,8 @@ end
 -- ---- armar la página
 local function ficha(p, x0, k)
 	local f = caja(p, x0 + ((k - 1) % 2) * 228, 72 + math.floor((k - 1) / 2) * 109, 222, 106, "Button")
-	f.i = poner(f:CreateTexture(nil, "BACKGROUND"), 2, 2, 218, 102)
-	f.velo = poner(imagen(f, BLANCO, "BORDER"), 2, 2, 218, 102)
+	f.i = poner(f:CreateTexture(nil, "BACKGROUND"), 4, 4, 214, 98)
+	f.velo = poner(imagen(f, BLANCO, "BORDER"), 4, 4, 214, 98)
 	f.velo:SetVertexColor(0, 0, 0, 0.4)
 	poner(trozo(f, "ARTWORK", 1, 439, 174, 96), 0, 0, 222, 106)
 	-- al apuntarla, el dibujo se acerca apenas y el marco se pone dorado
@@ -734,7 +711,7 @@ local function ficha(p, x0, k)
 		self:SetShown(m ~= nil)
 		if not m then return end
 		self.maz = m
-		lamina(self.i, m, "DUNGEONBUTTON", 218, 102)
+		lamina(self.i, m, "DUNGEONBUTTON", 214, 98)
 		acercar(self.i, 1 + 0.07 * cerca)
 		local dif, ajena = not m.banda and m.niv[1] > nivel, X.Ajena(m)
 		self.velo:SetShown(dif or ajena ~= nil)
@@ -754,14 +731,18 @@ local function hacerElegir(p)
 	p.tElegir = Z.titulo(g, M, "Mazmorras")
 	p.dA, p.dB = en(g, M, 50, 12, Z.SUAVE, "LEFT", H), en(g, D, 50, 12, Z.SUAVE, "LEFT", H)
 	p.fA, p.fB = {}, {}
-	for k = 1, FICHAS do p.fA[k] = ficha(g, M, k) end
+	for k = 1, FICHAS + 2 do p.fA[k] = ficha(g, M, k) end
 	p.bA = Z.bajar(g, M + H + 4, 72, 433, function() L.Refrescar() end)
+	p.bA.ancho = 2
+	p.bA.Fluida(109, p.fA)
 	p.gB = grupo(g)
 	p.tB = Z.titulo(p.gB, D, "Más adelante")
 	p.cerradas = {}
 	for k = 1, 8 do p.cerradas[k] = en(p.gB, D + 6, 78 + (k - 1) * 26, 15, Z.TINTA, "LEFT", H - 12) end
-	for k = 1, FICHAS do p.fB[k] = ficha(p.gB, D, k) end
+	for k = 1, FICHAS + 2 do p.fB[k] = ficha(p.gB, D, k) end
 	p.bB = Z.bajar(p.gB, D + H + 4, 72, 433, function() L.Refrescar() end)
+	p.bB.ancho = 2
+	p.bB.Fluida(109, p.fB)
 end
 -- los resultados de la búsqueda, en la hoja derecha
 local function hacerResultados(p)
@@ -770,7 +751,7 @@ local function hacerResultados(p)
 	Z.titulo(g, D, "Resultados")
 	p.dR = en(g, D, 50, 12, Z.SUAVE, "LEFT", H)
 	p.r = {}
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do -- el último entra solo mientras la lista corre
 		local f = caja(g, D, 74 + (k - 1) * 58, H, 54, "Button")
 		barra(f, H, 54, "BORDER", 1, 633, 321, 45, 46, 70)
 		f.i = poner(redonda(f, "BACKGROUND"), 3, 3, 48, 48)
@@ -789,6 +770,7 @@ local function hacerResultados(p)
 		p.r[k] = f
 	end
 	p.bR = Z.bajar(g, D + H + 4, 74, 402, function() L.Refrescar() end)
+	p.bR.Fluida(58, p.r)
 end
 local ICONO_TIPO = { ["Misión"] = "Interface\\AddOns\\GrimorioDeOro\\Arte\\Mision.tga", Mazmorra = "Interface\\Icons\\INV_Misc_Rune_01" }
 local function hacerBuscador(p)
@@ -918,7 +900,7 @@ local function hacerJefes(p)
 	p.nombre = en(g, M + 52, 41, 22, Z.VINO, "LEFT", H - 60, nil, true)
 	Z.pluma(g, M + 52, 70, H - 60, 2)
 	p.j = {}
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do
 		local f = caja(g, M, 94 + (k - 1) * 60, 428, 55, "Button")
 		f.a, f.b, f.c = barra(f, 428, 55, "BACKGROUND", 1, 219, 325, 55, 68, 20), barra(f, 428, 55, "BACKGROUND", 1, 105, 325, 55, 68, 20), barra(f, 428, 55, "BORDER", 1, 162, 325, 55, 68, 20)
 		for _, t in ipairs(barra(f, 428, 55, "HIGHLIGHT", 1, 162, 325, 55, 68, 20)) do t:SetBlendMode("ADD") end
@@ -931,6 +913,7 @@ local function hacerJefes(p)
 		p.j[k] = f
 	end
 	p.bJefes = Z.bajar(g, M + 432, 94, 415, function() L.Refrescar() end)
+	p.bJefes.Fluida(60, p.j)
 end
 -- el índice de arriba, para pasar entre las hojas de una mazmorra o de un jefe. Van siempre en el mismo lugar; lo que hoy no tiene nada queda apagado.
 local MARCAS = { { "Resumen", "La portada, con lo que te conviene hacer hoy. Con un jefe elegido, cómo pelea." }, { "Botín", "Lo que suelta, y qué te mejora." }, { "Habilidades", "Lo que hace el jefe en la pelea." }, { "Modelo", "El jefe en tres dimensiones." }, { "Mapa", "Dónde está cada jefe." }, { "Misiones", "Las que se hacen acá." } }
@@ -995,7 +978,7 @@ end
 local function renglonPieza(p, g, k)
 	local f = caja(g, D, 104, H, 51, "Button")
 	f.i = poner(imagen(f, nil, "BACKGROUND", 0.05, 0.95, 0.05, 0.95), 2, 2, 46, 46)
-	f.fondo = barra(f, H, 51, "BORDER", 1, 633, 321, 45, 46, 70)
+	f.fondo = barra(f, H - 72, 51, "BORDER", 1, 633, 321, 45, 46, 70) -- termina antes de la medida, que va en tinta sobre el papel
 	f.marca = poner(imagen(f, "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ARTWORK"), 48, 0, H - 48, 50)
 	f.marca:SetBlendMode("ADD")
 	local luz = poner(imagen(f, "Interface\\QuestFrame\\UI-QuestTitleHighlight", "HIGHLIGHT"), 48, 0, H - 48, 50)
@@ -1004,6 +987,9 @@ local function renglonPieza(p, g, k)
 	f.d = en(f, 58, 29, 12, "3F2605", "LEFT", 270)
 	f.q = en(f, H - 120, 29, 11, "3F2605", "RIGHT", 112)
 	f.c = Z.etiqueta(f, H - 118, 5, 110, 21, 11, true, "RIGHT")
+	-- cuánto más rinde que la tuya: igual que en Mi personaje
+	f.mas = en(f, H - 118, 3, 14, Z.VERDE, "RIGHT", 110)
+	f.raya = Z.medida(f, H - 82, 22, 74, 6)
 	f.c:EnableMouse(false)
 	f.sep = en(f, 0, 26, 14, Z.VINO, "LEFT", H, nil, true)
 	function f:Titulo(t) -- un renglón que separa
@@ -1110,8 +1096,8 @@ local function hacerResumen(p)
 		p.sD[q] = doblez(g, D, H, function(self) V.papel = V.papel ~= self.papel and self.papel or "ninguno" L.Refrescar() end)
 	end
 	for k = 1, 3 do p.sC[k] = vineta(g, D + 20, H - 24, 13) end
-	p.sPie = en(g, D, 484, 11, Z.SUAVE, "LEFT", H, 2)
-	p.sPie:SetText("Armado con los hechizos que tenía en WoW Classic. En WoW Forever puede cambiar algo. Los consejos son generales.")
+	p.sPie = Z.pregunta(g, D + H - 21, 66, "De dónde sale")
+	p.sPie:Mostrar(D + H - 21, "Armado con los hechizos que tenía en WoW Classic. En WoW Forever puede cambiar algo. Los consejos son generales.")
 end
 local function alChat(id)
 	local link = C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(id)
@@ -1141,8 +1127,8 @@ local function hacerHabilidades(p)
 		p.hab[k] = f
 	end
 	p.bHechizos = Z.bajar(g, D + H + 4, 144, 328, function() L.Refrescar() end)
-	p.hPie = en(g, D, 484, 11, Z.SUAVE, "LEFT", H, 2)
-	p.hPie:SetText("Son los hechizos que tenía en WoW Classic: en WoW Forever puede cambiar algo. El nombre y el texto los da el juego.")
+	p.hPie = Z.pregunta(g, D + H - 21, 66, "De dónde sale")
+	p.hPie:Mostrar(D + H - 21, "Son los hechizos que tenía en WoW Classic: en WoW Forever puede cambiar algo. El nombre y el texto los da el juego.")
 end
 local AX, AY, AW, AH = 65, 4, 300, 330 -- el arco adentro de la hoja
 local function hacerModelo(p)
@@ -1292,8 +1278,8 @@ local function hacerModelo(p)
 		end)
 		p.mc[k] = b
 	end
-	p.mPie = en(g, D, 488, 11, Z.SUAVE, "CENTER", H)
-	p.mPie:SetText("Arrastrá para girarlo. La rueda del ratón lo acerca.")
+	p.mPie = Z.pregunta(g, D + H - 21, 66, "El modelo")
+	p.mPie:Mostrar(D + H - 21, "Arrastrá para girarlo. La rueda del ratón lo acerca.")
 end
 local function hacerMapa(p)
 	local g = grupo(p)
@@ -1313,8 +1299,12 @@ local function hacerMapa(p)
 		for k, i in pairs(p.aI) do i:SetShown(k == n) end
 		return p.aI[n]
 	end
-	p.aMapa = mapa(g, D, 122, H)
+	p.aMapa = mapa(g, D + 4, 126, H - 8)
+	local marco = marco9(g, H, (H - 8) * 668 / 1002 + 8) -- el plano, con el mismo marco que las láminas
+	marco:SetPoint("TOPLEFT", D, -122)
+	marco:SetFrameLevel(p.aMapa:GetFrameLevel() + 12)
 	alfileres(p.aMapa, 42, verJefe)
+	p.aPie = Z.pregunta(g, D + H - 21, 66, "El plano")
 	p.aDice = en(g, D, 428, 13, Z.TINTA, "LEFT", H)
 	p.aRaros = en(g, D, 449, 12, Z.SUAVE, "LEFT", H, 3)
 end
@@ -1346,7 +1336,7 @@ local function hacerMisiones(p)
 	p.qpT = en(g, D + 15, 0, 13, Z.VINO, "LEFT", 300)
 	for k = 1, 6 do
 		local b = caja(g, D + 15, 0, 212, 36, "Button")
-		b.i = poner(imagen(b, nil, "BACKGROUND", 0.05, 0.95, 0.05, 0.95), 0, 0, 34, 34)
+		b.i = Z.icono(b, 30, 2, 3)
 		Z.luz(b, true, 0.8)
 		b.t = en(b, 42, 2, 12, "0B4590", "LEFT", 168, 2)
 		b:SetScript("OnEnter", function(self)
@@ -1364,8 +1354,7 @@ local function hacerMisiones(p)
 		end)
 		p.qp[k] = b
 	end
-	p.qMapa = Z.boton(g, D + 15, 0, 150, 24, "Ver en el mapa", nil, function(self) G.VerEnMapa(self.lugar) end, 12)
-	p.qSello = Z.sellar(p.qMapa, 168, 12, 28)
+	p.qMapa = Z.botonIr(g, D + 15, 0)
 	p.bMisiones = Z.bajar(g, D + H + 4, 114, 370, function() L.Refrescar() end)
 end
 
@@ -1441,7 +1430,7 @@ local function refrescarElegir(p, solo)
 	p.tElegir:SetText(V.bandas and "Bandas" or "Mazmorras")
 	p.dA:SetText(V.bandas and "Las que están abiertas hoy en WoW Forever. Piden nivel 60 y un grupo grande." or p.primera and "La primera se abre en el nivel " .. p.primera.niv[1] .. "." or "Para tu nivel. Primero, las que más te mejoran.")
 	local va = p.bA.ajustar(math.ceil(#A / 2), FICHAS / 2) * 2
-	for k = 1, FICHAS do p.fA[k]:Poner(A[k + va], nivel) end
+	for k, f in ipairs(p.fA) do f:Poner(p.bA.Cabe(k) and A[k + va] or nil, nivel) end
 	p.gB:SetShown(not solo)
 	p.dB:SetShown(not solo)
 	if solo then return end
@@ -1463,14 +1452,14 @@ local function refrescarElegir(p, solo)
 	p.tB:SetText(luego > 0 and "Más adelante" or "Las que ya pasaste")
 	p.dB:SetText(luego > 0 and "Todavía son difíciles: tenés nivel " .. nivel .. "." .. (luego < #B - ajenas and " Al final, las que ya pasaste." or "") or "Te quedan fáciles, pero sus misiones y su botín siguen ahí.")
 	local vb = p.bB.ajustar(math.ceil(#B / 2), FICHAS / 2) * 2
-	for k = 1, FICHAS do p.fB[k]:Poner(B[k + vb], nivel) end
+	for k, f in ipairs(p.fB) do f:Poner(p.bB.Cabe(k) and B[k + vb] or nil, nivel) end
 end
 local function refrescarResultados(p)
 	local R = X.Buscar(V.busca or "")
 	p.dR:SetText(#R == 0 and "No encontré nada. Probá con menos letras." or #R == 1 and "Un resultado. Tocalo para abrir su página." or #R .. " resultados. Tocá uno para abrir su página.")
 	local va = p.bR.ajustar(#R, FILAS)
 	for k, f in ipairs(p.r) do
-		local r = R[k + va]
+		local r = p.bR.Cabe(k) and R[k + va] or nil
 		f:SetShown(r ~= nil)
 		if r then
 			f.que = r
@@ -1527,7 +1516,7 @@ local function refrescarJefes(p)
 	local J = X.Jefes(m)
 	local va = p.bJefes.ajustar(#J, FILAS)
 	for k, f in ipairs(p.j) do
-		local j = J[k + va]
+		local j = p.bJefes.Cabe(k) and J[k + va] or nil
 		f:SetShown(j ~= nil)
 		if j then
 			local si = j == V.j
@@ -1627,12 +1616,21 @@ local function refrescarBotin(p)
 			local como = o.p and comoSeUsa(o.p) or o.b.receta and "Receta" or ""
 			local cualquiera = o.b.quien == "Varios enemigos"
 			local de = conJefe and "" or cualquiera and ". Lo sueltan varios enemigos" or ". Lo suelta " .. G.Quien(o.b.quien)
-			f.q:SetText(o.b.por > 0 and "Sale " .. (o.b.por < 1 and "menos de 1" or math.floor(o.b.por + 0.5)) .. " de 100" or conJefe and "Sin datos" or "")
+			f.q:SetText(o.b.por > 0 and "Sale " .. (o.b.por < 1 and "menos de 1" or math.floor(o.b.por + 0.5)) .. " de cada 100" or conJefe and "Sin datos" or "")
 			f.d.ancho = f.q:GetText() ~= "" and H - 185 or H - 70
 			f.d:SetWidth(f.d.ancho)
 			f.d:SetText(not conJefe and strlenutf8(como .. de) > 40 and como .. ". " .. o.b.quien or como .. de)
 			f.c:SetShown(o.dice ~= nil)
 			if o.dice then f.c:Poner(o.dice, o.color) end
+			f.mas:SetText("")
+			f.raya:Hide()
+			if o.mide then
+				local _, rinde = G.Contra(o.mide)
+				f.c:Hide()
+				f.mas:SetText(rinde and o.dice or G.SinTuya(o.mide))
+				f.mas:SetTextColor(Z.hex(o.mide.chica and "55504A" or Z.VERDE))
+				if rinde then f.raya:Poner(1, math.min(2, rinde), 3) else f.raya:Poner(0, 1, 1) end
+			end
 			f.marca:SetShown(V.marcada == o.id)
 			f.nota = not conJefe and o.b.jefe and "Clic: ver al jefe que lo suelta." or "Clic: todo sobre este objeto."
 		end
@@ -1740,7 +1738,9 @@ local function refrescarMapa(p)
 	end
 	p.aMapa:Poner(m, V.piso)
 	local cuantos = p.aMapa:Jefes(m, V.piso, V.j)
-	p.aDice:SetText(cuantos > 0 and "Tocá una cara para ver a ese jefe. Con la rueda del ratón, el plano se acerca." or "En esta parte no hay jefes. Con la rueda del ratón, el plano se acerca.")
+	p.aPie:Mostrar(D + H - 21, cuantos > 0 and "Tocá una cara para ver a ese jefe. Con la rueda del ratón, el plano se acerca." or "Con la rueda del ratón, el plano se acerca.")
+	p.aDice:SetText(cuantos > 0 and "" or "En esta parte no hay jefes.")
+	p.aRaros:SetPoint("TOPLEFT", D, cuantos > 0 and -428 or -449)
 	local sin, esParte = {}, {} -- de los que no tienen lugar, solo los de la parte que se mira
 	for _, t in ipairs(pisos) do esParte[t] = true end
 	for _, j in ipairs(X.Jefes(m)) do if not j.piso and not (j.parte and esParte[j.parte] and j.parte ~= pisos[V.piso]) then sin[#sin + 1] = j.nombre end end
@@ -1845,11 +1845,10 @@ local function refrescarMisiones(p)
 				end
 				local s = q.estado == 2 and (q.recibeEn or not q.recibe and q.daEn) or q.estado == 3 and q.daEn or q.estado == 4 and q.daEn
 				if s and y < 455 then
-					p.qMapa.lugar = { mapa = s.mapa, zona = s.zona, x = s.x, y = s.y, quien = G.Quien(q.estado == 2 and q.recibe or q.da), icono = "Interface\\AddOns\\GrimorioDeOro\\Arte\\" .. (q.estado == 2 and "MisionEntrega.tga" or "Mision.tga") }
-					p.qSello:Llevar(G.Marcas.Que(p.qMapa.lugar, "q:" .. q.id .. ":" .. q.estado, q.estado == 2 and "entregar" or "tomar", q.nombre))
-					poner(p.qMapa, D + 15, y + 2, 150, 24)
-					p.qMapa:Show()
-					y = y + 32
+					local sitio = { mapa = s.mapa, zona = s.zona, x = s.x, y = s.y, quien = G.Quien(q.estado == 2 and q.recibe or q.da), icono = "Interface\\AddOns\\GrimorioDeOro\\Arte\\" .. (q.estado == 2 and "MisionEntrega.tga" or "Mision.tga") }
+					p.qMapa.y = y + 4
+					p.qMapa:Llevar(G.Marcas.Que(sitio, "q:" .. q.id .. ":" .. q.estado, q.estado == 2 and "entregar" or "tomar", q.nombre))
+					y = y + 30
 				end
 				y = y + 4
 			end

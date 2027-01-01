@@ -141,7 +141,7 @@ local function hacer(p)
 	p.c3 = en(p, M + 340, 136, 12, Z.SUAVE, "RIGHT", 104)
 	Z.raya(p, "6A4418", M, 152, H)
 	p.f = {}
-	for k = 1, 13 do
+	for k = 1, 14 do -- el último entra solo mientras la lista corre
 		local f = renglon(p, k, M, 154 + (k - 1) * 27, H, 26)
 		f.icono = Z.icono(f, 20, 6, 3)
 		f.n = Z.medio(Z.texto(f, 13, Z.TINTA, "LEFT", 208), 34)
@@ -160,6 +160,7 @@ local function hacer(p)
 		p.f[k] = f
 	end
 	p.barra = Z.bajar(p, M + H + 4, 154, 351, function() L.Refrescar() end)
+	p.barra.Fluida(27, p.f)
 	p.nada = en(p, M, 220, 14, Z.SUAVE, "CENTER", H, 3)
 
 	-- ---- la ficha
@@ -168,9 +169,9 @@ local function hacer(p)
 	p.ficha = g
 	g.marco = renglon(g, 1, D, 10, 46, 46)
 	g.icono = Z.icono(g.marco, 40, 3, 3)
-	g.nombre = en(g, D + 56, 9, 19, Z.VINO, "LEFT", H - 152, nil, true)
-	g.porque = boton(g, D + H - 88, 9, 88, 22, "¿Por qué?", nil, function() G.Porque.Objeto(g.id) end, 11)
-	Z.ayuda(g.porque, "¿Por qué este consejo?", "Los datos que usé, su fecha y qué tan confiables son.")
+	g.nombre = en(g, D + 56, 9, 19, Z.VINO, "LEFT", H - 86, nil, true)
+	g.porque = Z.pregunta(g, D + H - 21, 12, "¿Por qué este consejo?", function() G.Porque.Objeto(g.id) end)
+	g.porque:Mostrar(D + H - 21, "Clic para ver los datos que usé, su fecha y qué tan confiables son.")
 	g.act = Z.etiqueta(g, D + 56, 35, 128, 20, 12)
 	g.act:EnableMouse(false)
 	g.donde = Z.donde(g, D + 196, 38)
@@ -185,7 +186,7 @@ local function hacer(p)
 	a:Medir(H, ALTO_USO)
 	a.i:SetTexture("Interface\\Buttons\\WHITE8X8")
 	a.i:SetVertexColor(0.03, 0.09, 0.06)
-	a.med = Z.medallon(a.g, 11, 8, ALTO_USO - 16, "Frame")
+	a.med = Z.objeto(a.g, 11, 8, ALTO_USO - 16)
 	a.t = en(a.g, 78, 12, 12, "FFD100", "LEFT", 200)
 	a.v = en(a.g, 78, 29, 21, "7CFF6A", "LEFT", H - 180)
 	a.l = en(a.g, 78, 28, 13, "7CFF6A", "LEFT", H - 180, 2)
@@ -198,7 +199,7 @@ local function hacer(p)
 	local v = Z.marco(g, D, 62, w, ALTO_PARA, "FFE9A0", 0.6, "8A5A10", "Button")
 	v.t = en(v, 10, 7, 15, Z.VINO, "LEFT", w - 20)
 	v.t:SetText("Para vos")
-	v.med = Z.medallon(v, 9, 28, 42, "Frame")
+	v.med = Z.objeto(v, 9, 28, 42)
 	v.act = en(v, 58, 31, 16, Z.TINTA, "LEFT", w - 66, 2)
 	v.d = en(v, 10, 72, 11, Z.TINTA, "LEFT", w - 20, 3)
 	v:SetScript("OnClick", function(self)
@@ -335,7 +336,7 @@ local function esPara(id, v, cuanto)
 	local E, vacio = G.R.equipo, v.vacio and ", que tenés vacío" or ""
 	for _, r in ipairs(G.RANURAS) do
 		for _, x in ipairs(r ~= v.ranura and E.por[r] or {}) do
-			local otro = x.p.id == id and G.CuantoDe(x, E.total)
+			local otro = x.p.id == id and G.CuantoDe(x)
 			if otro and otro ~= cuanto then return "Para " .. G.NombreRanura[v.ranura]:lower() .. vacio .. ": " .. cuanto:lower() .. ". Para " .. G.NombreRanura[r]:lower() .. ": " .. otro:lower() .. ". Mirá la comparación en Mi personaje." end
 		end
 	end
@@ -361,14 +362,14 @@ local function decision(id, q, r)
 				local m_ = v
 				for _, x in ipairs(R.equipo and R.equipo.por[v.ranura] or {}) do if x.p.id == id then m_ = x end end
 				if m or m_ ~= v then
-					local cuanto, color = G.CuantoDe(v, R.equipo.total)
+					local cuanto, color = G.CuantoDe(v)
 					if cuanto == "Casi igual" then return cuanto, color, "Para " .. G.NombreRanura[v.ranura]:lower() .. " la diferencia es mínima: conservá lo que llevás." end
 					return cuanto, color, esPara(id, v, cuanto)
 				end
 			end
 			if m and m.casi and not m.tuya then return "Casi igual", "6A6A6A", "Para " .. G.NombreRanura[m.ranura]:lower() .. " la diferencia es mínima: conservá lo que llevás." end
 			if m then -- con las mismas palabras que en Mi personaje
-				local cuanto, color = G.CuantoDe(m, R.equipo.total)
+				local cuanto, color = G.CuantoDe(m)
 				return cuanto, color, esPara(id, m, cuanto)
 			end
 			for _, L_ in pairs(R.equipo and R.equipo.efecto or {}) do
@@ -376,8 +377,8 @@ local function decision(id, q, r)
 			end
 			for _, r_ in ipairs(G.RANURAS) do
 				for _, m in ipairs(R.equipo and R.equipo.luego[r_] or {}) do
-					if m.p.id == id and m.desde then return "Más adelante", "7E44B8", "Ya la podés usar, pero conseguirla es para el nivel " .. m.desde .. ". Para " .. G.NombreRanura[r_]:lower() .. ": " .. G.CuantoDe(m, R.equipo.total):lower() .. ". Miralo en Mi personaje." end
-					if m.p.id == id then return "Más adelante", "7E44B8", "Pide nivel " .. z.req .. " y tenés " .. R.P.nivel .. ". Para " .. G.NombreRanura[r_]:lower() .. ", entonces: " .. G.CuantoDe(m, R.equipo.total):lower() .. ". Miralo en Mi personaje." end
+					if m.p.id == id and m.desde then return "Más adelante", "7E44B8", (z.req > R.P.nivel and "Pide nivel " .. z.req or "Ya la podés usar") .. ", pero conseguirla es para el nivel " .. m.desde .. ". Para " .. G.NombreRanura[r_]:lower() .. ": " .. G.FraseDe(m, "la que llevás"):lower() .. ". Miralo en Mi personaje." end
+					if m.p.id == id then return "Más adelante", "7E44B8", "Pide nivel " .. z.req .. " y tenés " .. R.P.nivel .. ". Para " .. G.NombreRanura[r_]:lower() .. ": " .. G.FraseDe(m, "la que llevás"):lower() .. ". Miralo en Mi personaje." end
 				end
 			end
 			if G.ParaQuien[id] then return "Efecto especial", "6A6A6A", (z.req > R.P.nivel and "Pide nivel " .. z.req .. ". " or "") .. (G.Efecto[id] or "") end
@@ -385,10 +386,10 @@ local function decision(id, q, r)
 			local hoy, npc, _, sabe = z.liga ~= "P" and G.PrecioDe(id) or 0, G.Juego.Suelto(id)
 			local usa = not G.Juego.OtraClase(id) and (not G.Clases[clase] or G.PuedeUsar(z, G.Clases[clase], clase, math.max(z.req, R.P.nivel)))
 			-- no está entre lo que aconseja Mi personaje: se dice igual cuánto cambia, contra lo que llevás hoy
-			local suma, hueco, _, _, _, _, sube = G.ValorPieza(id, nil, nil, true)
+			local suma, hueco = G.ValorPieza(id, nil, nil, true)
 			if usa and suma and (z.req > R.P.nivel or suma > 0.5) then
 				local antes, pide = R.equipo.puesto[hueco], z.req > R.P.nivel and "Pide nivel " .. z.req .. " y tenés " .. R.P.nivel .. ". " or ""
-				local cuanto, color = G.CuantoDe({ suma = suma, pega = sube, ranura = hueco, vacio = not (antes and antes.id) }, R.equipo.total)
+				local cuanto, color = G.CuantoDe({ suma = suma, ranura = hueco, p = z, vacio = not (antes and antes.id) })
 				local para = "ara " .. G.NombreRanura[hueco]:lower()
 				if suma <= 0.5 then return "Más adelante", "7E44B8", pide .. "P" .. para .. ", no mejora lo que llevás hoy." end
 				if cuanto == "Casi igual" then cuanto = "la diferencia es mínima" end
@@ -564,6 +565,7 @@ local function ficha(p)
 	g.marco.id, g.marco.hechizo, g.marco.nombre = id > 0 and id or nil, id < 0 and -id or nil, nil
 	g.icono:SetTexture(icono(id, r and r.rid))
 	Z.nombre(g.nombre, id < 0 and r and r.es or G.Con(o and o.nombre or q and q.nombre or z and z.nombre or G.Juego.Ficha(id) or "Objeto " .. id, id), 19, true, 12, 11)
+	Z.calidad(g.nombre, id, o and o.calidad, Z.VINO)
 	g.porque:SetShown(id > 0 and (o ~= nil or q ~= nil))
 	local bolsas, banco = 0, 0
 	for _, x in ipairs(R.items) do if x.id == id then bolsas, banco = bolsas + x.bolsas, banco + x.banco end end
@@ -785,7 +787,7 @@ local function ficha(p)
 				local va = G.Misiones.Para(s) .. (s.hechas > 0 and "Hiciste " .. s.hechas .. " de " .. n .. "." or "No hiciste ninguna.")
 				f.d.ancho = f.ir:IsShown() and 194 or 296
 				f.d:SetWidth(f.d.ancho)
-				Z.mejor(f.d, va .. (e.abierta and " Tocá Recorrido para ver adónde ir." or " Tocala para ver los pasos."), va)
+				Z.mejor(f.d, va .. (e.abierta and " Tocá Mapa para ver adónde ir." or " Tocala para ver los pasos."), va)
 				f.nombre, f.notas = e.t, { e.d }
 				if not e.abierta then f.serie = e.mision end
 			end
@@ -811,6 +813,7 @@ local function ficha(p)
 			if largo and largo ~= "" and r.id <= 0 then table.insert(f.notas, 1, largo) end
 			f.icono:SetTexture(Z.iconoReceta(r))
 			f.n:SetText(r.es)
+			Z.calidad(f.n, r.id)
 			local a = r.p .. " " .. r.learn .. ". Lleva " .. e.n .. ". "
 			Z.mejor(f.d, a .. da, #da > 60 and a .. (da:sub(1, 60):match("^(.*) ") or "") .. "..." or nil, a)
 			f.v:SetText(not mia and "" or r.cost > 0 and G.Plata(r.ko > 0 and r.go or r.gb) or "no sé") -- la misma cuenta que decide si conviene
@@ -831,15 +834,15 @@ local function ficha(p)
 	h.ver:Poner(subir and "Sí, para subir " .. r.p or VEREDICTO[r.ver][1], subir and Z.COLOR["Para profesiones"] or VEREDICTO[r.ver][2])
 	h.sube:Poner(Z.SUBE[r.color][1], Z.SUBE[r.color][2])
 	h.punto:SetText(r.learn > r.s and "Todavía no podés aprenderla." or r.chance == 0 and "Ya no te da puntos." or "Sube " .. math.floor(r.chance * 100 + 0.5) .. "% de las veces.")
-	local t = r.src == "D" and not r.sabida and G.Origenes.Receta(r) or r.texto
+	local t = r.src == "D" and not r.favor and not r.sabida and G.Origenes.Receta(r) or r.texto
 	-- quien la enseña o la vende, si se sabe dónde está, va en su placa; lo demás, en palabras
 	local l = not (r.viaje and r.viaje.modo == "Subasta") and G.Marcas.Receta(r)
 	if l and not l.quien then l = nil end
 	h.quien:SetShown(l ~= nil and l ~= false)
 	h.como:SetShown(not l)
 	if l then
-		local plata = (l.precio or 0) > 0 and "   " .. G.Plata(l.precio) or ""
-		h.quien.notas = { l.duda and "No estoy seguro de que la enseñe: es quien más sabe de esa profesión que conozco." or r.src == "T" and "Es quien enseña la receta." or r.viaje and r.viaje.porque or "Es quien vende la receta.", "Pide " .. r.p .. " " .. r.learn .. " y tenés " .. r.s .. "." }
+		local plata = (l.precio or 0) > 0 and "   " .. G.Plata(l.precio) or r.favor and "   Pide Favor" or ""
+		h.quien.notas = { l.duda and "No estoy seguro de que la enseñe: es quien más sabe de esa profesión que conozco." or r.src == "T" and "Es quien enseña la receta." or r.viaje and r.viaje.porque or r.favor and "Vende la receta por Favor del mercader: te lo dan por entregar cajones arrebatados." or "Es quien vende la receta.", "Pide " .. r.p .. " " .. r.learn .. " y tenés " .. r.s .. "." }
 		h.quien:Poner(r.src == "T" and G.IconoProf[r.p] or "INV_Scroll_03", G.AQuien(l), l.zona .. plata .. "   " .. Z.pideOficio(r.p, r.learn, r.s), l)
 	end
 	local baja, cada = l and 79 or 63, l and #r.M > 6 and 20 or 23
@@ -859,6 +862,7 @@ local function ficha(p)
 			f.id = x.id
 			f.icono:SetTexture(C_Item.GetItemIconByID(x.id))
 			f.n:SetText(x.nombre)
+			Z.calidad(f.n, x.id)
 			f.a:SetText(m[2])
 			local hay = R.hay(x.id) -- lo que hay hecho; lo que se puede fundir se dice aparte
 			f.b:SetText(hay)
@@ -961,15 +965,16 @@ local function refrescar(p)
 	end
 	p.cuantas:SetText(#F == 1 and "1 resultado" or #F .. (buscando and #F >= 150 and " o más" or "") .. " resultados")
 	p.nada:SetText(#F > 0 and "" or buscando and "No encontré nada con ese nombre." or ver == "tengo" and "No tenés nada de esto." or recetas and "No hay ninguna receta para mostrar." or "No hay ningún objeto para mostrar.")
-	local desde = p.barra.ajustar(#F, #p.f)
+	local desde = p.barra.ajustar(#F, 13)
 	for k, f in ipairs(p.f) do
-		local e = F[desde + k]
+		local e = p.barra.Cabe(k) and F[desde + k] or nil
 		f:SetShown(e ~= nil)
 		if e then
 			f.cual, f.rid, f.id, f.hechizo = e.id, e.rid, e.id, e.id < 0 and -e.id or nil
 			f:marcar(e.id == p.elegido and (not e.rid or not p.receta or e.rid == p.receta))
 			f.icono:SetTexture(icono(e.id, e.rid))
 			Z.nombre(f.n, e.n, 13, true)
+			Z.calidad(f.n, e.id)
 			local r, q = e.r, e.q
 			-- un objeto con precio lleva la aguja; una receta o una pieza, su cartel
 			f.aguja:SetShown(not r and q ~= nil)

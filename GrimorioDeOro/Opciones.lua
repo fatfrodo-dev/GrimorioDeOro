@@ -82,8 +82,25 @@ local function hacer(p)
 	Z.boton(p, M + 232, 430, 218, 25, "Reportar un problema", nil, function() G.Reporte.Abrir() end, 12)
 	Z.boton(p, M, 460, 218, 25, "Información y avisos", nil, function() L.Ir("Info") end, 12)
 
-	Z.titulo(p, D, "Mientras jugás", 22, 16)
-	y, paso = 49, 24
+	Z.titulo(p, D, "Tus reglas")
+	y = 52
+	p.r[#p.r + 1] = Z.casilla(p, D, y, "No contar como ganancia un precio inflado", function() return G.AJUSTES.prudente end, function(v) G.Ajustar("prudente", v and true or false) end, H, "Si un precio está muy por encima de lo normal, calculo con el normal.")
+	y = y + 24
+	p.r[#p.r + 1] = Z.casilla(p, D, y, "Corregir mis precios con tus ventas", function() return G.AJUSTES.corrige end, function(v) G.Ajustar("corrige", v and true or false) end, H, "Con tres ventas tuyas de un objeto en el último mes, acerco mi precio a lo que de verdad te pagan: hasta la mitad de la diferencia, y nunca menos que un vendedor. El precio viejo queda tachado al lado.")
+	local function regla(n, k, factor, desde, hasta, detalle, x)
+		y = y + 24
+		en(p, D, y + 6, 12, Z.TINTA, "LEFT", 300):SetText(n)
+		p.r[#p.r + 1] = Z.contador(p, D + 330, y, 118, function() return math.floor(G.AJUSTES[k] * factor + 0.5) end, function(v) G.Ajustar(k, v / factor) end, 1, desde, hasta, n, detalle)
+	end
+	y = 74
+	regla("Es un precio inflado si supera lo normal (%)", "tope", 100, 110, 500, "Con 160, un objeto que siempre vale 10 de plata se considera inflado desde los 16.")
+	regla("Fabricar si ganás al menos (%)", "margen", 100, 0, 100, "Sobre el costo de los materiales. En lo que se vende poco, exijo el doble.")
+	regla("No sugerir si ganás menos de (plata)", "minima", 1, 0, 1000, "La ganancia mínima para que valga la pena fabricar algo.")
+	regla("Avisar si un material supera (plata)", "avisar", 1, 0, 10000, "Si un material que reservás para tus profesiones está caro, te aviso por si preferís venderlo.")
+	regla("Cuánto vale tu viaje (plata)", "viaje", 1, 0, 1000, "Si viajar hasta un vendedor te ahorra menos que esto, te sugiero comprar en la subasta.")
+
+	Z.titulo(p, D, "Mientras jugás", 222, 16)
+	y, paso = 249, 24
 	p.r[#p.r + 1] = Z.casilla(p, D, y, "Agregar mi consejo a la descripción de los objetos", function() return not G.DB.sinConsejo end, function(v) G.DB.sinConsejo = not v or nil end, H, "Al apuntar a un objeto, en las bolsas o donde sea, te digo en un renglón qué conviene hacer con él. Con Mayús, también por qué.")
 	y = y + paso
 	casilla(D, "Comparar con lo que llevo, solo con Mayús", "sinComparar", "Normalmente ves solo el objeto. Con Mayús, ves qué suma y qué resta. Para eso desactivo la comparación automática del juego; si quitás la marca, queda como estaba.", function() pcall(G.Tooltip.Reglas) end)
@@ -93,22 +110,6 @@ local function hacer(p)
 	casilla(D, "Mostrar en qué paso de la ruta estás", "sinPasoVista", "Un cartel chico al lado de la ventana del oficio, con la receta del paso y cuánto falta. Sale solo en las profesiones donde marcaste \"Fijar esta ruta\".", function() G.PasoVista.Ver() end)
 	casilla(D, "Avisar al terminar un paso de la ruta", "sinPasos", "Un cartel al lado de la ventana del oficio, que dice qué sigue. Sale solo en las profesiones donde marcaste \"Fijar esta ruta\".")
 
-	Z.titulo(p, D, "Tus reglas para decidir", 225, 16)
-	y = 253
-	p.r[#p.r + 1] = Z.casilla(p, D, y, "No contar como ganancia un precio inflado", function() return G.AJUSTES.prudente end, function(v) G.Ajustar("prudente", v and true or false) end, H, "Si un precio está muy por encima de lo normal, calculo con el normal.")
-	y = y + 24
-	p.r[#p.r + 1] = Z.casilla(p, D, y, "Corregir mis precios con tus ventas", function() return G.AJUSTES.corrige end, function(v) G.Ajustar("corrige", v and true or false) end, H, "Con tres ventas tuyas de un objeto en el último mes, acerco mi precio a lo que de verdad te pagan: hasta la mitad de la diferencia, y nunca menos que un vendedor. El precio viejo queda tachado al lado.")
-	local function regla(n, k, factor, desde, hasta, detalle, x)
-		y = y + 24
-		en(p, D, y + 6, 12, Z.TINTA, "LEFT", 300):SetText(n)
-		p.r[#p.r + 1] = Z.contador(p, D + 330, y, 118, function() return math.floor(G.AJUSTES[k] * factor + 0.5) end, function(v) G.Ajustar(k, v / factor) end, 1, desde, hasta, n, detalle)
-	end
-	y = 275
-	regla("Es un precio inflado si supera lo normal (%)", "tope", 100, 110, 500, "Con 160, un objeto que siempre vale 10 de plata se considera inflado desde los 16.")
-	regla("Fabricar si ganás al menos (%)", "margen", 100, 0, 100, "Sobre el costo de los materiales. En lo que se vende poco, exijo el doble.")
-	regla("No sugerir si ganás menos de (plata)", "minima", 1, 0, 1000, "La ganancia mínima para que valga la pena fabricar algo.")
-	regla("Avisar si un material supera (plata)", "avisar", 1, 0, 10000, "Si un material que reservás para tus profesiones está caro, te aviso por si preferís venderlo.")
-	regla("Cuánto vale tu viaje (plata)", "viaje", 1, 0, 1000, "Si viajar hasta un vendedor te ahorra menos que esto, te sugiero comprar en la subasta.")
 	Z.titulo(p, D, "Teclas", 422, 16)
 	p.teclas = {}
 	local guia = en(p, D + 90, 429, 11, Z.SUAVE, "RIGHT", H - 92)

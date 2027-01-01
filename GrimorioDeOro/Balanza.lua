@@ -61,7 +61,8 @@ local function hacerPlato(p)
 		local t = dibujo(f, "moneda", "ARTWORK", math.min(7, math.floor((k - 1) / 4)))
 		t:SetSize(25, 14.6)
 		local fila = math.floor((k - 1) / 4)
-		t:SetPoint("CENTER", f, "TOP", ((k - 1) % 4 - 1.5) * 13.5 + (fila % 2 == 0 and -1.5 or 1.5), -(67 - fila * 6.2))
+		t.x, t.y = ((k - 1) % 4 - 1.5) * 13.5 + (fila % 2 == 0 and -1.5 or 1.5), -(67 - fila * 6.2)
+		t:SetPoint("CENTER", f, "TOP", t.x, t.y)
 		f.m[k] = t
 	end
 	local plato = dibujo(f, "plato", "OVERLAY")
@@ -110,7 +111,7 @@ function B.Hacer(p)
 	f.menos:SetText("Menos")
 	f.mas:SetText("Más")
 	f.f = {}
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do -- el último entra solo mientras la lista corre
 		local r = Z.renglon(f, k, 0, 306 + (k - 1) * ALTO, H, ALTO - 1)
 		r.icono = Z.icono(r, 28, 5, 4.5)
 		r.n = en(r, 42, 3, 14, Z.TINTA, "LEFT", 196)
@@ -121,6 +122,7 @@ function B.Hacer(p)
 		f.f[k] = r
 	end
 	f.baja = Z.bajar(f, H + 4, 306, FILAS * ALTO, function() L.Refrescar() end)
+	f.baja.Fluida(ALTO, f.f)
 	f.nada = en(f, 60, 312, 15, Z.TINTA, "CENTER", H - 120, 2)
 	f.nada2 = en(f, 60, 356, 12, Z.SUAVE, "CENTER", H - 120, 3)
 	f.adorno = Z.adorno(f, H / 2, 420)
@@ -136,7 +138,7 @@ function B.Hacer(p)
 		self.adorno:SetShown(not hay)
 		local van = self.baja.ajustar(R.n, FILAS)
 		for k, r in ipairs(self.f) do
-			local e = R.L[van + k]
+			local e = self.baja.Cabe(k) and R.L[van + k] or nil
 			r:SetShown(e ~= nil)
 			if e then
 				r.id = e.id
@@ -173,9 +175,10 @@ function B.Hacer(p)
 			local cae = math.min(1, t / 0.4)
 			for k, q in ipairs(self.p) do
 				for j, m in ipairs(q.m) do
-					local v = math.max(0, math.min(1, cae * (n[k] + 3) - j + 1))
+					local v = math.max(0, math.min(1, (cae * (n[k] + 5) - j + 1) / 5))
+					m:SetPoint("CENTER", q, "TOP", m.x, m.y + 30 * (1 - v * v)) -- cae, cada vez más rápido, hasta su lugar en la pila
 					m:SetShown(j <= n[k] and v > 0)
-					m:SetAlpha(v)
+					m:SetAlpha(math.min(1, v * 2.5))
 				end
 			end
 			local g = math.max(0, (t - 0.12) / 0.88)
@@ -207,9 +210,9 @@ function B.Recibos(p, alVolver)
 	f:SetSize(H + 24, p:GetHeight())
 	f:EnableMouse(true)
 	f.t = Z.titulo(f, 0, "")
-	f.t.ancho = H - 156
+	f.volver = Z.volver(f, H, "Volver a Hacer oro", alVolver)
+	f.t.ancho = H - f.volver.ancho - 8
 	f.t:SetWidth(f.t.ancho)
-	f.volver = Z.pasar(f, H - 148, 14, 148, "Volver a Hacer oro", true, alVolver)
 	f.sub = en(f, 0, 54, 12, Z.SUAVE, "CENTER", H)
 	f.viejo = en(f, 0, 78, 21, "6A4A20", "CENTER", H)
 	f.raya = Z.tachar(f, f.viejo)

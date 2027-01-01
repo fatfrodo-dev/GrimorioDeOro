@@ -53,7 +53,7 @@ function Z.etiqueta(p, x, y, ancho, alto, tam, clara, lado, liso)
 end
 
 -- El índice: las secciones de una hoja, escritas con tinta. La elegida va en rojo, con un trazo de pluma que se desliza hasta la nueva.
--- T: { { nombre, qué hay ahí, dibujito (opcional), título del cartel (opcional) }, ... }. alTocar(k). porQueNo(k): por qué una está apagada.
+-- T: { { nombre, qué hay ahí, dibujito (opcional: un número de Vistas.tga, que va en tinta, o un ícono del juego, en colores), título del cartel (opcional) }, ... }. alTocar(k). porQueNo(k): por qué una está apagada.
 -- cada: ancho fijo de cada una, desde la izquierda; sin eso se reparten todo el ancho.
 local OSCURA, ROJA, DIBUJO = "4A2A12", "7A0F08", 14
 function Z.indice(p, x, y, ancho, alto, T, alTocar, porQueNo, letra, cada)
@@ -75,8 +75,15 @@ function Z.indice(p, x, y, ancho, alto, T, alTocar, porQueNo, letra, cada)
 		local b = CreateFrame("Button", nil, f)
 		b.t = Z.texto(b, letra or 14, OSCURA, "CENTER")
 		if q[3] then
-			b.d = Z.imagen(b, ARTE .. "Vistas.tga", "ARTWORK", q[3] / 8, (q[3] + 1) / 8, 0, 1)
+			b.color = type(q[3]) == "string"
+			if b.color then b.d = Z.imagen(b, "Interface\\Icons\\" .. q[3], "ARTWORK", 0.07, 0.93, 0.07, 0.93)
+			else b.d = Z.imagen(b, ARTE .. "Vistas.tga", "ARTWORK", q[3] / 8, (q[3] + 1) / 8, 0, 1) end
 			b.d:SetSize(DIBUJO, DIBUJO)
+			if b.color then -- el mismo marquito que los demás íconos
+				b.marco = Z.imagen(b, "Interface\\Buttons\\UI-Quickslot2", "OVERLAY", 0.17, 0.83, 0.17, 0.83)
+				b.marco:SetPoint("TOPLEFT", b.d, -2, 2)
+				b.marco:SetPoint("BOTTOMRIGHT", b.d, 2, -2)
+			end
 		end
 		f.nombres[k] = q[1]
 		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
@@ -85,8 +92,9 @@ function Z.indice(p, x, y, ancho, alto, T, alTocar, porQueNo, letra, cada)
 			b.t:SetTextColor(r1, g1, b1)
 			b.t:SetAlpha(b.hay and 1 or 0.42)
 			if b.d then
-				b.d:SetVertexColor(r1, g1, b1)
+				if not b.color then b.d:SetVertexColor(r1, g1, b1) end
 				b.d:SetAlpha(b.hay and 1 or 0.42)
+				if b.marco then b.marco:SetAlpha(b.hay and 1 or 0.42) end
 			end
 		end
 		b.tinte = tinte
@@ -151,6 +159,7 @@ function Z.indice(p, x, y, ancho, alto, T, alTocar, porQueNo, letra, cada)
 	f:Medir(ancho)
 	-- cual: la elegida. hay(k): si esa sección tiene algo
 	function f:Poner(cual, hay)
+		if not self.medida then self:Medir(self:GetWidth()) end -- cambió un nombre
 		local antes = self.elegida
 		self.elegida = cual
 		for k, b in ipairs(self.b) do
@@ -215,7 +224,7 @@ function Z.avance(p, x, y, ancho, alto)
 			A.Cortar(self)
 			return dibujar(v)
 		end
-		A.Ir(self, 0.18, function(q) dibujar(desde + (v - desde) * q) end, A.suave)
+		A.Ir(self, Z.LLENAR, function(q) dibujar(desde + (v - desde) * q) end)
 	end
 	f:Ancho(ancho)
 	return f

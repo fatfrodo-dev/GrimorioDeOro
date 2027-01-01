@@ -265,13 +265,13 @@ local function hacerIzquierda(p)
 		GameTooltip:Show()
 	end)
 	p.control:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	p.pie = en(p, M, 494, 11, Z.SUAVE, "LEFT", H, 2)
-	p.pie:SetText("Registro mientras jugás. Una venta cuenta el día en que retirás el oro del correo.")
+	p.pie = Z.pregunta(p, M + H - 21, 17, "Qué registro")
+	p.pie:Mostrar(M + H - 21, "Lo que pasa mientras jugás. Una venta cuenta el día en que retirás el oro del correo.")
 end
 
 local function hacerDerecha(p)
 	p.t = Z.titulo(p, D, "")
-	p.volver = Z.boton(p, D + H - 110, 14, 110, 23, "Volver", nil, function()
+	p.volver = Z.volver(p, D + H, "Volver al diario", function()
 		if p.dentro then
 			p.dentro, p.barra.n = nil, p.antes or 1
 			return L.Refrescar()
@@ -280,7 +280,7 @@ local function hacerDerecha(p)
 		p.desdeOtros = nil
 		p.barra.n = 1
 		L.Refrescar()
-	end, 11)
+	end)
 	G.Dia.Boton(p)
 	local T_ = {}
 	for k, v in ipairs(VISTAS) do T_[k] = { v[2], AYUDA[v[1]], v[3] } end
@@ -376,7 +376,7 @@ local function hacerDerecha(p)
 	end
 
 	p.f = {}
-	for k = 1, 12 do
+	for k = 1, 13 do -- el último entra solo mientras la lista corre
 		local f = renglon(p, k, D, 48 + (k - 1) * 37, H, 36)
 		f.icono = Z.icono(f, 26, 6, 5)
 		f.n = en(f, 40, 5, 13, Z.TINTA, "LEFT", 270)
@@ -399,6 +399,7 @@ local function hacerDerecha(p)
 		p.f[k] = f
 	end
 	p.barra = Z.bajar(p, D + H + 4, 48, 443, function() L.Refrescar() end)
+	p.barra.Fluida(37, p.f)
 	Z.rueda(p, nil, p.barra)
 	p.nada = en(p, D, 150, 14, Z.SUAVE, "CENTER", H, 4)
 	p.pieD = en(p, D, 150, 12, Z.SUAVE, "LEFT", H - 8, 3)
@@ -780,6 +781,9 @@ local function detalle(p, R)
 		for _, v in ipairs(V and DI.Visitas(R, p.cat, p.signo) or DI.Recorridos(R)) do if v.k == p.dentro then dentro = v end end
 	end
 	if not dentro then p.dentro = nil end
+	p.volver:Poner("Volver " .. (dentro and "a " .. (V and (mas and "Ventas" or "Compras") or "Vuelos") or p.desdeOtros and "a Otros " .. (mas and "ingresos" or "gastos") or "al diario"))
+	p.t.ancho = H - p.volver.ancho - 8
+	p.t:SetWidth(p.t.ancho)
 	if p.cat == "otros" then
 		local M = {}
 		for _, d in ipairs((motivos(R, p.signo))) do if d.cat then M[d.cat] = true end end
@@ -834,9 +838,9 @@ local function detalle(p, R)
 	end
 	local mayor = 1
 	for _, f in ipairs(F) do mayor = math.max(mayor, math.abs(f.v)) end
-	local d2 = p.barra.ajustar(#F, #p.f)
+	local d2 = p.barra.ajustar(#F, 12)
 	for k, f in ipairs(p.f) do
-		local e = F[d2 + k]
+		local e = p.barra.Cabe(k) and F[d2 + k] or nil
 		f:SetShown(e ~= nil)
 		if e then
 			f.cat, f.entra, f.nombre = e.cat, e.entra, e.n
@@ -994,6 +998,8 @@ local function refrescar(p)
 	p.unDia = a == b
 	local dia = G.Dia.Dibujar(p, a, b)
 	p.volver:SetShown(p.cat ~= nil)
+	p.t.ancho = H
+	p.t:SetWidth(H)
 	mostrarVistas(p, p.cat == nil and not dia)
 	p.vacio:SetShown(not p.cat and not dia and R.entro + R.salio == 0)
 	if p.cat then

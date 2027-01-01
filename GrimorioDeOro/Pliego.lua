@@ -1,4 +1,4 @@
--- La lámina del mapa: un papel doblado en la hoja derecha que se abre tirando de su punta. Cae la solapa de abajo y dos paños se estiran en zigzag
+-- La lámina del mapa: un papel doblado que ocupa la hoja derecha y se abre tirando de su punta. Se levanta el canto, junto al lomo, y dos paños se estiran en zigzag
 -- sobre la otra hoja, siempre con el dibujo encima. El dibujo de la parte plegada no se mueve ni cambia de tamaño.
 local _, G = ...
 local Z, A, M = G.Piezas_, G.Animar, G.Atlas
@@ -24,25 +24,34 @@ local CHICA, GRANDE = 38, 56
 local esquina = 0
 local LOMO = { 0, 2, 5, 9, 14, 20, 28, 38, 60 } -- junto al lomo la hoja del libro se oscurece de a poco
 local function penumbra(d) return 1 - 0.56 * math.exp(-d / 13) - 0.2 * math.exp(-d / 46) end
-local sombras, costado, pie, otraSombra, otroPie = {}, {}, nil, {}, nil
+-- La sombra del papel sobre la hoja es una sola, en pedazos que coinciden donde se juntan (sombra19.py): filo, desde la punta doblada hasta que es pareja;
+-- entra, el tramo que sigue; sombras, todo lo demás; esquina y costado. pie: cómo empieza cuando no hay punta doblada
+local sombras, entra, filo, lado, rincon, pie, otraSombra, otroPie = {}, {}, nil, {}, nil, nil, {}, nil
+local pieVa = 1
+local function donde(c) return c * 1.1 end -- dónde termina el filo
 local function ponerPunta(c)
 	esquina = c
-	local x0, y1 = abierta and C.x0 or C.px2, abierta and C.y1 or C.py
+	local x0, y1 = abierta and C.x0 or C.px2, C.y1
 	local si = c > 0.5
 	punta:SetShown(si)
 	-- la sombra del papel sobre la hoja: sigue el borde y no asoma por la esquina que falta
-	for k, t in ipairs(sombras) do
+	local x, hay = x0 + donde(c), math.min(1, c / CHICA)
+	for k = 1, 2 do
 		local alto = k == 1 and 5 or 13
-		poner(t, x0 + c + 20, y1, C.x1 + (k == 1 and 1 or 4), y1 + alto)
+		poner(sombras[k], x + 20, y1, C.x1, y1 + alto)
+		poner(entra[k], x, y1, x + 20, y1 + alto)
+		entra[k]:SetAlpha(hay)
 	end
-	poner(pie, x0 + c - 8, y1, x0 + c + 20, y1 + 13)
-	poner(costado[1], C.x1, C.y0 + 4, C.x1 + 9, y1)
+	poner(pie, x - 8, y1, x + 20, y1 + 13)
+	pie:SetAlpha((1 - hay) * pieVa)
 	if not si then return end
 	punta:ClearAllPoints()
 	punta:SetPoint("TOPLEFT", raiz, "TOPLEFT", X(x0), Y(y1 - c))
 	punta:SetSize(c, c)
-	punta.corte:SetSize(c + 5, c + 5)
+	punta.corte:SetSize(c + 7, c + 7) -- pasa apenas por debajo de la punta: si no, en el doblez asoma la orla
 	punta.hueco:SetSize(c, c)
+	filo:SetSize(donde(c), 13)
+	filo:SetAlpha(hay)
 	punta.papel:SetSize(c, c)
 	punta.sombra:SetSize(c * 1.5, c * 1.5)
 	-- lo que asoma por la esquina es la hoja del libro, en su lugar exacto y con su luz
@@ -55,8 +64,9 @@ local function ponerPunta(c)
 		if hay then
 			b = math.min(b, c)
 			t:ClearAllPoints()
-			t:SetPoint("TOPLEFT", a - (abierta and 1 or 0), 0)
-			t:SetSize(b - a + (abierta and 1 or 0), c + 1)
+			local mas = k == 1 and 1 or 0 -- que no asome el borde del papel
+			t:SetPoint("TOPLEFT", a - mas, 0)
+			t:SetSize(b - a + mas, c + 1)
 			local d0, d1 = abierta and W - x0 - a or a, abierta and W - x0 - b or b -- a cuánto del lomo
 			t:SetTexCoord(d0 / W * PU, d1 / W * PU, PA + (PV - PA) * (y1 - c) / HH, PA + (PV - PA) * y1 / HH)
 			local la, lb = penumbra(d0), penumbra(d1)
@@ -83,6 +93,8 @@ local function hacerPunta()
 	end
 	punta.hueco = quieta(Z.imagen(punta, ARTE .. "PuntaHueco.tga", "BORDER"))
 	punta.hueco:SetPoint("BOTTOMLEFT")
+	filo = quieta(Z.imagen(punta, ARTE .. "PuntaFilo.tga", "BORDER")) -- encima de la hoja que asoma: si no, ella le pisa un renglón y queda una luz
+	filo:SetPoint("TOPLEFT", punta, "BOTTOMLEFT")
 	punta.sombra = quieta(Z.imagen(punta, ARTE .. "PuntaSombra.tga", "BORDER"))
 	punta.sombra:SetPoint("BOTTOMLEFT")
 	punta.papel = quieta(Z.imagen(punta, ARTE .. "Punta.tga", "ARTWORK"))
@@ -112,25 +124,28 @@ local function hacerPapel()
 	base:EnableMouse(true) -- lo que queda debajo del papel no se toca
 	base:EnableMouseWheel(true)
 	base:SetScript("OnMouseWheel", function() end)
-	for k = 1, 2 do
-		sombras[k] = base:CreateTexture(nil, "BACKGROUND", nil, -8)
-		sombras[k]:SetTexture("Interface\\Buttons\\WHITE8X8")
-		sombras[k]:SetGradient("VERTICAL", CreateColor(0.1, 0.05, 0.02, 0), CreateColor(0.1, 0.05, 0.02, k == 1 and 0.45 or 0.3))
+	local function pareja()
+		local T = {}
+		for k = 1, 2 do
+			T[k] = quieta(base:CreateTexture(nil, "BACKGROUND", nil, -8))
+			T[k]:SetTexture("Interface\\Buttons\\WHITE8X8")
+			T[k]:SetGradient("VERTICAL", CreateColor(0.1, 0.05, 0.02, 0), CreateColor(0.1, 0.05, 0.02, k == 1 and 0.45 or 0.3))
+		end
+		return T
 	end
-	pie = quieta(Z.imagen(base, ARTE .. "PuntaPie.tga", "BACKGROUND", 0, 0.875, 0, 0.8125))
-	pie:SetDrawLayer("BACKGROUND", -8)
-	for k = 1, 2 do -- las de los paños mientras se abren: al apoyar quedan donde van las de siempre
-		otraSombra[k] = base:CreateTexture(nil, "BACKGROUND", nil, -8)
-		otraSombra[k]:SetTexture("Interface\\Buttons\\WHITE8X8")
-		otraSombra[k]:SetGradient("VERTICAL", CreateColor(0.1, 0.05, 0.02, 0), CreateColor(0.1, 0.05, 0.02, k == 1 and 0.45 or 0.3))
-		otraSombra[k]:Hide()
+	local function dibujo(n, ...)
+		local t = quieta(Z.imagen(base, ARTE .. n, "BACKGROUND", ...))
+		t:SetDrawLayer("BACKGROUND", -8)
+		return t
 	end
-	otroPie = quieta(Z.imagen(base, ARTE .. "PuntaPie.tga", "BACKGROUND", 0, 0.875, 0, 0.8125))
-	otroPie:SetDrawLayer("BACKGROUND", -8)
-	otroPie:Hide()
-	costado[1] = base:CreateTexture(nil, "BACKGROUND", nil, -8)
-	costado[1]:SetTexture("Interface\\Buttons\\WHITE8X8")
-	costado[1]:SetGradient("HORIZONTAL", CreateColor(0.1, 0.05, 0.02, 0.3), CreateColor(0.1, 0.05, 0.02, 0))
+	sombras, entra, otraSombra = pareja(), pareja(), pareja() -- la otra: la de los paños mientras se abren; al apoyar quedan donde van las de siempre
+	pie, otroPie = dibujo("PuntaPie.tga", 0, 0.875, 0, 0.8125), dibujo("PuntaPie.tga", 0, 0.875, 0, 0.8125)
+	for _, t in ipairs({ otraSombra[1], otraSombra[2], otroPie }) do t:Hide() end
+	-- el costado y la esquina de abajo no se mueven nunca
+	lado[1], lado[2], rincon = dibujo("SombraLado.tga", 0, 1, 0, 0.5), dibujo("SombraLado.tga", 0, 1, 0.5, 0.9), dibujo("SombraEsquina.tga")
+	poner(lado[1], C.x1, C.y0 + 2, C.x1 + 9, C.y0 + 42)
+	poner(lado[2], C.x1, C.y0 + 42, C.x1 + 9, C.y1)
+	poner(rincon, C.x1, C.y1, C.x1 + 13, C.y1 + 13)
 	quieto.papel = base:CreateTexture(nil, "BACKGROUND", nil, -4)
 	quieto.papel:SetTexture(ARTE .. "papel.blp")
 	quieto.grano = base:CreateTexture(nil, "BACKGROUND", nil, -3)
@@ -149,13 +164,23 @@ local function hacerPapel()
 		quieto.orla[k] = t
 	end
 	quieto.pliegue = {}
-	for k = 1, 5 do -- los tres dobleces del papel abierto; el lomo y el de abajo del papel plegado
+	for k = 1, 2 do -- los dos dobleces del papel abierto
 		local t = quieta(o:CreateTexture(nil, "OVERLAY"))
-		t:SetTexture(ARTE .. ((k == 3 or k == 5) and "PliegueH.tga" or "Pliegue.tga"))
+		t:SetTexture(ARTE .. "Pliegue.tga")
 		quieto.pliegue[k] = t
 	end
+	-- plegada, junto al lomo: la hoja que se hunde y la sombra del canto sobre el dibujo
+	quieto.lomo = o:CreateTexture(nil, "OVERLAY", nil, 1)
+	quieto.lomo:SetTexture("Interface\\Buttons\\WHITE8X8")
+	quieto.lomo:SetGradient("HORIZONTAL", CreateColor(0.23, 0.11, 0.02, 0.4), CreateColor(0.23, 0.11, 0.02, 0))
+	quieto.sombra = o:CreateTexture(nil, "OVERLAY", nil, 2)
+	quieto.sombra:SetTexture("Interface\\Buttons\\WHITE8X8")
+	quieto.sombra:SetGradient("HORIZONTAL", CreateColor(0.1, 0.05, 0.02, 0.45), CreateColor(0.1, 0.05, 0.02, 0))
 end
-local ORLA, TRAMO = 5, 44
+local ORLA = 5
+-- cada lado lleva tramos enteros y medio, así las cuatro esquinas cierran en oscuro
+local function tramo(largo) return largo / (math.floor(largo / 44) + 0.5) end
+local TRAMO_X, TRAMO_Y = tramo(M.ABIERTA[3] - M.ABIERTA[1] + 2 * ORLA), tramo(M.ABIERTA[4] - M.ABIERTA[2])
 -- los cuatro lados de la orla, en la hoja: x0, y0, x1, y1 y si va de costado
 local function lados()
 	local v = M.ABIERTA
@@ -163,21 +188,63 @@ local function lados()
 end
 -- qué parte del dibujo repetido le toca a ese pedazo de orla
 local function corte(q, x0, y0, x1, y1)
-	if q[5] then return 0, 1, (y0 - q[2]) / TRAMO, (y1 - q[2]) / TRAMO end
-	return (x0 - q[1]) / TRAMO, (x1 - q[1]) / TRAMO, 0, 1
+	if q[5] then return 0, 1, (y0 - q[2]) / TRAMO_Y + 0.5, (y1 - q[2]) / TRAMO_Y + 0.5 end
+	return (x0 - q[1]) / TRAMO_X, (x1 - q[1]) / TRAMO_X, 0, 1
+end
+-- el canto: el borde de los paños doblados, que asoma junto al lomo con su pedazo de orla. Es el borde derecho del papel, dado vuelta
+local canto, piezasCanto = nil, {}
+local LISA = "Interface\\Buttons\\WHITE8X8"
+local function hacerCanto()
+	canto = CreateFrame("Frame", nil, raiz)
+	canto:SetFrameLevel(raiz:GetFrameLevel() + 19)
+	canto:SetAllPoints()
+	canto:EnableMouse(false)
+	local v, x0, x1 = M.ABIERTA, C.px2, C.px2 + C.canto
+	local function suma(archivo, a, b, c, d, u0, u1, v0, v1, sub, color, mezcla)
+		local t = quieta(canto:CreateTexture(nil, "ARTWORK", nil, sub))
+		local sigue = (u1 > 1 or v1 > 1) and "REPEAT" or "CLAMP"
+		t:SetTexture(archivo, sigue, sigue)
+		t:SetTexCoord(u0, u1, v0, v1)
+		t:SetBlendMode(mezcla or "BLEND")
+		t:SetAlpha(color and color[4] or 1)
+		poner(t, a, b, c, d)
+		piezasCanto[#piezasCanto + 1] = { t = t, x0 = a, y0 = b, x1 = c, y1 = d, color = color or { 1, 1, 1 }, claro = mezcla == "MOD" }
+		return t
+	end
+	local w = C.canto / (C.x1 - C.x0)
+	suma(ARTE .. "papel.blp", x0, C.y0, x1, C.y1, 1, 1 - w, 0, 1, 0)
+	local a = x0 + C.x1 - v[3] - ORLA -- a la misma distancia del borde que del otro lado
+	suma(ARTE .. "OrlaV.tga", a, v[2], a + ORLA, v[4], 1, 0, 0.5, (v[4] - v[2]) / TRAMO_Y + 0.5, 1)
+	suma(ARTE .. "Orla.tga", a, v[2] - ORLA, x1, v[2], 0, (x1 - a) / TRAMO_X, 0, 1, 1)
+	suma(ARTE .. "Orla.tga", a, v[4], x1, v[4] + ORLA, 0, (x1 - a) / TRAMO_X, 0, 1, 1)
+	suma(ARTE .. "grano.tga", x0, C.y0, x1, C.y1, 1, 1 - w, 0, 1, 2, nil, "MOD")
+	local cuero = { 122 / 255, 85 / 255, 38 / 255, 0.9 }
+	suma(LISA, x0, C.y0, x1, C.y0 + 1, 0, 1, 0, 1, 3, cuero)
+	suma(LISA, x0, C.y1 - 1, x1, C.y1, 0, 1, 0, 1, 3, cuero)
+	suma(LISA, x1 - 1, C.y0, x1, C.y1, 0, 1, 0, 1, 3, cuero)
+	-- donde dobla, contra el lomo, las hojas se hunden
+	suma(LISA, x0 - 1, C.y0, x0 + 8, C.y1, 0, 1, 0, 1, 4):SetGradient("HORIZONTAL", CreateColor(0.35, 0.21, 0.06, 0.63), CreateColor(0.35, 0.21, 0.06, 0))
+	piezasCanto[#piezasCanto].propia = true -- con su color puesto
+end
+local DE_CANTO = math.pi / 2 - 0.002
+local ponerCanto
+-- el borde izquierdo del papel plegado: quieto, dos píxeles más adentro, que los cubre el canto y nada asoma contra el lomo; en movimiento, justo donde empiezan los paños
+local function arrimar(xp)
+	local y1, b = C.y1, quieto.borde
+	poner(quieto.papel, xp, C.y0, C.x1, y1)
+	poner(quieto.grano, xp, C.y0, C.x1, y1)
+	quieto.grano:SetTexCoord((xp - C.x0) / (C.x1 - C.x0), 1, 0, (y1 - C.y0) / (C.y1 - C.y0))
+	poner(b[1], xp, C.y0, C.x1, C.y0 + 1)
+	poner(b[2], xp, y1 - 1, C.x1, y1)
+	poner(b[3], xp, C.y0, xp + 1, y1)
 end
 local function ponerPapel()
-	local x0, y1 = abierta and C.x0 or C.px2, abierta and C.y1 or C.py
+	local x0, y1 = abierta and C.x0 or C.px2, C.y1
 	poner(base, x0, C.y0, C.x1, y1)
-	poner(quieto.papel, x0, C.y0, C.x1, y1)
-	poner(quieto.grano, x0, C.y0, C.x1, y1)
-	quieto.grano:SetTexCoord((x0 - C.x0) / (C.x1 - C.x0), 1, 0, (y1 - C.y0) / (C.y1 - C.y0))
+	arrimar(abierta and x0 or x0 + 2)
 	local b = quieto.borde
 	b[2]:SetAlpha(1)
 	b[3]:SetAlpha(1)
-	poner(b[1], x0, C.y0, C.x1, C.y0 + 1)
-	poner(b[2], x0, y1 - 1, C.x1, y1)
-	poner(b[3], x0, C.y0, x0 + 1, y1)
 	poner(b[4], C.x1 - 1, C.y0, C.x1, y1)
 	for k, q in ipairs(lados()) do
 		local a, c, d, e = math.max(q[1], x0), q[2], q[3], math.min(q[4], y1)
@@ -191,32 +258,30 @@ local function ponerPapel()
 	local p = quieto.pliegue
 	poner(p[1], C.px1 - 9, C.y0, C.px1 + 9, C.y1)
 	poner(p[2], C.px2 - 9, C.y0, C.px2 + 9, C.y1)
-	poner(p[3], C.x0, C.py - 9, C.x1, C.py + 9)
-	-- plegada, el papel da vuelta en esos dos lados: se ve el canto, con luz
-	p[4]:SetTexCoord(0.5, 1, 0, 1)
-	p[5]:SetTexCoord(0, 1, 1, 0.5)
-	poner(p[4], C.px2, C.y0, C.px2 + 8, C.py)
-	poner(p[5], C.px2, C.py - 8, C.x1, C.py)
-	for k, t in ipairs(p) do
-		t:SetShown((k <= 3) == abierta)
+	for _, t in ipairs(p) do
+		t:SetShown(abierta)
 		t:SetAlpha(1)
 	end
+	poner(quieto.lomo, C.px2, C.y0, C.px2 + 45, C.y1)
+	quieto.lomo:SetShown(not abierta)
+	quieto.lomo:SetAlpha(1)
+	ponerCanto(abierta and math.pi or 0)
 end
 
 -- ---- el movimiento. Cada paño son tiras finas, y a cada una se le corren las cuatro puntas para que se vea inclinada
 local CX, CY, LEJOS = C.x0 + (C.x1 - C.x0) * 0.55, C.y0 + (C.y1 - C.y0) * 0.42, 1124 -- desde dónde se mira
-local LUZ = { solapa = 0.42, medio = 0.16, punta = 0.42 }
-local PISO = { solapa = 19, medio = 19, punta = 20 }
+local LUZ = { canto = 0.42, medio = 0.16, punta = 0.42 }
+local PISO = { medio = 19, punta = 20 }
 local grupos, tiras = {}, {}
--- dónde cae en la hoja un punto del papel, según cuánto falta abrir (en radianes): ab la solapa, ap los paños
-local function punto(grupo, x, y, ab, ap)
+-- dónde cae en la hoja un punto del papel (en radianes): ac, cuánto se levantó el canto; ap, cuánto falta abrir de los paños
+local function punto(grupo, x, y, ac, ap)
 	local z
 	-- al nacer, cada paño se mira justo de canto: así arranca de un hilo y no de golpe
 	local cx, cy = C.px2 + (CX - C.px2) * math.cos(ap), CY
-	if grupo == "solapa" then
-		cx, cy = CX, C.py + (CY - C.py) * math.cos(ab)
-		local r = y - C.py
-		y, z = C.py + r * math.cos(ab), r * math.sin(ab)
+	if grupo == "canto" then -- gira sobre el lomo hasta quedar de filo
+		cx = C.px2 + (CX - C.px2) * math.cos(ac)
+		local r = x - C.px2
+		x, z = C.px2 + r * math.cos(ac), r * math.sin(ac)
 	elseif grupo == "medio" then
 		local r = C.px2 - x
 		x, z = C.px2 - r * math.cos(ap), r * math.sin(ap)
@@ -328,10 +393,6 @@ local function armar()
 		tira("punta", T, C.x0 + w1 * i, C.y0, C.x0 + w1 * (i + 1), C.y1)
 		tira("medio", T, C.px1 + w2 * i, C.y0, C.px1 + w2 * (i + 1), C.y1)
 	end
-	for i = 0, 5 do
-		local h = (C.y1 - C.py) / 6
-		tira("solapa", T, C.px2, C.py + h * i, C.x1, C.py + h * (i + 1))
-	end
 	for _, g in pairs(grupos) do for _, P in ipairs({ g.lisas, g.conForma }) do for k = P.n + 1, #P do P[k]:Hide() end end end
 end
 local function guardar()
@@ -339,19 +400,15 @@ local function guardar()
 	for _, t in ipairs(F.bajo) do t:Hide() end
 	for _, t in ipairs(otraSombra) do t:Hide() end
 	otroPie:Hide()
-	pie:SetAlpha(1)
+	pieVa = 1
 end
-local DE_CANTO = math.pi / 2 - 0.002
 -- las sombras del papel sobre la hoja van con cada borde que se mueve, hasta quedar donde van las de siempre
-local function sombrear(ab, ap)
-	local _, yb = punto("solapa", C.x1, C.y1, ab, ap)
-	local xl = punto("punta", C.x0, C.y1, ab, ap)
+local function sombrear(ap)
+	local xl = punto("punta", C.x0, C.y1, 0, ap)
 	local abre = math.min(1, math.max(0, math.cos(ap))) ^ 3
-	local x = C.px2 + (esquina + 20) * (1 - abre)
-	for k, t in ipairs(sombras) do poner(t, x, yb, C.x1 + (k == 1 and 1 or 4), yb + (k == 1 and 5 or 13)) end
-	poner(pie, C.px2 + esquina - 8, yb, C.px2 + esquina + 20, yb + 13)
-	pie:SetAlpha(1 - abre)
-	poner(costado[1], C.x1, C.y0 + 4, C.x1 + 9, yb)
+	for _, t in ipairs(entra) do t:SetAlpha(math.max(abre, math.min(1, esquina / CHICA))) end -- la de siempre no se mueve: su comienzo se completa a medida que llega la de los paños
+	pieVa = 1 - abre
+	pie:SetAlpha((1 - math.min(1, esquina / CHICA)) * pieVa)
 	for k, t in ipairs(otraSombra) do
 		t:SetShown(abre > 0.01)
 		t:SetAlpha(abre)
@@ -361,6 +418,31 @@ local function sombrear(ab, ap)
 	otroPie:SetAlpha(abre)
 	poner(otroPie, xl - 8, C.y1, xl + 20, C.y1 + 13)
 end
+-- las cuatro puntas de una tira, en el orden del juego: arriba izquierda, abajo izquierda, arriba derecha, abajo derecha
+local function inclinar(q, grupo, ac, ap)
+	local ax, ay = punto(grupo, q.x0, q.y0, ac, ap)
+	local bx, by = punto(grupo, q.x0, q.y1, ac, ap)
+	local cx, cy = punto(grupo, q.x1, q.y0, ac, ap)
+	local dx, dy = punto(grupo, q.x1, q.y1, ac, ap)
+	q.t:SetVertexOffset(1, ax - q.x0, q.y0 - ay)
+	q.t:SetVertexOffset(2, bx - q.x0, q.y1 - by)
+	q.t:SetVertexOffset(3, cx - q.x1, q.y0 - cy)
+	q.t:SetVertexOffset(4, dx - q.x1, q.y1 - dy)
+	local luz = q.claro and 1 or 1 - LUZ[grupo] * math.abs(math.sin(grupo == "canto" and ac or ap))
+	if not q.propia then q.t:SetVertexColor(q.color[1] * luz, q.color[2] * luz, q.color[3] * luz) end
+	return ax, ay, bx, by, cx, cy, dx, dy
+end
+-- a: cuánto se levantó el canto; 0, apoyado. Su sombra sobre el dibujo se alarga y se va
+function ponerCanto(a)
+	local si = a < DE_CANTO
+	canto:SetShown(si)
+	quieto.sombra:SetShown(si)
+	if not si then return end
+	for _, q in ipairs(piezasCanto) do inclinar(q, "canto", a, 0) end
+	local x = punto("canto", C.px2 + C.canto, C.y0, a, 0)
+	poner(quieto.sombra, x, C.y0 + 1, x + 6 + 22 * math.sin(a), C.y1)
+	quieto.sombra:SetAlpha(math.cos(a))
+end
 -- t: 0 plegada, 1 abierta
 local function cuadro(t)
 	local function falta(k) -- se apoya: se pasa apenas y vuelve
@@ -368,33 +450,23 @@ local function cuadro(t)
 		if k > 0.82 then e = e + math.sin((k - 0.82) / 0.18 * math.pi) * 0.012 end
 		return (1 - e) * math.pi / 2
 	end
-	local ab, ap = falta(math.min(1, math.max(0, (t - 0.03) / 0.39))), falta(math.min(1, math.max(0, (t - 0.32) / 0.68)))
-	for n, g in pairs(grupos) do g:SetShown((n == "solapa" and ab or ap) < DE_CANTO) end
-	quieto.pliegue[4]:SetAlpha(math.sin(ap)) -- el canto deja de verse a medida que ese lado se abre
-	quieto.pliegue[5]:SetAlpha(math.sin(ab))
-	quieto.borde[2]:SetAlpha(math.max(0, math.sin(ab)))
+	local ac, ap = A.suave(math.min(1, t / 0.26)) * math.pi, falta(math.min(1, math.max(0, (t - 0.14) / 0.86)))
+	for _, g in pairs(grupos) do g:SetShown(ap < DE_CANTO) end
+	if not abierta then arrimar(ap < DE_CANTO and C.px2 or C.px2 + 2) end
+	ponerCanto(ac)
+	quieto.lomo:SetShown(t < 0.3)
+	quieto.lomo:SetAlpha(math.max(0, 1 - t / 0.3))
 	quieto.borde[3]:SetAlpha(math.max(0, math.sin(ap)))
-	sombrear(ab, ap)
+	sombrear(ap)
 	-- lo escrito en el libro se ve solo hasta donde llega el papel: lo va tapando al abrirse y lo descubre al plegarse
 	if F.alBorde then
 		local x = C.px2
-		if ap < DE_CANTO then for _, q in ipairs({ { "punta", C.x0 }, { "medio", C.px1 } }) do for _, y in ipairs({ C.y0, C.y1 }) do x = math.min(x, (punto(q[1], q[2], y, ab, ap))) end end end
+		if ap < DE_CANTO then for _, q in ipairs({ { "punta", C.x0 }, { "medio", C.px1 } }) do for _, y in ipairs({ C.y0, C.y1 }) do x = math.min(x, (punto(q[1], q[2], y, 0, ap))) end end end
 		F.alBorde(x)
 	end
 	for _, q in ipairs(tiras) do
-		local a = q.grupo == "solapa" and ab or ap
-		if a < DE_CANTO then
-			-- el orden del juego: arriba izquierda, abajo izquierda, arriba derecha, abajo derecha
-			local ax, ay = punto(q.grupo, q.x0, q.y0, ab, ap)
-			local bx, by = punto(q.grupo, q.x0, q.y1, ab, ap)
-			local cx, cy = punto(q.grupo, q.x1, q.y0, ab, ap)
-			local dx, dy = punto(q.grupo, q.x1, q.y1, ab, ap)
-			q.t:SetVertexOffset(1, ax - q.x0, q.y0 - ay)
-			q.t:SetVertexOffset(2, bx - q.x0, q.y1 - by)
-			q.t:SetVertexOffset(3, cx - q.x1, q.y0 - cy)
-			q.t:SetVertexOffset(4, dx - q.x1, q.y1 - dy)
-			local luz = q.claro and 1 or 1 - LUZ[q.grupo] * math.abs(math.sin(a))
-			q.t:SetVertexColor(q.color[1] * luz, q.color[2] * luz, q.color[3] * luz)
+		if ap < DE_CANTO then
+			local ax, ay, bx, by, cx, cy, dx, dy = inclinar(q, q.grupo, 0, ap)
 			if q.m then -- la forma acompaña a la tira: mismo corrimiento y mismo achique
 				local m, x0, x1 = q.m, (ax + bx) / 2, (cx + dx) / 2
 				local y0, y1 = (ay + cy) / 2, (by + dy) / 2
@@ -408,22 +480,18 @@ local function cuadro(t)
 			q.t:Show()
 		end
 	end
-	-- la sombra que cada paño en el aire hace sobre el libro
-	for k, q in ipairs({ { ab, C.px2, C.py, C.x1, C.y1 + 8 }, { ap, C.x0, C.y0, C.px2, C.y1 + 8 } }) do
-		local s = F.bajo[k]
-		s:SetShown(q[1] < DE_CANTO)
-		if q[1] < DE_CANTO then
-			local abre = math.cos(q[1])
-			if k == 1 then poner(s, q[2], q[3], q[4], q[3] + (q[5] - q[3]) * (0.25 + 0.75 * abre) + 14 * math.sin(q[1]))
-			else poner(s, q[4] - (q[4] - q[2]) * (0.2 + 0.8 * abre) - 16 * math.sin(q[1]), q[3], q[4], q[5]) end
-			s:SetAlpha(0.6 * math.min(1, 5 * (1 - math.sin(q[1]))) * M.paso(math.sin(q[1]), 0, 0.45))
-		end
+	-- la sombra que los paños en el aire hacen sobre el libro
+	local s = F.bajo[1]
+	s:SetShown(ap < DE_CANTO)
+	if ap < DE_CANTO then
+		poner(s, C.px2 - (C.px2 - C.x0) * (0.2 + 0.8 * math.cos(ap)) - 16 * math.sin(ap), C.y0, C.px2, C.y1 + 8)
+		s:SetAlpha(0.6 * math.min(1, 5 * (1 - math.sin(ap))) * M.paso(math.sin(ap), 0, 0.45))
 	end
 end
 F.Cuadro = cuadro
 
 -- Tirar de la punta: abre o pliega. fin: qué hacer al terminar. ya: sin movimiento
-local ABRE, CIERRA = 1.2, 0.7
+local ABRE, CIERRA = 1.1, 0.52 -- plegar, apenas más rápido que en la 0.18 (pedido del 1/1/2027)
 function F.Abierta() return abierta end
 local function terminar(si, fin)
 	abierta = si
@@ -439,7 +507,7 @@ local function terminar(si, fin)
 	-- lo escrito y las marcas aparecen cuando el papel ya se apoyó
 	if si then A.Ir("lo escrito del mapa", 0.24, function(t)
 		M.Afuera(t)
-		for k = 1, 3 do quieto.pliegue[k]:SetAlpha(t) end
+		for k = 1, 2 do quieto.pliegue[k]:SetAlpha(t) end
 		if F.escrito then F.escrito(t) end
 		M.Dibujar()
 	end) end
@@ -458,12 +526,16 @@ function F.Poner(si, fin, ya)
 		Z.sonar("hoja")
 		if F.alDoblar then F.alDoblar() end
 		armar()
-		if not si then -- el papel quieto queda debajo de las tiras, ya chico
+		if si then
+			M.Afuera(0) -- lo escrito debajo del canto aparece al final, con lo demás
+			M.Ventana(nil, true)
+			M.Dibujar()
+		else -- el papel quieto queda debajo de las tiras, ya chico
 			abierta = false
 			ponerPapel()
 			ponerPunta(0)
 			cuadro(1)
-			M.Ventana(false)
+			M.Ventana(nil, true)
 			M.Dibujar()
 			if F.alPlegar then F.alPlegar() end
 		end
@@ -474,9 +546,9 @@ function F.Poner(si, fin, ya)
 	end
 	if si then return doblar() end
 	-- al plegar, primero se va lo escrito y se alisa la punta; recién ahí se mueve el papel
-	A.Ir("lámina", 0.13, function(t)
+	A.Ir("lámina", 0.1, function(t)
 		M.Afuera(1 - t)
-		for k = 1, 3 do quieto.pliegue[k]:SetAlpha(1 - t) end
+		for k = 1, 2 do quieto.pliegue[k]:SetAlpha(1 - t) end
 		if F.escrito then F.escrito(1 - t) end
 		ponerPunta(era * (1 - t))
 		M.Dibujar()
@@ -498,9 +570,12 @@ function F.Congelar(t)
 	if abierta or not t then
 		guardar()
 		if not abierta then
+			M.Afuera(1)
+			M.Ventana(false)
 			ponerPapel()
 			ponerPunta(esquina)
 			if F.alBorde then F.alBorde() end
+			M.Dibujar()
 		end
 		M.doblando = nil
 		return
@@ -510,21 +585,22 @@ function F.Congelar(t)
 		if F.alDoblar then F.alDoblar() end
 		armar()
 		M.doblando = true
+		M.Afuera(0)
+		M.Ventana(nil, true)
+		M.Dibujar()
 	end
 	cuadro(t)
 end
 function F.Hacer(padre)
 	raiz = padre
 	hacerPapel()
+	hacerCanto()
 	hacerPunta()
 	F.bajo = {}
-	for k = 1, 2 do
-		local t = base:CreateTexture(nil, "BACKGROUND", nil, -6)
-		t:SetTexture("Interface\\Buttons\\WHITE8X8")
-		t:SetGradient(k == 1 and "VERTICAL" or "HORIZONTAL", CreateColor(0.1, 0.05, 0.02, 0), CreateColor(0.1, 0.05, 0.02, 0.8))
-		t:Hide()
-		F.bajo[k] = t
-	end
+	local t = base:CreateTexture(nil, "BACKGROUND", nil, -6)
+	t:SetTexture(ARTE .. "SombraPano.tga")
+	t:Hide()
+	F.bajo[1] = t
 	for n, k in pairs(PISO) do
 		local g = CreateFrame("Frame", nil, raiz)
 		g:SetFrameLevel(raiz:GetFrameLevel() + k)

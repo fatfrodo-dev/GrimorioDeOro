@@ -249,7 +249,7 @@ function K.Que(l, clave, para, t, precio, tenia)
 end
 -- dónde se aprende o se compra una receta; nada si no se sabe el lugar exacto
 function K.Receta(r)
-	if r.sabida or r.src ~= "T" and r.src ~= "V" then return end
+	if r.sabida or r.src ~= "T" and r.src ~= "V" and not r.favor then return end
 	local l = G.Lugar(r.src == "V" and r.viaje and r.viaje.lugar or r.maestro or r.texto)
 	if not l then return end
 	l.icono = Z.iconoReceta(r)
@@ -261,7 +261,7 @@ end
 local function leFaltan(oficio, quien)
 	local n, ya = 0, 0
 	for _, r in ipairs(G.R and G.R.deProf[oficio] or {}) do
-		local l = r.src == "T" and not r.sabida and G.Lugar(r.maestro)
+		local l = not r.sabida and (r.src == "T" and G.Lugar(r.maestro) or r.favor and G.Lugar(r.txt))
 		if l and l.quien == quien then
 			n = n + 1
 			if r.learn <= r.s then ya = ya + 1 end

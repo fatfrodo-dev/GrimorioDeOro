@@ -210,8 +210,6 @@ local function hacer(p)
 	local h = CreateFrame("Frame", nil, p)
 	h:SetAllPoints()
 	h.t = Z.titulo(h, D, "")
-	h.t:SetWidth(H - 196)
-	h.t.ancho = H - 196
 	local function ir(paso) return function()
 		p.dia = h[paso]
 		L.Refrescar()
@@ -221,11 +219,14 @@ local function hacer(p)
 		Z.ayuda(b, t, "Pasa a otro día con anotaciones.")
 		return b
 	end
-	h.menos, h.mas = flecha(D + H - 178, "Prev", "antes", "Día anterior"), flecha(D + H - 148, "Next", "despues", "Día siguiente")
-	Z.boton(h, D + H - 110, 14, 110, 23, "Volver", nil, function()
+	local volver = Z.volver(h, D + H, "Volver al diario", function()
 		p.dia = nil
 		L.Refrescar()
-	end, 11)
+	end)
+	local x = D + H - volver.ancho - 72
+	h.menos, h.mas = flecha(x, "Prev", "antes", "Día anterior"), flecha(x + 30, "Next", "despues", "Día siguiente")
+	h.t.ancho = x - D - 6
+	h.t:SetWidth(h.t.ancho)
 	h.f = {}
 	for k = 1, 9 do
 		local g = renglon(h, k, D, 50 + (k - 1) * ALTO, H, ALTO - 2)

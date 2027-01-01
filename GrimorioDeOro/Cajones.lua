@@ -71,7 +71,7 @@ function C.Cuantos()
 	return n
 end
 
-local VENDE = { ["Subasta"] = true, ["Al vendedor"] = true, ["Fabricar"] = true, ["No vale la pena"] = true }
+local VENDE = { ["Subasta"] = true, ["Al vendedor"] = true, ["Fabricar"] = true, ["No vale la pena"] = true } -- lo que queda libre para llenar un cajón
 -- lo que sale comprar uno: lo más barato entre la subasta y un vendedor. Nada, si no se sabe
 local function precio(R, id)
 	local q = R.pr(id)
@@ -177,7 +177,7 @@ function C.Reservar(R)
 			e.motivo = R.P.nivel < e.nivel and "Se entrega desde el nivel " .. e.nivel .. "." or not e.costo and "No tengo el precio para llenarlo." or junta and "Te falta oro para llenarlo." or "Entregarlo te costaría " .. G.Plata(e.costo) .. "."
 			if junta then o.act, o.val, o.sort, o.libre, o.why = "Usar", 0, 0, 0, "Guardalo. " .. e.motivo .. " " .. C.Texto(o.id) else o.why = o.why .. " " .. C.Texto(o.id) end
 		end
-		e.vende = VENDE[o.act] and o.libre > 0
+		e.vende = VENDE[o.act] and o.act ~= "No vale la pena" and o.libre > 0 -- si nadie lo compra, no se dice que lo vendas
 	end
 	for _, o in ipairs(R.items) do if o.cajon and not CAJONES[o.id] then
 		local n = "Guardá " .. o.cajon .. " para llenar un cajón arrebatado. "
@@ -218,6 +218,7 @@ local function poner(f, e)
 	f.e, f.id, f.link = e, e.id, e.o.link
 	f.icono:SetTexture(e.o.icono)
 	Z.nombre(f.n, e.n .. " × " .. G.Con(e.o.nombre, e.id), 13)
+	Z.calidad(f.n, e.id, e.o.calidad)
 	f.v:SetText("+" .. e.favor .. (e.n > 1 and " cada uno" or " Favor"))
 	f.d:SetText(e.motivo)
 	f.c:Poner(cartel(e))

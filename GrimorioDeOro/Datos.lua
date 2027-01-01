@@ -282,7 +282,7 @@ t[274]={p="Peletería",rid=1255131,es="Armadura de cuero de sabiduría",id=25249
 t[275]={p="Peletería",rid=1255135,es="Armadura de cuero de trampero",id=252491,qty=1,learn=75,y=80,z=80,src="D",txt="Botín, misión o reputación",fee=0,scroll=252772,mats={{2318,16},{4231,2},{6470,1}},eq=1,cd=0,hace=0,az=51}
 t[276]={p="Peletería",rid=1255133,es="Armadura de cuero totémica",id=252435,qty=1,learn=75,y=80,z=80,src="D",txt="Botín, misión o reputación",fee=0,scroll=252774,mats={{2318,16},{4231,2},{249410,1}},eq=1,cd=0,hace=0,az=57}
 t[277]={p="Sastrería",rid=3758,es="Bolsa de lana verde",id=4241,qty=1,learn=75,y=100,z=135,src="D",txt="Botín, misión o reputación",fee=0,scroll=4292,mats={{2997,5},{2605,1},{2321,1}},eq=0,cd=0,hace=0,az=125}
-t[278]={p="Peletería",rid=2167,es="Botas de cuero gris",id=2315,qty=1,learn=35,y=100,z=125,src="T",txt="Fimble Bueneje, Forjaz (40.2, 33.7)",fee=350,fac=54,mats={{2319,4},{2321,2},{4340,1}},eq=1,cd=0,hace=0,az=194}
+t[278]={p="Peletería",rid=2167,es="Botas de cuero gris",id=2315,qty=1,learn=75,y=100,z=125,src="T",txt="Fimble Bueneje, Forjaz (40.2, 33.7)",fee=350,fac=54,mats={{2319,4},{2321,2},{4340,1}},eq=1,cd=0,hace=0,az=194}
 t[279]={p="Sastrería",rid=3847,es="Botas de lana roja",id=4313,qty=1,learn=75,y=80,z=115,src="D",txt="Botín, misión o reputación",fee=0,scroll=4345,mats={{2997,4},{2318,2},{2321,1},{2604,2}},eq=1,cd=0,hace=0,az=216}
 t[280]={p="Peletería",rid=9070,es="Capa de cría negra",id=7283,qty=1,learn=75,y=100,z=125,src="V",txt="Clyde Ranthal, Montañas Crestagrana (83.9, 70.9)",fee=650,scroll=7289,mats={{7286,12},{2319,4},{2321,1}},eq=1,cd=0,hace=0,az=392}
 t[281]={p="Peletería",rid=20648,es="Cuero medio",id=2319,qty=1,learn=75,y=75,z=85,src="T",txt="Fimble Bueneje, Forjaz (40.2, 33.7)",fee=500,fac=54,mats={{2318,4}},eq=0,cd=0,hace=1,az=680}
@@ -731,12 +731,12 @@ t[721]={p="Sastrería",rid=1263032,es="Rueca",id=279943,qty=1,learn=140,y=140,z=
 t[722]={p="Sastrería",rid=6693,es="Talega de seda verde",id=5764,qty=1,learn=140,y=160,z=190,src="D",txt="Botín, misión o reputación",fee=0,scroll=5774,mats={{4305,5},{4234,3},{2321,3},{2605,1}},eq=0,cd=0,hace=0,az=2001}
 t[723]={p="Sastrería",rid=12091,es="Vestido de boda blanco",id=10040,qty=1,learn=140,y=145,z=155,src="V",txt="Alexandra Bolero, Ventormenta (53.3, 81.7)",fee=10000,scroll=10325,mats={{4339,5},{8343,3},{2324,1}},eq=1,cd=0,hace=0,az=2150}
 t[724]={p="Herrería",rid=1263041,es="Yunque",id=279988,qty=1,learn=140,y=140,z=140,src="D",txt="Botín, misión o reputación",fee=0,scroll=273086,mats={{2841,5},{3478,2},{2319,2}},eq=1,cd=0,hace=0,az=2216}
-t[725]={p="Sastrería",rid=1257430,es="Zapatillas doradas",id=254009,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254010,mats={{4339,8},{8343,4},{249430,1},{249409,1},{13926,1}},eq=1,cd=0,hace=0,az=2221}
-t[726]={p="Sastrería",rid=1257427,es="Zapatillas espumosas",id=254003,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254004,mats={{4339,8},{8343,4},{249430,1},{249409,1},{7079,1}},eq=1,cd=0,hace=0,az=2222}
-t[727]={p="Sastrería",rid=1257429,es="Zapatillas negras",id=254007,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254008,mats={{4339,8},{8343,4},{249430,1},{249409,1},{7971,2}},eq=1,cd=0,hace=0,az=2224}
-t[728]={p="Sastrería",rid=1257431,es="Zapatillas radiantes",id=254011,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254012,mats={{4339,8},{8343,4},{249430,1},{249409,1},{11178,1}},eq=1,cd=0,hace=0,az=2225}
-t[729]={p="Sastrería",rid=1257426,es="Zapatillas áureas",id=254001,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254002,mats={{4339,8},{8343,4},{249430,1},{249409,1},{3577,1}},eq=1,cd=0,hace=0,az=2217}
-t[730]={p="Sastrería",rid=1257428,es="Zapatillas ígneas",id=254005,qty=1,learn=140,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254006,mats={{4339,8},{8343,4},{249430,2},{249409,1},{7077,2}},eq=1,cd=0,hace=0,az=2223}
+t[725]={p="Sastrería",rid=1257430,es="Zapatillas doradas",id=254009,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254010,mats={{4339,8},{8343,4},{249430,1},{249409,1},{13926,1}},eq=1,cd=0,hace=0,az=2221}
+t[726]={p="Sastrería",rid=1257427,es="Zapatillas espumosas",id=254003,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254004,mats={{4339,8},{8343,4},{249430,1},{249409,1},{7079,1}},eq=1,cd=0,hace=0,az=2222}
+t[727]={p="Sastrería",rid=1257429,es="Zapatillas negras",id=254007,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254008,mats={{4339,8},{8343,4},{249430,1},{249409,1},{7971,2}},eq=1,cd=0,hace=0,az=2224}
+t[728]={p="Sastrería",rid=1257431,es="Zapatillas radiantes",id=254011,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254012,mats={{4339,8},{8343,4},{249430,1},{249409,1},{11178,1}},eq=1,cd=0,hace=0,az=2225}
+t[729]={p="Sastrería",rid=1257426,es="Zapatillas áureas",id=254001,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254002,mats={{4339,8},{8343,4},{249430,1},{249409,1},{3577,1}},eq=1,cd=0,hace=0,az=2217}
+t[730]={p="Sastrería",rid=1257428,es="Zapatillas ígneas",id=254005,qty=1,learn=150,y=145,z=145,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=1450,scroll=254006,mats={{4339,8},{8343,4},{249430,2},{249409,1},{7077,2}},eq=1,cd=0,hace=0,az=2223}
 t[731]={p="Ingeniería",rid=1266909,es="Almohadilla C-GUR antirresbalones",id=260796,qty=1,learn=145,y=145,z=150,src="D",txt="Botín, misión o reputación",fee=0,scroll=264206,mats={{4234,1},{249430,1}},eq=0,cd=0,hace=0,az=28}
 t[732]={p="Peletería",rid=6704,es="Armadura múrloc gruesa",id=5782,qty=1,learn=145,y=165,z=185,src="V",txt="Micha Yance, Laderas de Trabalomas (49.0, 55.1)",fee=650,scroll=5788,mats={{5785,12},{4236,1},{4234,10},{2321,3}},eq=1,cd=0,hace=0,az=65}
 t[733]={p="Ingeniería",rid=1266910,es="Bomba de bronce C-GUR",id=260797,qty=1,learn=145,y=145,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=264207,mats={{4364,4},{2841,2},{4404,1},{2592,1},{260796,1}},eq=0,cd=0,hace=0,az=143}
@@ -972,7 +972,7 @@ t[960]={p="Herrería",rid=1301534,es="Yelmo cieloforjado azur",id=277048,qty=1,l
 t[961]={p="Herrería",rid=1301526,es="Yelmo cieloforjado nublado",id=277040,qty=1,learn=175,y=185,z=190,src="D",txt="Botín, misión o reputación",fee=0,scroll=276976,mats={{3575,18},{3486,5},{5498,1}},eq=1,cd=0,hace=0,az=2171}
 t[962]={p="Cocina",rid=1249966,es="Batido calcificado",id=249874,qty=1,learn=180,y=185,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=249888,mats={{1708,1},{2692,3},{5637,1}},eq=0,cd=0,hace=0,az=104}
 t[963]={p="Sastrería",rid=12061,es="Camisa de tejido mágico naranja",id=10056,qty=1,learn=180,y=185,z=195,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=2500,fac=72,mats={{4339,1},{6261,1},{8343,1}},eq=1,cd=0,hace=0,az=378}
-t[964]={p="Peletería",rid=10507,es="Cinta Nochefugaz",id=8176,qty=1,learn=205,y=200,z=220,src="T",txt="Telonis, Darnassus (64.4, 21.5)",fee=3000,fac=69,mats={{4304,5},{4291,2}},eq=1,cd=0,hace=0,az=485}
+t[964]={p="Peletería",rid=10507,es="Cinta Nochefugaz",id=8176,qty=1,learn=180,y=200,z=220,src="T",txt="Telonis, Darnassus (64.4, 21.5)",fee=3000,fac=69,mats={{4304,5},{4291,2}},eq=1,cd=0,hace=0,az=485}
 t[965]={p="Cocina",rid=1250150,es="Costillas de raptor enfurecido",id=250073,qty=1,learn=180,y=280,z=310,src="D",txt="Botín, misión o reputación",fee=0,scroll=250181,mats={{12184,2},{2692,3}},eq=0,cd=0,hace=0,az=665}
 t[966]={p="Alquimia",rid=3451,es="Elixir de sangre de trol",id=3826,qty=1,learn=180,y=200,z=240,src="D",txt="Botín, misión o reputación",fee=0,scroll=3831,mats={{3357,1},{2453,1},{3372,1}},eq=0,cd=0,hace=0,az=778}
 t[967]={p="Encantamiento",rid=13661,es="Encantar brazales: fuerza",id=0,qty=1,learn=180,y=200,z=240,src="T",txt="Kitta Vientofuego, Bosque de Elwynn (64.9, 70.7)",fee=3600,fac=72,mats={{11137,1}},eq=0,cd=0,hace=0,az=856}
@@ -1011,12 +1011,12 @@ t[999]={p="Peletería",rid=1255074,es="Refuerzo para armadura grueso místico",i
 t[1000]={p="Peletería",rid=10516,es="Sobrehombros Nochefugaz",id=8192,qty=1,learn=185,y=205,z=225,src="D",txt="Botín, misión o reputación",fee=4000,scroll=8409,mats={{4304,8},{4338,6},{4291,3}},eq=1,cd=0,hace=0,az=1974}
 t[1001]={p="Encantamiento",rid=1248461,es="Varita abisal retorcida",id=249144,qty=1,learn=185,y=205,z=245,src="D",txt="Botín, misión o reputación",fee=0,scroll=249487,mats={{11174,1},{11176,1},{11291,1}},eq=1,cd=0,hace=0,az=2124}
 t[1002]={p="Sastrería",rid=1257443,es="Bolsa de componentes de tejido mágico",id=254035,qty=1,learn=190,y=205,z=215,src="D",txt="Botín, misión o reputación",fee=0,scroll=254036,mats={{4339,2},{8343,2},{249430,1},{249409,1}},eq=0,cd=0,hace=0,az=118}
-t[1003]={p="Sastrería",rid=12065,es="Bolsa de tejido mágico",id=10050,qty=1,learn=200,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,4},{4291,2}},eq=0,cd=0,hace=0,az=132}
+t[1003]={p="Sastrería",rid=12065,es="Bolsa de tejido mágico",id=10050,qty=1,learn=190,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,4},{4291,2}},eq=0,cd=0,hace=0,az=132}
 t[1004]={p="Ingeniería",rid=3967,es="Bomba de hierro grande",id=4394,qty=2,learn=190,y=190,z=230,src="T",txt="Muello Saltarín, Forjaz (68.5, 43.5)",fee=1400,fac=47,mats={{3575,3},{4377,3},{4404,1}},eq=0,cd=0,hace=1,az=150}
-t[1005]={p="Sastrería",rid=12073,es="Botas de tejido mágico negras",id=10026,qty=1,learn=200,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2},{4304,2}},eq=1,cd=0,hace=0,az=243}
+t[1005]={p="Sastrería",rid=12073,es="Botas de tejido mágico negras",id=10026,qty=1,learn=190,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2},{4304,2}},eq=1,cd=0,hace=0,az=243}
 t[1006]={p="Herrería",rid=9937,es="Brazales de placas de mitril",id=7924,qty=1,learn=190,y=210,z=230,src="V",txt="Harggan, Tierras del Interior (13.4, 44.1)",fee=6000,scroll=7995,mats={{3860,8},{3864,2}},eq=1,cd=0,hace=0,az=318}
 t[1007]={p="Sastrería",rid=12075,es="Camisa de tejido mágico lavanda",id=10054,qty=1,learn=190,y=195,z=205,src="V",txt="Confecciones Eric, Forjaz (43.0, 29.2)",fee=4000,scroll=10314,mats={{4339,2},{4342,2},{8343,2}},eq=1,cd=0,hace=0,az=377}
-t[1008]={p="Sastrería",rid=12072,es="Cinta de tejido mágico negra",id=10024,qty=1,learn=200,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2}},eq=1,cd=0,hace=0,az=483}
+t[1008]={p="Sastrería",rid=12072,es="Cinta de tejido mágico negra",id=10024,qty=1,learn=190,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2}},eq=1,cd=0,hace=0,az=483}
 t[1009]={p="Sastrería",rid=1257448,es="Cordón dorado",id=254045,qty=1,learn=190,y=195,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=254046,mats={{4339,8},{8343,4},{249430,3},{249409,2},{13926,1}},eq=1,cd=0,hace=0,az=638}
 t[1010]={p="Sastrería",rid=1257445,es="Cordón espumoso",id=254039,qty=1,learn=190,y=195,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=254040,mats={{4339,8},{8343,4},{249430,3},{249409,2},{7079,6}},eq=1,cd=0,hace=0,az=639}
 t[1011]={p="Sastrería",rid=1257447,es="Cordón negro",id=254043,qty=1,learn=190,y=195,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=254044,mats={{4339,8},{8343,4},{249430,3},{249409,2},{7971,6}},eq=1,cd=0,hace=0,az=642}
@@ -1031,10 +1031,10 @@ t[1019]={p="Encantamiento",rid=13687,es="Encantar botas: espíritu inferior",id=
 t[1020]={p="Encantamiento",rid=1248497,es="Encantar brazales: agilidad",id=0,qty=1,learn=190,y=225,z=265,src="D",txt="Botín, misión o reputación",fee=0,scroll=249488,mats={{11137,1}},eq=0,cd=0,hace=0,az=837}
 t[1021]={p="Sastrería",rid=27658,es="Faltriquera de tejido mágico encantada",id=22246,qty=1,learn=190,y=205,z=235,src="V",txt="Jessara Cordell, Ventormenta (53.0, 74.1)",fee=6000,scroll=22307,mats={{4339,4},{11137,4},{8343,2}},eq=0,cd=0,hace=0,az=1061}
 t[1022]={p="Sastrería",rid=12066,es="Guantes de tejido mágico rojos",id=10018,qty=1,learn=190,y=205,z=235,src="D",txt="Botín, misión o reputación",fee=0,scroll=10312,mats={{4339,3},{2604,2},{8343,2}},eq=1,cd=0,hace=0,az=1284}
-t[1023]={p="Sastrería",rid=12067,es="Guantes de tejido onírico",id=10019,qty=1,learn=200,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,4},{8153,4},{10286,2},{8343,2}},eq=1,cd=0,hace=0,az=1285}
+t[1023]={p="Sastrería",rid=12067,es="Guantes de tejido onírico",id=10019,qty=1,learn=190,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,4},{8153,4},{10286,2},{8343,2}},eq=1,cd=0,hace=0,az=1285}
 t[1024]={p="Alquimia",rid=11447,es="Jarabe de caminar sobre el agua",id=8827,qty=1,learn=190,y=190,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=288206,mats={{6370,1},{3357,1},{3372,1}},eq=0,cd=0,hace=0,az=1378}
 t[1025]={p="Sastrería",rid=12068,es="Jubón de paño tormentoso",id=10020,qty=1,learn=190,y=205,z=235,src="D",txt="Botín, misión o reputación",fee=0,scroll=254683,mats={{4339,5},{7079,3},{8343,2}},eq=1,cd=0,hace=0,az=1402}
-t[1026]={p="Sastrería",rid=12070,es="Jubón de tejido onírico",id=10021,qty=1,learn=200,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,6},{8153,6},{10286,2},{8343,2}},eq=1,cd=0,hace=0,az=1408}
+t[1026]={p="Sastrería",rid=12070,es="Jubón de tejido onírico",id=10021,qty=1,learn=190,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,6},{8153,6},{10286,2},{8343,2}},eq=1,cd=0,hace=0,az=1408}
 t[1027]={p="Herrería",rid=1252357,es="Martillo de guerra de mitril",id=250608,qty=1,learn=190,y=210,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=251460,mats={{3860,12},{3864,2},{7966,1},{4234,4}},eq=1,cd=0,hace=0,az=1573}
 t[1028]={p="Ingeniería",rid=1266914,es="Mecha ignífuga para tontos",id=260801,qty=1,learn=190,y=190,z=195,src="D",txt="Botín, misión o reputación",fee=0,scroll=264211,mats={{4404,1},{249428,1}},eq=0,cd=0,hace=0,az=1595}
 t[1029]={p="Ingeniería",rid=1266915,es="Mortero de bronce para tontos",id=260802,qty=1,learn=190,y=210,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=264212,mats={{4371,4},{4387,1},{4377,4},{2319,4},{260801,1}},eq=1,cd=0,hace=0,az=1617}
@@ -1044,11 +1044,11 @@ t[1032]={p="Alquimia",rid=7259,es="Poción de Protección contra la Naturaleza",
 t[1033]={p="Alquimia",rid=1251738,es="Poción frenética superior",id=250941,qty=1,learn=190,y=195,z=200,src="D",txt="Botín, misión o reputación",fee=0,scroll=250985,mats={{4625,3},{3818,2},{3372,1}},eq=0,cd=0,hace=0,az=1802}
 t[1034]={p="Herrería",rid=9939,es="Punta de escudo de mitril",id=7967,qty=1,learn=190,y=210,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=7976,mats={{3860,4},{6037,2},{7966,4}},eq=0,cd=0,hace=0,az=1825}
 t[1035]={p="Ingeniería",rid=21940,es="Señor de las nieves 9000",id=17716,qty=1,learn=190,y=190,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=17720,mats={{3860,8},{4389,4},{17202,4},{3829,1}},eq=0,cd=0,hace=0,az=1908}
-t[1036]={p="Sastrería",rid=12074,es="Sobrehombros de tejido mágico negros",id=10027,qty=1,learn=200,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2}},eq=1,cd=0,hace=0,az=1967}
+t[1036]={p="Sastrería",rid=12074,es="Sobrehombros de tejido mágico negros",id=10027,qty=1,learn=190,y=205,z=235,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5400,fac=108,mats={{4339,3},{8343,2}},eq=1,cd=0,hace=0,az=1967}
 t[1037]={p="Peletería",rid=10520,es="Toga de gran vudú",id=8200,qty=1,learn=190,y=210,z=230,src="D",txt="Botín, misión o reputación",fee=0,scroll=8386,mats={{4304,10},{8151,4},{8343,1}},eq=1,cd=0,hace=0,az=2025}
-t[1038]={p="Sastrería",rid=12069,es="Toga de paño cenizo",id=10042,qty=1,learn=200,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,5},{7077,2},{8343,2}},eq=1,cd=0,hace=0,az=2034}
+t[1038]={p="Sastrería",rid=12069,es="Toga de paño cenizo",id=10042,qty=1,learn=190,y=205,z=235,src="T",txt="Georgio Bolero, Ventormenta (53.1, 81.3)",fee=5000,fac=72,mats={{4339,5},{7077,2},{8343,2}},eq=1,cd=0,hace=0,az=2034}
 t[1039]={p="Herrería",rid=9935,es="Yelmo de placas de acero",id=7922,qty=1,learn=190,y=210,z=230,src="T",txt="Bengus Forjahonda, Forjaz (52.5, 41.5)",fee=5000,fac=47,mats={{3859,14},{7966,1}},eq=1,cd=0,hace=0,az=2204}
-t[1040]={p="Sastrería",rid=12079,es="Bolsa de tejido mágico roja",id=10051,qty=1,learn=200,y=210,z=240,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5850,fac=108,mats={{4339,5},{2604,2},{8343,2}},eq=0,cd=0,hace=0,az=133}
+t[1040]={p="Sastrería",rid=12079,es="Bolsa de tejido mágico roja",id=10051,qty=1,learn=195,y=210,z=240,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=5850,fac=108,mats={{4339,5},{2604,2},{8343,2}},eq=0,cd=0,hace=0,az=133}
 t[1041]={p="Peletería",rid=10533,es="Brazales de escórpido resistentes",id=8205,qty=1,learn=195,y=215,z=235,src="D",txt="Botín, misión o reputación",fee=0,scroll=8397,mats={{4304,10},{8154,4},{4291,2}},eq=1,cd=0,hace=0,az=307}
 t[1042]={p="Sastrería",rid=12080,es="Camisa de tejido mágico rosa",id=10055,qty=1,learn=195,y=200,z=210,src="V",txt="Confecciones Eric, Forjaz (43.0, 29.2)",fee=4000,scroll=10317,mats={{4339,3},{10290,1},{8343,1}},eq=1,cd=0,hace=0,az=379}
 t[1043]={p="Peletería",rid=10525,es="Coraza de escórpido resistente",id=8203,qty=1,learn=195,y=215,z=235,src="D",txt="Botín, misión o reputación",fee=0,scroll=8395,mats={{4304,12},{8154,12},{4291,4}},eq=1,cd=0,hace=0,az=605}
@@ -1079,7 +1079,7 @@ t[1067]={p="Sastrería",rid=1257450,es="Sobrehombros tajoabisales",id=254049,qty
 t[1068]={p="Sastrería",rid=12055,es="Toga de tejido de sombra",id=10004,qty=1,learn=180,y=195,z=225,src="T",txt="Instructor de Sastrería (no tengo cuál)",fee=4950,mats={{4339,3},{10285,2},{8343,1}},eq=1,cd=0,hace=0,az=2039}
 t[1069]={p="Ingeniería",rid=12589,es="Tubo de mitril",id=10559,qty=1,learn=195,y=195,z=235,src="T",txt="Muello Saltarín, Forjaz (68.5, 43.5)",fee=1300,fac=47,mats={{3860,3}},eq=0,cd=0,hace=1,az=2102}
 t[1070]={p="Encantamiento",rid=439134,es="Varita mística superior",id=217287,qty=1,learn=195,y=195,z=235,src="D",txt="Botín, misión o reputación",fee=0,mats={{11291,1},{11135,1},{11137,1}},eq=1,cd=0,hace=0,az=2134}
-t[1071]={p="Sastrería",rid=12077,es="Vestido negro sencillo",id=10053,qty=1,learn=200,y=200,z=210,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=4500,fac=108,mats={{4339,3},{2325,1},{8343,1},{2324,1}},eq=1,cd=0,hace=0,az=2155}
+t[1071]={p="Sastrería",rid=12077,es="Vestido negro sencillo",id=10053,qty=1,learn=195,y=200,z=210,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=4500,fac=108,mats={{4339,3},{2325,1},{8343,1},{2324,1}},eq=1,cd=0,hace=0,az=2155}
 t[1072]={p="Alquimia",rid=3454,es="Aceite de Escarcha",id=3829,qty=2,learn=200,y=220,z=260,src="V",txt="Bro'kin, Montañas de Alterac (38.0, 38.0)",fee=2500,scroll=14634,mats={{3358,4},{3819,2},{3372,1}},eq=0,cd=0,hace=0,az=4}
 t[1073]={p="Encantamiento",rid=25126,es="Aceite de zahorí inferior",id=20746,qty=1,learn=200,y=210,z=230,src="V",txt="Jessara Cordell, Ventormenta (53.0, 74.1)",fee=4000,scroll=20753,mats={{11137,1},{17035,2},{3372,1}},eq=0,cd=0,hace=0,az=12}
 t[1074]={p="Ingeniería",rid=12591,es="Activador inestable",id=10560,qty=1,learn=200,y=200,z=240,src="T",txt="Muello Saltarín, Forjaz (68.5, 43.5)",fee=1500,fac=47,mats={{3860,1},{4338,1},{10505,1}},eq=0,cd=0,hace=1,az=15}
@@ -1175,7 +1175,7 @@ t[1163]={p="Herrería",rid=9957,es="Leotardos de guerra orcos",id=7929,qty=1,lea
 t[1164]={p="Sastrería",rid=18401,es="Madeja de paño rúnico",id=14048,qty=1,learn=205,y=210,z=215,src="T",txt="Timoteo Valión, Marjal Revolcafango (66.2, 51.8)",fee=9000,fac=108,mats={{14047,5}},eq=0,cd=0,hace=1,az=1524}
 t[1165]={p="Herrería",rid=10001,es="Maza negra grande",id=7945,qty=1,learn=205,y=230,z=255,src="T",txt="Brikk Finoficio, Vega de Tuercespina (29.0, 75.6)",fee=15000,fac=21,mats={{3860,16},{7971,1},{1210,4},{7966,1},{4304,2}},eq=1,cd=0,hace=0,az=1589}
 t[1166]={p="Ingeniería",rid=12716,es="Mortero goblin",id=10577,qty=1,learn=205,y=225,z=245,esp="Ingeniería goblin",src="D",txt="Instructor de ingeniería goblin: hace falta esa especialidad",fee=1500,scroll=221337,mats={{10559,2},{3860,4},{10505,5},{10558,1},{7068,1}},eq=1,cd=0,hace=0,az=1619}
-t[1167]={p="Peletería",rid=10548,es="Pantalones Nochefugaz",id=8193,qty=1,learn=210,y=225,z=245,src="T",txt="Drakk Petramano, Tierras del Interior (13.4, 43.5)",fee=4000,fac=471,mats={{4304,14},{4291,4}},eq=1,cd=0,hace=0,az=1691}
+t[1167]={p="Peletería",rid=10548,es="Pantalones Nochefugaz",id=8193,qty=1,learn=205,y=225,z=245,src="T",txt="Drakk Petramano, Tierras del Interior (13.4, 43.5)",fee=4000,fac=471,mats={{4304,14},{4291,4}},eq=1,cd=0,hace=0,az=1691}
 t[1168]={p="Alquimia",rid=11448,es="Poción de maná superior",id=6149,qty=1,learn=205,y=220,z=260,src="T",txt="Ainethil, Darnassus (54.9, 24.0)",fee=9000,fac=69,mats={{3358,1},{3821,1},{3372,1}},eq=0,cd=0,hace=0,az=1762}
 t[1169]={p="Ingeniería",rid=12902,es="Proyector redomático gnómico",id=10720,qty=1,learn=210,y=230,z=250,esp="Ingeniería gnómica",src="D",txt="Instructor de ingeniería gnómica: hace falta esa especialidad",fee=1800,scroll=221329,mats={{10559,1},{10285,2},{4337,4},{10505,2},{3860,4}},eq=1,cd=0,hace=0,az=1822}
 t[1170]={p="Sastrería",rid=1257457,es="Puños abisarrábicos",id=254063,qty=1,learn=205,y=220,z=250,src="D",txt="Botín, misión o reputación",fee=0,scroll=254064,mats={{4339,10},{8343,3},{249430,4},{249409,2},{7079,6}},eq=1,cd=0,hace=0,az=1830}
@@ -3676,7 +3676,7 @@ t[19695]={n="Sobrehombros almanegra",s=18285,m=0,md=0}
 t[19726]={n="Vid de sangre",s=500,m=0,md=0}
 t[251412]={n="251412",m=0,md=0}
 t[3355]={n="Acérita salvaje",s=50,v=200,m=74,md=92.5}
-t[3356]={n="Sangrerregia",s=30,v=108,m=113,md=128.5}
+t[3356]={n="Sangrerregia",s=30,v=120,m=113,md=128.5}
 t[3357]={n="Vidarraíz",s=75,v=300,m=214,md=208.5}
 t[3358]={n="Mostacho de Khadgar",s=175,m=290,md=311.5}
 t[251415]={n="Diseño: escarpes de depositario",s=1200,m=0,md=0}
@@ -3688,7 +3688,7 @@ t[19765]={n="Patrón: leotardos vid de sangre",s=12500,m=0,md=0}
 t[3382]={n="Elixir de sangre de trol débil",s=10,m=108,md=122}
 t[3383]={n="Elixir de sabiduría",s=100,m=100,md=100}
 t[19767]={n="Cuero de murciélago primigenio",s=2000,m=0,md=0}
-t[3385]={n="Poción de maná inferior",s=30,v=108,m=90,md=32.5}
+t[3385]={n="Poción de maná inferior",s=30,v=120,m=90,md=32.5}
 t[19768]={n="Cuero de tigre primigenio",s=2000,m=0,md=0}
 t[249144]={n="Varita abisal retorcida",s=1000,m=19900,md=20000}
 t[3384]={n="Poción de resistencia a la magia menor",s=20,m=739,md=83.5}

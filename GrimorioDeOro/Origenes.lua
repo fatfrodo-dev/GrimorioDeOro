@@ -152,6 +152,7 @@ end
 -- De dónde sale una receta que no enseña un instructor: "la suelta Tarántula, en Vallefresno"
 function O.Receta(r)
 	if r.esp then return "la enseña un instructor de " .. r.esp:sub(1, 1):lower() .. r.esp:sub(2) .. ", y hace falta esa especialidad" end
+	if r.favor then return "la vende " .. (r.txt:gsub("^(.-), ", "%1, en ", 1)) .. ", por Favor del mercader" end
 	local f = (r.scroll or 0) > 0 and G.Fuentes[r.scroll]
 	if not f then return "no sé de dónde sale" end
 	local v = G.Vende(r.scroll)

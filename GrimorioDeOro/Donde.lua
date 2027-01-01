@@ -108,10 +108,16 @@ local function compradas(lado)
 		end
 	end
 end
+-- Las que se pagan con Favor del mercader: no cuestan oro, así que no entran en las cuentas de la ruta, pero se sabe quién las vende y dónde
+local function conFavor(lado)
+	local F, es = G.Vendedores.favor, {}
+	for n in F.recetas:gmatch("%d+") do es[tonumber(n)] = true end
+	for _, r in ipairs(G.Base.rec) do if es[r.rid] and r.src == "D" then r.favor, r.txt, r.fee = true, F[lado][r.p], 0 end end
+end
 -- Se llama una vez, al entrar: si el personaje es de la Horda, cambia instructores, vendedores, misiones y zonas por los suyos.
 function G.Faccion(horda)
 	if G.esHorda then G.Fiestas(3) return end
-	if not horda then compradas("A") G.Fiestas(2) return end
+	if not horda then compradas("A") conFavor("A") G.Fiestas(2) return end
 	G.esHorda = true
 	local b, H = G.Base, G.Horda
 	b.viajes.nodos, b.viajes.zonas, b.viajes.V, b.viajes.M, b.rangos = H.nodos, H.zonas, H.V, nil, H.rangos
@@ -127,6 +133,7 @@ function G.Faccion(horda)
 		if f.mh then f.ma, f.m = f.m, f.mh end
 	end
 	compradas("H")
+	conFavor("H")
 	G.Fiestas(3)
 	for prof, T in pairs(HORDA) do for k, z in pairs(T) do G.Recoleccion[prof][k][3] = z end end
 end
