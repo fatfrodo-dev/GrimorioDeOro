@@ -28,6 +28,7 @@ local function salida(L, q)
 	if m then
 		L[#L + 1] = { icono = "INV_Letter_15", t = "Tus ventas", d = (m.vencidas > 0 and "Volvió sin venderse " .. m.vencidas .. (m.vencidas == 1 and " vez. " or " veces. ") or "Nunca volvió sin venderse. ") .. (m.horas and "Tarda unas " .. G.Ventas.Tiempo(m.horas) .. ". " or "") .. (m.precio and "Te pagaron " .. G.Plata(m.precio) .. "." or ""), val = m.u .. (m.u == 1 and " vendido" or " vendidos") }
 	end
+	if q.antes then L[#L + 1] = { icono = "INV_Feather_01", t = "Lo corregí con tus ventas", d = "Antes te decía " .. G.Plata(q.antes) .. ". Tus tres últimas ventas fueron a " .. G.Plata(m.media) .. ", en promedio.", val = G.Plata(q.pv) } end
 	local sr, J = m and m.srGral or not m and q.sr or 0, G.Base.region[q.id] and tonumber(G.Base.region[q.id][3])
 	if sr > 0 or J then
 		L[#L + 1] = { icono = "INV_Misc_StoneTablet_05", t = "Qué tan rápido se vende", d = (sr > 0 and "De cada 10 publicados se venden " .. math.max(1, math.floor(sr * 10 + 0.5)) .. ". " or "") .. "Promedio de los reinos, al " .. FOTO .. ".",

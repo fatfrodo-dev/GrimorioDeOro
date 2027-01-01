@@ -297,8 +297,12 @@ local function hacer(p)
 	h.sube = Z.etiqueta(h, 228, 0, 100, 22, 12)
 	h.punto = en(h, 334, 0, 11, Z.TINTA, "LEFT", 116, 2)
 	h.como = en(h, 0, 29, 12, Z.TINTA, "LEFT", H, 2)
-	for _, c in ipairs({ { "Material", 34, 200, "LEFT" }, { "Lleva", 240, 60, "CENTER" }, { "Tenés", 304, 60, "CENTER" }, { "Te faltan", 372, 74, "CENTER" } }) do en(h, c[2], 63, 12, Z.VINO, c[4], c[3]):SetText(c[1]) end
-	Z.raya(h, "6A4418", 0, 78, H)
+	h.quien = Z.instructor(h, 0, 28, H, 46)
+	-- la tabla baja cuando arriba está la placa de quien lo enseña
+	h.cab = CreateFrame("Frame", nil, h)
+	h.cab:SetSize(H, 20)
+	for _, c in ipairs({ { "Material", 34, 200, "LEFT" }, { "Lleva", 240, 60, "CENTER" }, { "Tenés", 304, 60, "CENTER" }, { "Te faltan", 372, 74, "CENTER" } }) do en(h.cab, c[2], 0, 12, Z.VINO, c[4], c[3]):SetText(c[1]) end
+	Z.raya(h.cab, "6A4418", 0, 15, H)
 	h.m = {}
 	for k = 1, 7 do
 		local f = renglon(h, k, 0, 80 + (k - 1) * 23, H, 22)
@@ -828,6 +832,23 @@ local function ficha(p)
 	h.sube:Poner(Z.SUBE[r.color][1], Z.SUBE[r.color][2])
 	h.punto:SetText(r.learn > r.s and "Todavía no podés aprenderla." or r.chance == 0 and "Ya no te da puntos." or "Sube " .. math.floor(r.chance * 100 + 0.5) .. "% de las veces.")
 	local t = r.src == "D" and not r.sabida and G.Origenes.Receta(r) or r.texto
+	-- quien la enseña o la vende, si se sabe dónde está, va en su placa; lo demás, en palabras
+	local l = not (r.viaje and r.viaje.modo == "Subasta") and G.Marcas.Receta(r)
+	if l and not l.quien then l = nil end
+	h.quien:SetShown(l ~= nil and l ~= false)
+	h.como:SetShown(not l)
+	if l then
+		local plata = (l.precio or 0) > 0 and "   " .. G.Plata(l.precio) or ""
+		h.quien.notas = { l.duda and "No estoy seguro de que la enseñe: es quien más sabe de esa profesión que conozco." or r.src == "T" and "Es quien enseña la receta." or r.viaje and r.viaje.porque or "Es quien vende la receta.", "Pide " .. r.p .. " " .. r.learn .. " y tenés " .. r.s .. "." }
+		h.quien:Poner(r.src == "T" and G.IconoProf[r.p] or "INV_Scroll_03", G.AQuien(l), l.zona .. plata .. "   " .. Z.pideOficio(r.p, r.learn, r.s), l)
+	end
+	local baja, cada = l and 79 or 63, l and #r.M > 6 and 20 or 23
+	h.cab:SetPoint("TOPLEFT", 0, -baja)
+	for k, f in ipairs(h.m) do
+		f:SetPoint("TOPLEFT", 0, -(baja + 17 + (k - 1) * cada))
+		f:SetHeight(cada - 1)
+		f:Alto(cada - 1, H)
+	end
 	h.como:SetText(r.sabida and "Ya sabés hacerlo (" .. r.p .. ")." or (r.viaje and r.viaje.porque or t:sub(1, 1):upper() .. t:sub(2) .. "." .. (r.src == "T" and r.precio > 0 and " Cuesta " .. G.Plata(r.precio) .. "." or "")):gsub("([^%.])$", "%1.") .. " Pide " .. r.p .. " " .. r.learn .. " y tenés " .. r.s .. ".")
 	local tengo, faltaPlata, puede, fundir = true, 0, 99999, false
 	for k, f in ipairs(h.m) do

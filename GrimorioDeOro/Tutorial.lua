@@ -45,13 +45,14 @@ local PASOS = {
 	{ p = "Profesiones", parte = 3, z = DER, t = "La ruta de tu profesión", d = "El camino más barato, con los precios de hoy y lo que ya tenés.", s = {
 		{ "parada", { "150", "hoy" }, "El paso de hoy: qué hacer, cuántas veces y a qué nivel llegás." },
 		{ "parada", { "225", "rango" }, "Acá tenés que subir de rango." },
-		{ "boton", "Mapa", "Te muestra a dónde ir. El círculo de al lado lo guarda en tus marcas." } } },
+		{ "boton", "Mapa", "Te muestra a dónde ir. La chinche de al lado lo guarda en tus marcas." } } },
 	{ p = "Profesiones", parte = 3, z = IZQ, t = "Qué comprar", d = "Tocá un paso de la ruta y acá ves qué te falta para hacerlo.", s = {
 		{ "tilde", nil, "\"Lo junto\": lo vas a recolectar vos, y no lo cuento como gasto." },
 		{ "boton", "Pasar", "\"Pasar a Auctionator\" arma la lista de compras." } } },
 	{ p = "Hacer oro", z = IZQ, t = "Vender lo que ya tenés", d = "Es el oro más fácil. Primero, lo que más se vende.", s = {
 		{ "candado", nil, "El precio mínimo: no bajes de ahí." },
-		{ "verde", "Venta rápida", "Qué tan fácil se vende." } } },
+		{ "verde", "Venta rápida", "Qué tan fácil se vende." },
+		{ "icono", I .. "INV_Feather_01", "En tinta roja: lo corregí con tus ventas. Tocalo y ves tus recibos." } } },
 	{ p = "Hacer oro", abre = "fabricar", z = DER, t = "Fabricar para vender", d = "Solo muestro lo que deja más que vender los materiales.", s = {
 		{ "icono", I .. "INV_Misc_Coin_02", "Escribí cuánto querés gastar. Para empezar, 1 o 2 de oro alcanzan." },
 		{ "boton", "Mi meta", "Recetas que se pagan solas: elegí una y llevo la cuenta de tus ventas." } } },
@@ -60,7 +61,8 @@ local PASOS = {
 		{ "borde", { I .. "INV_Fabric_Linen_01", "A8261A" }, "No acerté: perdías." } }, pie = "Recién cuando acierte seguido te digo cuánto comprar." },
 	{ p = "Diario", z = IZQ, t = "A dónde se va tu oro", d = "En Hacer oro, la lengüeta Diario. Anoto cada moneda que entra y que sale.", s = {
 		{ "color", "3A8A3A", "Lo que entró, y de dónde." },
-		{ "color", "A8261A", "Lo que gastaste, y en qué." } } },
+		{ "color", "A8261A", "Lo que gastaste, y en qué." },
+		{ "icono", I .. "INV_Misc_Coin_02", "\"Mis consejos\": lo que te dije contra lo que cobraste." } } },
 	{ p = "Objetos", z = IZQ, t = "Buscar cualquier objeto", d = "Escribí dos letras. A la derecha ves qué hace, para qué te sirve y dónde se consigue.", s = {
 		{ "aguja", 0.2, "La aguja a la izquierda: hoy está barato. A la derecha: caro." },
 		{ "icono", I .. "INV_Misc_Bag_08", "@ATAJO@ sobre un objeto de tus bolsas abre su ficha." } } },
@@ -260,9 +262,10 @@ function T.Ir(n)
 	else c:SetPoint("CENTER", z[1] + z[3] / 2 < Z.ANCHO / 2 and 256 or -256, -20) end
 	capa:Show()
 end
--- Por ahora vuelve a salir una vez con cada versión nueva, para poder revisarlo. Cuando esté pulido, alcanza con que haya algo en tutorialVisto.
+-- Sale una vez con cada versión grande (0.18, 0.19) y no con las que solo traen arreglos (0.18.1): cuentan los dos primeros números.
 local function version() return C_AddOns.GetAddOnMetadata("GrimorioDeOro", "Version") or "?" end
-local function visto() return G.DB.tutorialVisto == version() end
+local function grande(v) return type(v) == "string" and (v:match("^%d+%.%d+") or v) or nil end
+local function visto() return grande(G.DB.tutorialVisto) == grande(version()) end
 function T.Cuantos() return #PASOS end
 function T.Falta() return not visto() end
 function T.Empezar()

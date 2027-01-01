@@ -1,5 +1,18 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Nuevo en la 0.18.0**
+- Un mapa pintado a mano adentro del libro. Se acerca con la rueda, se aleja hasta ver los dos continentes y se despliega tirando de la punta.
+- Los botones Mapa abren ese mapa, con un camino hasta donde vas. También están en Objetos, Compras y Recetas nuevas.
+- Tus marcas son chinches: vuelan y se clavan en "Mis marcas".
+- Diario de oro: una balanza compara lo que el libro te dijo con lo que cobraste, y corrige los precios con tus últimas ventas.
+- El mapa del juego queda como estaba: el libro ya no lo toca, salvo que se lo pidas.
+
+**Arreglado en la 0.18.0**
+- La ruta ya no manda a la Alianza a aprender una receta de Cocina con un instructor que no la enseña: dice dónde comprarla.
+- El libro avisa cuando no está seguro de qué instructor enseña una receta.
+
+Esta versión pesa más para bajar (unos 46 MB) por el mapa.
+
 **Arreglado en la 0.17.1**
 - La ruta de profesiones vuelve a tener el botón Mapa en los pasos que siguen: muestra dónde aprender cada receta.
 - Compras: queda claro cuánto recuperás al vender.

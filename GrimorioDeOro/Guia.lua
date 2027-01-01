@@ -15,8 +15,8 @@ local CAPITULOS = {
 		{ "INV_Misc_Note_01", "Más precisión con TradeSkillMaster", "Es opcional. Su add-on y su aplicación mantienen al día cuánto se vende cada objeto en todos los reinos." } }, "Qué vender, qué fabricar y tus rutas, siempre al día." },
 	{ "INV_Misc_Coin_01", "Vender lo que tengo", "Antes, escaneá la subasta.", {
 		{ "INV_Misc_Coin_02", "Mirá la hoja izquierda de Hacer oro", "Arriba, lo que más se vende. Publicá apenas por debajo del más barato, o al mismo precio si ya está en el del candado." },
-		{ "INV_Misc_Bag_08", "Revisá tus bolsas", "En Mi personaje, la lengüeta Bolsas. A la izquierda, qué vender; a la derecha, lo que es para vos. Apuntá a un objeto y abajo te digo por qué." },
-		{ "INV_Misc_Bag_10_Blue", "Vaciá las bolsas en un vendedor", "Hablá con cualquier vendedor: sobre su ventana hay un botón que vende todo lo marcado \"Al vendedor\". Antes te muestro la lista para que confirmes." },
+		{ "INV_Misc_Bag_08", "Revisá tus bolsas", "En Mi personaje, la lengüeta Bolsas. A la izquierda, qué vender; a la derecha, lo que es para vos. Apuntá a uno y te digo por qué." },
+		{ "INV_Misc_Bag_10_Blue", "Vaciá las bolsas en un vendedor", "Hablá con cualquier vendedor: un botón vende todo lo marcado \"Al vendedor\". Antes te muestro la lista y confirmás." },
 		{ "INV_Misc_Eye_01", "Revisá las ofertas", "En Hacer oro, \"Ofertas para revender\". Te dice si mis consejos vienen acertando y hasta cuánto pagar." } }, "Oro en el correo y espacio en las bolsas." },
 	{ "Trade_BlackSmithing", "Fabricar para ganar oro", "Solo muestro lo que deja más que vender los materiales.", {
 		{ "INV_Misc_Coin_01", "Definí cuánto oro invertir", "En Hacer oro, \"Fabricá para vender\", tocá \"Ver todo\" y escribí el monto en oro, plata y cobre. Para empezar, 1 o 2 de oro." },
@@ -24,10 +24,10 @@ local CAPITULOS = {
 		{ "INV_Misc_Spyglass_03", "Confirmá el precio", "Antes de comprar materiales, revisá la subasta: puede haber cambiado." },
 		{ "INV_Scroll_03", "Elegí una meta", "Hay recetas que cuestan un diseño y se pagan solas. Con \"Mi meta\" llevo la cuenta de cuántas ventas te faltan." } }, "Ganancia con la comisión y el depósito ya descontados." },
 	{ "INV_Misc_Book_09", "Subir una profesión", "Con \"Subir ya\", 10 puntos cuestan hasta el 5% de tu oro.", {
-		{ "INV_Scroll_03", "Elegí cómo conseguir los materiales", "En Profesiones, parte 3: \"Usar lo que tengo\" descuenta lo de tus bolsas y tu banco. Con \"Lo junto\", lo que vas a recolectar no se cuenta como gasto." },
+		{ "INV_Scroll_03", "Elegí cómo conseguir los materiales", "En Profesiones, parte 3: \"Usar lo que tengo\" descuenta lo de tus bolsas y tu banco. Con \"Lo junto\", recolectar no cuenta como gasto." },
 		{ "INV_Misc_Note_01", "Elegí el nivel", "En \"Llegar a\", escribí el número o usá los botones. La ruta indica qué hacer en cada paso y cuándo subir de rango." },
 		{ "Trade_BlackSmithing", "Avanzá un paso a la vez", "Hacé clic en un paso: a la izquierda ves qué comprar para ese. \"Pasar a Auctionator\" arma la lista y \"Mapa\" te muestra quién enseña la receta." },
-		{ "INV_Misc_Map_01", "Elegí dónde recolectar", "En el mapa, las tres mejores zonas llevan medalla y el color señala los rincones con más. El ojo de arriba muestra o esconde lo demás." } }, "Más puntos por menos oro." },
+		{ "INV_Misc_Map_01", "Elegí dónde recolectar", "En el mapa del libro, las tres mejores zonas para vos. La mancha señala por dónde sale, y los números, los rincones con más." } }, "Más puntos por menos oro." },
 	{ "INV_Misc_Book_11", "Subir de rango", "Aprendiz, Oficial, Experto y Artesano. Cada uno sube el límite.", {
 		{ "INV_Misc_Book_09", "Revisá los requisitos", "En Profesiones, parte 1: puntos y nivel. En verde, lo que ya cumplís." },
 		{ "INV_Misc_Map_01", "Seguí los tres pasos", "Indican a dónde ir, con quién hablar y qué hacer: instructor, libro o misión." },
@@ -37,7 +37,7 @@ local CAPITULOS = {
 		{ "INV_Misc_Spyglass_03", "Escribí el nombre", "Con dos letras aparecen sugerencias. En la lista, la aguja dice si hoy está barato o caro." },
 		{ "INV_Misc_Map_01", "Consultá dónde se consigue", "Vendedor, monstruo, misión, subasta o fabricación. Primero, la forma que más te conviene hoy." },
 		{ "INV_Misc_Bag_08", "O buscalo desde las bolsas", "@ATAJO@ sobre un objeto de tus bolsas abre su ficha. Podés cambiarlo en Opciones." },
-		{ "INV_Misc_Note_01", "Marcá los lugares a los que querés ir", "Tocá el círculo al lado de \"Mapa\". El sello del pie abre \"Mis marcas\", con una flecha que te guía. Lo que ya hiciste se borra al otro día." } }, "Información completa antes de comprar o vender." },
+		{ "INV_Misc_Note_01", "Marcá los lugares a los que querés ir", "Tocá la chinche al lado de \"Mapa\". La del pie abre \"Mis marcas\", con una flecha que te guía. Lo que ya hiciste se borra al otro día." } }, "Información completa antes de comprar o vender." },
 	{ "INV_Chest_Plate05", "Mejorar mi equipo", "Según tus talentos, en la pestaña Mi personaje.", {
 		{ "INV_Sword_04", "Revisá las mejoras", "Tres flechas es muchísimo. Si conviene esperar otra mejor, arriba te digo cuál. Lo que todavía no podés usar está en \"Más adelante\"." },
 		{ "INV_Misc_Eye_01", "Compará con Mayús", "Pasá el cursor sobre una pieza y mantené Mayús para ver qué suma y qué resta." },
@@ -46,7 +46,7 @@ local CAPITULOS = {
 	{ "INV_Hammer_20", "Cómo decide el libro", "Los criterios que hay detrás de cada consejo.", {
 		{ "INV_Misc_Bag_08", "Primero, lo que ya tenés", "Solo te sugiero vender un material tuyo y comprar otro si ganás 50 de plata o más." },
 		{ "Trade_BlackSmithing", "Fabricar tiene que rendir", "Exijo un 10% de ganancia con la comisión ya descontada, o un 20% si se vende poco. Nunca más del 5% de lo que se vende por día." },
-		{ "INV_Misc_Coin_02", "El precio más prudente", "Al vender, uso el más bajo entre el de hoy y el normal. Al comprar, si hoy está muy barato, uso el normal. También aprendo de tus ventas." },
+		{ "INV_Misc_Coin_02", "El precio más prudente", "Al vender, uso el más bajo entre el de hoy y el normal. Al comprar, si hoy está muy barato, uso el normal. Y aprendo de tus ventas." },
 		{ "INV_Misc_Book_09", "Subir profesiones según tu oro", "Subila ya: 10 puntos cuestan hasta el 5% de tu oro. De a poco: hasta el 25%. Esperá: más que eso." } }, "Consejos claros, que podés comprobar." },
 	{ "INV_Misc_QuestionMark", "Resolver un problema", "Los casos más comunes.", {
 		{ "INV_Misc_Coin_02", "No hay precios", "Revisá que Auctionator esté activado y hacé un escaneo completo." },

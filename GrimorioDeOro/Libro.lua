@@ -820,7 +820,7 @@ local function leer(o, T)
 			end
 		end
 	end
-	for _, h in ipairs({ o:GetChildren() }) do if h:IsShown() then leer(h, T) end end
+	for _, h in ipairs({ o:GetChildren() }) do if h:IsShown() and not h.quieto then leer(h, T) end end -- quieto: el mapa, que se mueve por su cuenta
 	return T
 end
 local function firma(p)
@@ -1568,6 +1568,16 @@ local function fondo(o, hondo)
 	end
 	return bajo
 end
+-- ¿ya cierra con un adorno, puesto en un marco de adentro?
+local function yaAdornado(o, menos, hondo)
+	for _, h in ipairs({ o:GetChildren() }) do
+		if h ~= menos and h:IsShown() then
+			for _, t in ipairs({ h:GetRegions() }) do if t.esAdorno and t:IsShown() then return true end end
+			if hondo < 3 and yaAdornado(h, menos, hondo + 1) then return true end
+		end
+	end
+	return false
+end
 local function adornar(p)
 	for lado, q in ipairs({ p, p.der }) do
 		if not q.adorno then
@@ -1576,12 +1586,13 @@ local function adornar(p)
 			q.numero:SetPoint("CENTER", q, "TOPLEFT", lado == 1 and 32 or WH - 32, -(HH - 26))
 			q.numero:SetText(math.floor(LUGAR[actual]) * 2 - 2 + lado)
 		end
-		local b = fondo(q, 1)
+		local b = p.sinAdorno and HH or fondo(q, 1)
 		local si = b > 60 and HH - b > 84
 		-- si ya termina con uno, no va otro
 		for _, t in ipairs({ q:GetRegions() }) do
 			if t.esAdorno and t ~= q.adorno and t:IsShown() and hoja:GetTop() - t:GetTop() + t:GetHeight() > b - 2 then si = false end
 		end
+		if si and yaAdornado(q, q == p and p.der or nil, 1) then si = false end
 		q.adorno:SetShown(si)
 		if si then q.adorno:Ubicar((lado == 1 and Z.MARGEN or Z.DERECHA) + Z.HOJA / 2, b + 16) end
 	end
@@ -1623,6 +1634,8 @@ function L.Encima() return hoja:GetFrameLevel() + 100 + PISO * 8 end
 -- Va a otra página: pasan tantas hojas como pestañas saltea (hasta 4), para el lado que corresponde.
 function L.Ir(n)
 	if not COMO[n] then return end
+	local aca = paginas[actual]
+	if n ~= actual and aca and aca.antesDeIr and L.Abierto() and aca.antesDeIr(function() L.Ir(n) end) then return end -- primero deja todo en su lugar, como la lámina del mapa
 	local deja = n ~= actual and paginas[actual]
 	if deja and deja.AlIrse then deja.AlIrse() end
 	Z.cerrarLista()

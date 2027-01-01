@@ -1,9 +1,9 @@
-GRIMORIO DEL AVENTURERO, versión 0.17.1 (WoW Forever)
+GRIMORIO DEL AVENTURERO, versión 0.18.0 (WoW Forever)
 
 Abrir: botón del libro en el minimapa, o escribir /grimorio (o /gri). También con una tecla, que se elige en Opciones, arriba a la derecha.
 Pestañas: Inicio, Mi personaje (Equipo y Bolsas), Mazmorras (Mazmorras y Bandas), Profesiones, Hacer oro (con el Diario de oro) y Objetos. Las hojas de Mi personaje y de Mazmorras se cambian con la lengüeta de cuero del borde. Arriba a la derecha: Ayuda (Guía, Consejos y Sobre el libro) y Opciones
 Desde las bolsas: Mayús + Alt + clic en un objeto abre el libro ahí.
-Marcas: el círculo al lado de "Mapa" guarda un lugar; el sello del pie abre "Mis marcas". En el mapa, Alt + clic deja una marca donde quieras, y el ojo de arriba muestra o esconde lo de otros add-ons.
+Marcas: el círculo al lado de "Mapa" clava una chinche en ese lugar; la chinche del pie abre "Mis marcas", con el mapa del libro. Ahí, Alt + clic deja una marca donde quieras. El mapa del juego no cambia, salvo que tildes "Con mis marcas".
 Mayús sobre una pieza de equipo dice qué suma y qué resta.
 Comandos: /grimorio tutorial, mazmorras (abre un jefe y dice qué pudo leer del juego), opciones, centrar, minimapa, tooltip, reporte (arma un texto para avisar de un problema), prueba (dice qué pudo leer), autoprueba (recorre el libro solo, mide todo y saca una foto de cada pantalla; no vende, no compra y no gasta)
 
@@ -13,6 +13,7 @@ Créditos y agradecimientos
 - Creado por Fat Frodø.
 - Recetas, objetos, misiones y botín: LibForeverProfessions, SkillUp Forever, ForeverDB y wow-forever-items.
 - Dónde salen las vetas, las plantas y los bancos de peces: GatherLite, de Wuild, y ForeverNodes, de Lvcid (los dos con licencia MIT; el texto, en LICENCIAS.txt), y ForeverDB.
+- Mapa del libro: coordenadas de las zonas y lista de lugares, OpenMap (licencia MIT); letra, IM Fell English (licencia OFL). Los textos, en LICENCIAS.txt. Los dibujos son propios.
 - Dibujos de las lengüetas de cuero: Lorc, https://game-icons.net, con licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Están pasados a dorado y puestos sobre cuero.
 - Peso de cada número del equipo: simulador WoWSims Forever y guías de Warcraft Tavern e Icy Veins.
 - Nivel y rango de los monstruos y misiones de grupo: cmangos classic-db.

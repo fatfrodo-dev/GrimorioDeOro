@@ -1,4 +1,4 @@
--- La forma de cada zona, para pintarla en el mapa del juego: Arte/Zonas/<mapa>.tga, blanca para teñirla.
+-- Qué parte de su mapa ocupa cada zona: el recuadro y el medio, de 0 a 1.
 -- Recuadro de cada dibujo en partes del mapa de su zona (izquierda, derecha, arriba, abajo) y dónde va su marca (x, y). Lo hace suavizar.py.
 local _, G = ...
 G.Formas = {

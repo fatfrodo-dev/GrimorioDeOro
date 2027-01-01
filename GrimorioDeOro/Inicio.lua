@@ -204,6 +204,7 @@ f:SetScript("OnEvent", function(_, evento, a)
 		end
 	end
 	G.Ventas.SanarOfertas()
+	G.Ventas.Sanar()
 	G.Marcas.Sanar()
 	for n, v in pairs(G.PJ.puntos or {}) do if type(v) ~= "number" then G.PJ.puntos[n] = nil end end
 	for n, v in pairs(G.PJ.sigo or {}) do if type(v) ~= "table" or type(v.hasta) ~= "number" or type(v.modo) ~= "string" or v.pasos ~= nil and type(v.pasos) ~= "table" or v.aviso ~= nil and type(v.aviso) ~= "number" then G.PJ.sigo[n] = nil end end

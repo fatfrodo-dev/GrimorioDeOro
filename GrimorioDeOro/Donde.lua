@@ -89,9 +89,29 @@ function G.Fiestas(lado)
 		if x then r.src, r.txt, G.Fuentes[r.scroll].e[2] = "D", "Solo durante el Festival de Invierno", x[lado] end
 	end
 end
+-- La receta que ningún instructor de tu facción enseña, pero que alguien vende: se compra. El ala de águila ratonera la enseña solo la Horda, y la Alianza la compra (aviso del amigo, 30 de diciembre de 2026).
+local function compradas(lado)
+	local V, I = G.Vendedores, G.Base.obj
+	local function primero(quienes)
+		for k in (quienes or ""):gmatch("%d+") do
+			local n = V.n[tonumber(k)]
+			if n and n[5]:find(lado, 1, true) then return n end
+		end
+	end
+	for _, r in ipairs(G.Base.rec) do
+		local quien = r.src == "T" and (r.scroll or 0) > 0 and not primero(V.i[r.rid]) and primero(V.r[r.rid])
+		if quien then
+			r.src, r.fac = "V", nil
+			r.txt = string.format("%s, %s (%.1f, %.1f)", quien[1], (quien[2]:gsub("^Ciudad de ", "")), quien[3], quien[4])
+			-- un vendedor cobra cuatro veces lo que paga: así sale el precio de todas las recetas compradas de Datos.lua
+			if I[r.scroll] and I[r.scroll].s > 0 then r.fee = I[r.scroll].s * 4 end
+		end
+	end
+end
 -- Se llama una vez, al entrar: si el personaje es de la Horda, cambia instructores, vendedores, misiones y zonas por los suyos.
 function G.Faccion(horda)
-	if not horda or G.esHorda then G.Fiestas(2) return end
+	if G.esHorda then G.Fiestas(3) return end
+	if not horda then compradas("A") G.Fiestas(2) return end
 	G.esHorda = true
 	local b, H = G.Base, G.Horda
 	b.viajes.nodos, b.viajes.zonas, b.viajes.V, b.viajes.M, b.rangos = H.nodos, H.zonas, H.V, nil, H.rangos
@@ -106,6 +126,7 @@ function G.Faccion(horda)
 		if f.vh then f.va, f.v = f.v, f.vh end -- va y ma: los de la Alianza, para decir de quién es
 		if f.mh then f.ma, f.m = f.m, f.mh end
 	end
+	compradas("H")
 	G.Fiestas(3)
 	for prof, T in pairs(HORDA) do for k, z in pairs(T) do G.Recoleccion[prof][k][3] = z end end
 end

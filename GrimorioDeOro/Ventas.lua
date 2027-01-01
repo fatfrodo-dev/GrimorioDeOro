@@ -5,6 +5,7 @@ local V = {}
 G.Ventas = V
 local visible = G.Juego.visible
 local DIAS_CORREO, MAX_PUBLICADO, MAX_ITEMS = 30, 200, 600
+local RECIBOS, VIEJO, MAX_BALANZA = 3, 30, 200 -- cuántas ventas hacen falta para corregir un precio; pasado un mes ya no cuentan
 
 local function libro()
 	G.PJ.ventas = G.PJ.ventas or {}
@@ -27,12 +28,19 @@ local function ficha(id)
 end
 
 -- ---- lo que publicás
+-- el precio que el libro te estaba diciendo, si te aconsejaba venderlo en la subasta. Sin consejo no hay nada que comparar
+local function dicho(id)
+	local o = G.R and G.R.porId and G.R.porId[id]
+	if not o or o.act ~= "Subasta" or o.var then return end
+	local p = o.solo or o.precio
+	return p and p > 0 and math.floor(p * 100 + 0.5) or nil
+end
 local function publicar(lugar, cuantos, precio)
 	local ok, id = pcall(C_Item.GetItemID, lugar)
 	id, cuantos, precio = ok and visible(id), visible(cuantos), visible(precio)
 	if type(id) ~= "number" then return end
 	local _, P = libro()
-	P[#P + 1] = { id = id, nombre = (G.Juego.Ficha(id)), q = type(cuantos) == "number" and cuantos or 1, precio = type(precio) == "number" and precio or 0, hora = time() }
+	P[#P + 1] = { id = id, nombre = (G.Juego.Ficha(id)), q = type(cuantos) == "number" and cuantos or 1, precio = type(precio) == "number" and precio or 0, hora = time(), dije = dicho(id) }
 	while #P > MAX_PUBLICADO or P[1] and time() - P[1].hora > 35 * 86400 do table.remove(P, 1) end
 end
 
@@ -45,14 +53,14 @@ local function numero(nombre)
 	if type(id) == "number" then return id end
 	for _, q in ipairs(G.R and G.R.Q or {}) do if q.nombre == nombre then return q.id end end
 end
--- Saca de la lista de publicados lo que ya terminó y dice cuándo lo habías puesto.
+-- Saca de la lista de publicados lo que ya terminó y dice cuándo lo habías puesto, y a cuánto te lo había dicho.
 local function sacar(id, cuantos)
 	local _, P = libro()
 	for k, p in ipairs(P) do
 		if p.id == id then
 			p.q = p.q - cuantos
 			if p.q <= 0 then table.remove(P, k) end
-			return p.hora
+			return p.hora, p.dije
 		end
 	end
 end
@@ -74,7 +82,18 @@ function V.Correo(k)
 			cuantos = type(cuantos) == "number" and cuantos > 0 and cuantos or 1
 			local e = ficha(id)
 			e.n, e.u, e.cobre, e.ultima = e.n + 1, e.u + cuantos, e.cobre + (type(total) == "number" and total > 0 and total or plata), time()
-			local puesto = sacar(id, cuantos)
+			local cobre = type(total) == "number" and total > 0 and total or plata
+			-- las tres últimas, cada una con su precio por unidad: son "Tus recibos"
+			e.r = e.r or {}
+			table.insert(e.r, { cobre / cuantos, cuantos, llego })
+			while #e.r > RECIBOS do table.remove(e.r, 1) end
+			local puesto, dije = sacar(id, cuantos)
+			if type(dije) == "number" then
+				local B = G.PJ.balanza or {}
+				G.PJ.balanza = B
+				B[#B + 1] = { id = id, nombre = objeto, q = cuantos, dije = dije * cuantos, cobre = cobre, hora = llego }
+				while #B > MAX_BALANZA do table.remove(B, 1) end
+			end
 			if puesto and llego >= puesto then e.horas, e.con = e.horas + (llego - puesto) / 3600, e.con + 1 end
 			G.Pedir()
 			return
@@ -169,11 +188,66 @@ function V.Acierto()
 	return { hechas = T, esperan = E, n = n, bien = bien, faltan = HACEN_FALTA, probando = n < HACEN_FALTA, confio = n >= HACEN_FALTA and bien * 10 >= n * DE_CADA_DIEZ }
 end
 
+-- ---- "Tus recibos": tus últimas ventas de un objeto, de la más vieja a la más nueva: { cobre por unidad, cuántas, cuándo }
+function V.Recibos(id)
+	local e, T = G.PJ.ventas and G.PJ.ventas[id], {}
+	for _, r in ipairs(e and e.r or {}) do if time() - r[3] < VIEJO * 86400 then T[#T + 1] = r end end
+	return T
+end
+V.PIDE = RECIBOS
+-- ---- la balanza del Diario: lo que te dije y lo que cobraste, junto por objeto, de los días elegidos. Acierto si quedó a un 15% o menos
+local CERCA = 0.15
+function V.Acerte(dije, cobre) return dije > 0 and math.abs(cobre / dije - 1) <= CERCA end
+function V.Balanza(de, a) -- días, como "2026-12-30"
+	local T, por, dije, cobre, bien = {}, {}, 0, 0, 0
+	for _, b in ipairs(G.PJ.balanza or {}) do
+		local dia = date("%Y-%m-%d", b.hora)
+		if dia >= de and dia <= a then
+			local e = por[b.id]
+			if not e then
+				e = { id = b.id, nombre = b.nombre, q = 0, dije = 0, cobre = 0, hora = 0 }
+				por[b.id], T[#T + 1] = e, e
+			end
+			e.q, e.dije, e.cobre, e.hora = e.q + b.q, e.dije + b.dije, e.cobre + b.cobre, math.max(e.hora, b.hora)
+			dije, cobre = dije + b.dije, cobre + b.cobre
+		end
+	end
+	for _, e in ipairs(T) do
+		e.bien = V.Acerte(e.dije, e.cobre)
+		if e.bien then bien = bien + 1 end
+	end
+	table.sort(T, function(a, b) if a.hora ~= b.hora then return a.hora > b.hora end return a.id < b.id end)
+	return { L = T, dije = dije, cobre = cobre, bien = bien, n = #T }
+end
+-- al entrar al juego: de un archivo dañado se saca solo lo que no se entiende
+function V.Sanar()
+	if type(G.PJ.ventas) ~= "table" then G.PJ.ventas = nil end
+	for id, e in pairs(G.PJ.ventas or {}) do
+		if type(e) ~= "table" or not numeros(e, "n", "u", "cobre", "vencidas", "horas", "con", "ultima") then G.PJ.ventas[id] = nil
+		elseif e.r ~= nil then
+			local B = {}
+			for _, r in ipairs(type(e.r) == "table" and e.r or {}) do if type(r) == "table" and numeros(r, 1, 2, 3) and r[1] > 0 then B[#B + 1] = r end end
+			while #B > RECIBOS do table.remove(B, 1) end
+			e.r = B[1] and B or nil
+		end
+	end
+	local B = {}
+	for _, b in ipairs(type(G.PJ.balanza) == "table" and G.PJ.balanza or {}) do
+		if type(b) == "table" and type(b.nombre) == "string" and numeros(b, "id", "q", "dije", "cobre", "hora") then B[#B + 1] = b end
+	end
+	G.PJ.balanza = B[1] and B or nil
+end
+
 -- ---- lo que ya sé de un objeto: ventas, cuántas volvieron, horas por venta y precio medio en platas
 function V.De(id)
 	local e = G.PJ.ventas and G.PJ.ventas[id]
 	if not e or e.n + e.vencidas == 0 then return end
-	return { n = e.n, u = e.u, vencidas = e.vencidas, horas = e.con > 0 and e.horas / e.con or nil, precio = e.u > 0 and e.cobre / e.u / 100 or nil, ultima = e.ultima }
+	local T, media = V.Recibos(id), nil
+	if #T >= RECIBOS then
+		media = 0
+		for _, r in ipairs(T) do media = media + r[1] / #T / 100 end
+	end
+	return { media = media, n = e.n, u = e.u, vencidas = e.vencidas, horas = e.con > 0 and e.horas / e.con or nil, precio = e.u > 0 and e.cobre / e.u / 100 or nil, ultima = e.ultima }
 end
 function V.Tiempo(h) return h < 1.5 and "una hora" or h < 36 and math.floor(h + 0.5) .. " horas" or math.floor(h / 24 + 0.5) .. " días" end
 

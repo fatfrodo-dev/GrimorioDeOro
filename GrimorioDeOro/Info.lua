@@ -7,13 +7,13 @@ local M, D, H = Z.MARGEN, Z.DERECHA, Z.HOJA
 local I = "Interface\\Icons\\"
 
 G.PROBADO = "1.60.1" -- la versión del juego con la que se probó este libro: cambiarla después de probarlo con otra
-local FECHA = "28 de diciembre de 2026" -- la de esta versión: cambiarla con cada una
+local FECHA = "31 de diciembre de 2026" -- la de esta versión: cambiarla con cada una
 local NUEVO = {
-	"La ruta vuelve a mostrar en el mapa dónde aprender cada receta.",
-	"Compras: queda claro cuánto recuperás al vender.",
-	"De la 0.17.0: menos letra y más dibujo en todo el libro.",
-	"De la 0.17.0: la pieza que más te mejora, en grande.",
-	"De la 0.17.0: cada objeto dice qué hace y a quién le sirve.",
+	"Un mapa pintado a mano, adentro del libro, que se despliega.",
+	"Los botones \"Mapa\" abren ese, con un camino hasta donde vas.",
+	"Tus marcas son chinches: vuelan y se clavan en \"Mis marcas\".",
+	"El Diario compara lo que te dije con lo que cobraste, y corrijo.",
+	"El mapa del juego queda como estaba: ya no lo toco.",
 }
 -- {ícono, título, texto, alto}. Lo que suelen avisar otros add-ons (sin relación con Blizzard, marcas, sin garantía) y las normas de uso de marcas de Blizzard.
 local AVISOS = {
@@ -53,10 +53,10 @@ local function hacer(p)
 		{ "Precios", "Auctionator, de plusmouse y borjamacare." },
 		{ "Recetas, objetos y misiones", "ForeverDB, SkillUp Forever, LibForeverProfessions y wow-forever-items." },
 		{ "Vetas, plantas y peces", "GatherLite, ForeverNodes y ForeverDB." },
-		{ "Qué equipo es mejor", "WoWSims Forever, Warcraft Tavern e Icy Veins." },
+		{ "Qué equipo es mejor", "WoWSims, Warcraft Tavern e Icy Veins." },
 		{ "Jefes de mazmorra", "AllTheThings, Drop Tables y cmangos." },
 		{ "Qué se vende más", "TradeSkillMaster, de Sapu94 (@VENTAS@)." },
-		{ "Dibujo de lengüetas", "Lorc, de game-icons.net (CC BY 3.0)." },
+		{ "Dibujos y mapa", "Lorc (game-icons.net, CC BY 3.0) y OpenMap." },
 	}) do
 		en(p, M, y, 12, Z.VINO, "LEFT", 148, 2):SetText(f[1])
 		en(p, M + 156, y, 12, Z.TINTA, "LEFT", H - 156, 2):SetText(f[2])

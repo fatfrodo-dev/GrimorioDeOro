@@ -32,7 +32,7 @@ local function ver(R, r, m)
 	if r.sabida then e.dice, e.color = "Ya la sabés: fabricala y vendela.", "17480C"
 	elseif tiene then e.dice, e.color = "Ya tenés el diseño" .. (falta and ": pide " .. r.p .. " " .. falta or ": aprendelo") .. ".", "17480C"
 	elseif not vende and not ((r.scroll or 0) > 0 and R.enSubasta(r.scroll) > 0) then
-		e.dice, e.color = "Hoy nadie vende el diseño.", "8F1A0A"
+		e.dice, e.color = R.dias and "Hoy nadie vende el diseño." or "No tengo su precio de subasta.", R.dias and "8F1A0A" or "6A6A6A"
 		if not m then e.ventas = nil end
 	else
 		local donde = vende and vende.lugar:gsub("%s*%(.-%)", "") or nil

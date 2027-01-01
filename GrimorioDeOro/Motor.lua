@@ -398,6 +398,11 @@ function M.Calcular(b, x)
 		if aj.jugador and q.vb > 0 then q.pc = min(q.pc, q.vb) end
 		q.techo = aj.jugador and q.vb > 0 and min(q.H, q.vb) or q.H
 		q.pv = aj.prudente and q.pc or q.techo -- con qué precio se cuenta lo que vendés: un precio inflado no es ganancia
+		-- lo que de verdad te pagan corrige el precio: hasta la mitad de la diferencia con tus tres últimas ventas, para arriba o para abajo, y nunca menos que un vendedor
+		if aj.corrige ~= false and mias and mias.media and q.pv > 0 then
+			local fin = max(q.vp, (q.pv + mias.media) / 2)
+			if math.abs(fin - q.pv) >= max(0.01, 0.02 * q.pv) then q.antes, q.pv, q.pc, q.techo = q.pv, fin, fin, fin end
+		end
 		q.ne = max(q.vp, q.pv == 0 and 0 or q.pv * (1 - COMISION) - deposito(id, q.vp) * q.merma)
 		q.tn = hay(id) + (barra[id] or 0)
 		Q[k] = q
@@ -493,6 +498,7 @@ function M.Calcular(b, x)
 				local t, npc = viaje(c.nodo), r.fee / 100 * fama(c.fac)
 				if c.zona and c.zona == P.zona then t = { total = 0, barco = 0, ida = 0, vuelta = 0 } end
 				local k = t.total < 0 and 1e6 + npc or npc + t.total
+				if aj.jugador and t.barco > 0 then k = k + 1e5 end -- cruzar el mar para ahorrar unas platas no conviene: solo si de este lado no la vende nadie
 				-- a igual gasto, el que queda más cerca
 				if not v.k or k < v.k - 0.01 or k < v.k + 0.01 and (c.lejos or 0) < (v.c.lejos or 0) then v.k, v.c, v.npc, v.t = k, c, npc, t end
 			end
@@ -919,6 +925,7 @@ function M.Calcular(b, x)
 			o.tot, o.pq = o.var and tengoVar[ck] or sueltas[i] or hay(i), q
 			o.precio = q and q.pv or o.visto or 0
 			o.exacto = q and q.F or 0
+			o.antes = not o.var and q and q.antes or nil
 			o.sinTope = q and q.techo or o.visto or 0
 			if o.var then -- la variante tiene su propio precio, el que muestra Auctionator para ese enlace
 				local pf, pt, firme = x.escaneo(ck)
@@ -1163,6 +1170,7 @@ function M.Calcular(b, x)
 			o.val = (o.act == "Subasta" or o.act == "Al vendedor" or o.act == "Fabricar" or o.act == "No vale la pena") and FR * (aj.jugador and (o.act == "Al vendedor" or o.act == "No vale la pena") and NP or mejor) or 0 -- lo que va al vendedor vale lo que paga él, no lo que piden en la subasta
 			if o.solo and o.act == "Subasta" then o.val = o.real + (FR - 1) * max(NP, 0) end
 			if aj.jugador and o.act == "Subasta" and not o.solo and RT < 1 and FR > 1 then o.val = NT + (FR - 1) * max(NP, 0) end -- casi no se vende: cuento una, y las demás a lo que paga un vendedor
+			if o.antes and o.act == "Subasta" and not o.solo and o.val > 0 then o.masAntes = 1 + (RT < 1 and 1 or FR) * (o.antes - o.precio) * (1 - COMISION) / o.val end -- cuántas veces lo de ahora decía antes de corregirlo. Es una proporción porque después lo que se guarda o se usa achica el total
 			if o.act == "Subasta" then o.piso, o.pisoVendedor = piso(o) end
 			o.sort = o.val + (o.act == "Aprender" and 1000000 or 0) + (1000 - (k + 1)) / 1000000
 		elseif o.atado and aj.jugador then

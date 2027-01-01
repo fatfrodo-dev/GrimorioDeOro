@@ -2,7 +2,7 @@
 local _, G = ...
 
 -- Los mismos valores que trae la planilla. Plata en monedas de plata.
-G.AJUSTES = { minima = 10, margen = 0.1, tope = 1.6, avisar = 50, tiempo = 0.3, viaje = 5, vuelta = true, salgo = "", oro = 200, alcance = 0.5, prudente = true, jugador = true }
+G.AJUSTES = { minima = 10, margen = 0.1, tope = 1.6, avisar = 50, tiempo = 0.3, viaje = 5, vuelta = true, salgo = "", oro = 200, alcance = 0.5, prudente = true, corrige = true, jugador = true }
 
 function G.Plata(x)
 	local c = math.floor(math.abs(x) * 100 + 0.5)

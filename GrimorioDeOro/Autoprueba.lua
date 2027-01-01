@@ -1,6 +1,6 @@
 -- /grimorio autoprueba: el libro se recorre solo, mide lo que se ve, anota lo que está mal y saca una foto de cada pantalla.
 -- No vende, no compra y no gasta nada: solo pasa páginas, elige partes y pasa por arriba de las cosas para ver sus carteles.
--- /grimorio autoprueba corta: solo las páginas que cambiaron en esta versión (Ap.CAMBIO).
+-- /grimorio autoprueba corta: solo las hojas que cambiaron en esta versión (Ap.CAMBIO). Cada foto guarda además lo que dice, para revisar los consejos.
 -- NO VA EN LA VERSIÓN FINAL: se borra este archivo y su renglón del .toc. El resto del libro anda igual sin él.
 local _, G = ...
 local Ap = {}
@@ -9,8 +9,38 @@ local L, Z = G.Libro, G.Piezas_
 
 local TOPE, TOPE_PANTALLA = 400, 25 -- cuántas cosas anota como mucho, en total y por pantalla
 local caja, pantalla, marcha, antes, avisado, vistas, enMapa, retratados
-Ap.CAMBIO = {} -- la 0.17.0 toca casi todas: en esta versión la corta alcanza a todas las páginas
-for _, n in ipairs({ "Inicio", "Lo que viene", "Hacer oro", "Bolsas y banco", "Mi personaje", "Mazmorras", "Bandas", "Profesiones", "Objetos", "Diario", "Guía", "Aprendé", "Opciones", "Info", "Carteles" }) do Ap.CAMBIO[n] = true end
+-- Lo que cambió en ESTA versión, por página. true: la página entera. Una lista: solo esas pantallas, por un pedazo de su nombre; con "$" al final, las que terminan ahí; con un número, a lo sumo esa cantidad de fotos.
+-- La portada de cada página va siempre. Además de las páginas: "Carteles" (comparar con el juego), "Mapa" y "Paso" (el cartel del paso terminado).
+-- Se rehace con cada versión, para que saque entre 30 y 70 fotos: pruebas/consejos/cambio.py dice qué falta. Si CAMBIO_DE no es la versión instalada, la corta no se fía y hace la completa.
+Ap.CAMBIO_DE = "0.18.0"
+Ap.CAMBIO = {
+	["Inicio"] = {},
+	["Hacer oro"] = { { ", por qué", 3 } },
+	["Bolsas y banco"] = { ", por qué Subasta$" },
+	["Profesiones"] = { "parte 2$", "parte 3$", { ", parte 2, Instructor", 2 }, { ", parte 3, ", 8 } },
+	["Objetos"] = { { ", ficha de", 8 }, { ", receta de", 3 } },
+	["Diario"] = { "Hoy, vCon$", "Últimos 30 días, vCon$" },
+	["Guía"] = {},
+	["Opciones"] = {},
+	["Info"] = {},
+	["Lo que viene"] = {},
+	["Mapa"] = true,
+	["Paso"] = true,
+}
+local soloEstas, van -- en la corta: qué vale en la página que se está mirando, y cuántas fotos lleva cada pedazo
+-- ¿va esta pantalla? Con anota, la cuenta.
+local function toca(n, anota)
+	if not soloEstas then return true end
+	for k, s in ipairs(soloEstas) do
+		local tope = math.huge
+		if type(s) == "table" then s, tope = s[1], s[2] end
+		local fin = s:match("^(.*)%$$")
+		if (van[k] or 0) < tope and (fin and n:sub(-#fin) == fin or not fin and n:find(s, 1, true)) then
+			if anota then van[k] = (van[k] or 0) + 1 end
+			return true
+		end
+	end
+end
 
 local function copiar(t)
 	local c = {}
@@ -216,11 +246,29 @@ local function disparar()
 	end
 	dormir(0.05)
 end
+-- lo que se lee en la pantalla, de cada hoja (1 izquierda, 2 derecha), de arriba para abajo: para revisar el consejo con los datos de verdad
+local function loQueDice()
+	local lx, _, lw = rect(raiz())
+	local F, D = {}, {}
+	for _, t in ipairs(textos()) do
+		local x, y, _, h = rect(t.o)
+		if x and #t.s > 1 then F[#F + 1] = { h = x >= lx + lw / 2 and 2 or 1, y = math.floor((y + h) / 8), x = x, s = t.s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "*"):gsub("\n", " ") } end
+	end
+	table.sort(F, function(a, b) if a.h ~= b.h then return a.h < b.h end if a.y ~= b.y then return a.y > b.y end if a.x ~= b.x then return a.x < b.x end return a.s < b.s end)
+	for _, f in ipairs(F) do D[#D + 1] = f.h .. " " .. f.s:gsub("|", "||") end
+	return D
+end
 -- Una pantalla: hacer algo, esperar, medir, foto y pasar por arriba. Si hacer devuelve true, no hay nada que mirar.
 -- op: espera, quieto, sinFoto, igual (sacarla aunque ya se haya visto), sinPasar
 local function ver(n, hacer, op)
 	op = op or {}
 	pantalla = { n = n, mal = {} }
+	if not op.siempre and not toca(n, not op.sinFoto) then -- en la corta se pasa por acá sin mirar: solo para llegar a lo que sigue
+		if hacer then intentar(n, hacer) end
+		if #pantalla.mal > 0 then caja.pantallas[#caja.pantallas + 1] = pantalla end
+		dormir(0.05)
+		return false
+	end
 	medirCuadros(true)
 	local ok, saltear = true, nil
 	if hacer then
@@ -258,6 +306,7 @@ local function ver(n, hacer, op)
 	if yaSalio and #pantalla.mal == 0 then caja.sinFoto = (caja.sinFoto or 0) + 1 end
 	if not op.sinFoto and not yaSalio or #pantalla.mal > 0 then
 		caja.pantallas[#caja.pantallas + 1] = pantalla
+		if caja.corta then pantalla.dice = loQueDice() end
 		disparar()
 	end
 	if not op.sinPasar then intentar("carteles", pasarPorArriba) end
@@ -271,10 +320,11 @@ end
 -- en las más largas con tope, de las primeras, de cuatro del medio al azar (otras en cada corrida), de la última y de cualquiera que tenga algo mal.
 local LARGA, MEDIO = 12, 4
 local function bajarTodo(n, tope, solo)
+	if soloEstas and not toca(n .. ", bajando") then return end
 	for q, h in ipairs(Z.BARRAS) do
 		if h.f:IsVisible() and h.total > h.por and (not solo or h == solo) then
 			local ultimo, fotos = h.total - h.por + 1, 0
-			local paso = math.max(1, h.por - 1)
+			local paso = soloEstas and ultimo or math.max(1, h.por - 1) -- en la corta, directo al final
 			local cuantas, medio = math.ceil((ultimo - h.n) / paso), {}
 			if tope and cuantas > LARGA then for _ = 1, MEDIO do medio[math.random(tope + 1, cuantas - 1)] = true end end
 			while h.n < ultimo and fotos < 150 do
@@ -294,12 +344,12 @@ local function desplegables(n, cuales, sinElegir)
 	for k, b in ipairs(Z.LISTAS) do
 		if b:IsVisible() and (not cuales or cuales == b) then
 			local r = n .. ", lista " .. (b.t:GetText() or k)
-			ver(r .. " abierta", function() tocar(b, r) end, { igual = true })
+			if toca(r .. " abierta") then ver(r .. " abierta", function() tocar(b, r) end, { igual = true }) end
 			Z.cerrarLista()
 			if not sinElegir then
 				local era = b.leer()
 				for _, o in ipairs(b.opciones()) do
-					ver(n .. ", " .. tostring(o[1]), function() b.ponerlo(o[2]) b:refrescar() end, { espera = 0.6 })
+					if toca(n .. ", " .. tostring(o[1])) then ver(n .. ", " .. tostring(o[1]), function() b.ponerlo(o[2]) b:refrescar() end, { espera = 0.6 }) end
 				end
 				b.ponerlo(era)
 				b:refrescar()
@@ -310,6 +360,7 @@ local function desplegables(n, cuales, sinElegir)
 end
 -- los botones con la luz de apuntado y después apretados: ahí se ve si algo se corre o se sale. Los del marco del libro son los mismos en todas las páginas: si no hay ninguno nuevo, no se repiten.
 local function estados(n)
+	if not toca(n .. ", botones") then return end
 	local B, nuevos = {}, 0
 	recorrer(raiz(), function(b)
 		if b:GetObjectType() ~= "Button" or not b.tramos then return end
@@ -324,6 +375,7 @@ local function estados(n)
 end
 -- unos carteles de la página, para verlos y no solo contarlos. Los del marco, una sola vez.
 local function carteles(n, cuantos)
+	if not toca(n .. ", cartel") then return end
 	local F, clase = {}, {}
 	recorrer(raiz(), function(f)
 		if f.HasScript and f:HasScript("OnEnter") and f:GetScript("OnEnter") then
@@ -345,6 +397,10 @@ local function carteles(n, cuantos)
 end
 -- las ventanas que se abren encima del libro: se miran, se bajan y se cierran. Nunca se toca su botón de hacer.
 local function ventana(n, abrir)
+	if not toca(n) then -- en la corta no se abre, y si ya estaba abierta se cierra
+		for _, f in ipairs(Z.DIALOGOS) do if f ~= Ap.cartel and f:IsVisible() then f:Hide() end end
+		return Z.cerrarLista()
+	end
 	pantalla = { n = n, mal = {} }
 	intentar(n, abrir)
 	-- aparecen de a poco: recién a los 0,3 s se puede decir si se abrió
@@ -689,7 +745,7 @@ PAGINA["Objetos"] = function(p, n)
 			if b and b:IsVisible() and b:IsMouseEnabled() then ver(r .. ", parte " .. k, function() tocar(b, "parte " .. k) end) bajarTodo(r .. ", parte " .. k, 3, p.barra2) end
 		end
 	end
-	local azar = consejos()
+	local azar = soloEstas and {} or consejos()
 	for k = 1, math.min(CON_FOTO, #azar) do ver(n .. ", al azar " .. azar[k], function() L.VerObjeto(azar[k]) end, { espera = 0.6 }) end
 	for _, e in ipairs(G.R.prof) do if e.receta then ver(n .. ", receta de " .. e.nombre, function() L.VerReceta(e.receta) end, { espera = 0.6 }) end end
 end
@@ -810,10 +866,10 @@ end
 PAGINA["Diario"] = function(p, n)
 	desplegables(n, p.fPer, true)
 	for _, o in ipairs(p.fPer.opciones()) do
-		for _, v in ipairs({ "vDias", "vOro" }) do
+		for _, v in ipairs({ "vDias", "vCon", "vOro" }) do
 			ver(n .. ", " .. o[1] .. ", " .. v, function()
 				p.fPer.ponerlo(o[2])
-				tocar(p[v], v, function() return G.DB.diario.izq == (v == "vOro" and "oro" or "dias") end)
+				tocar(p[v], v, function() return G.DB.diario.izq == ({ vDias = "dias", vOro = "oro", vCon = "consejos" })[v] end)
 			end, { espera = 1.5 })
 		end
 		for k = 1, #p.bV do
@@ -841,9 +897,27 @@ PAGINA["Opciones"] = function(p, n)
 	ventana("Reporte", G.Reporte.Abrir)
 end
 
+-- quién sos y qué tenés, con los números del juego: con esto el mismo personaje se vuelve a armar afuera y se revisan sus consejos. Sin el nombre.
+local function quienSoy()
+	local P, t = G.R.P, { bolsas = {}, banco = {}, puesto = {}, prof = {}, sabe = {}, cosas = {}, talentos = G.PJ.rama }
+	t.clase, t.raza, t.faccion = select(2, UnitClass("player")), select(2, UnitRace("player")), UnitFactionGroup("player")
+	t.nivel, t.zona, t.cobre, t.hora = UnitLevel("player"), P.zona, math.floor((P.dinero or 0) * 100 + 0.5), date("%d/%m %H:%M")
+	for p, x in pairs(P.prof) do t.prof[p] = x[1] .. "/" .. x[2] end
+	for rid in pairs(P.sabe or {}) do t.sabe[#t.sabe + 1] = rid end
+	for _, o in ipairs(G.R.items) do
+		local link = (o.link or ""):match("item:[%-%d:]*") or tostring(o.id)
+		t.cosas[o.id] = (o.calidad or 1) .. "/" .. G.Juego.Suelto(o.id) .. "/" .. tostring(o.nombre) -- calidad, lo que paga un vendedor y nombre
+		if (o.bolsas or 0) > 0 then t.bolsas[#t.bolsas + 1] = link .. " x" .. o.bolsas end
+		if (o.banco or 0) > 0 then t.banco[#t.banco + 1] = link .. " x" .. o.banco end
+	end
+	for r = 1, 18 do local l = GetInventoryItemLink("player", r) if type(G.Juego.visible(l)) == "string" then t.puesto[r] = l:match("item:[%-%d:]*") end end
+	caja.yo = t
+end
+
 local function recorrido(corta)
 	local QUIETO = { ["Inicio"] = true, ["Hacer oro"] = true, ["Bolsas y banco"] = true, ["Mi personaje"] = true }
 	guardarConsejos()
+	intentar("quién soy", quienSoy)
 	caja.estados = {}
 	for k, e in ipairs(G.Juego.Estados(true)) do caja.estados[k] = e.n .. ": " .. G.T(e.t) end
 	caja.tsm = { addon = G.Juego.AddOn("TradeSkillMaster"), medida = copiar(G.Ventas.medida), leido = G.Ventas.tsm or false, fecha = G.Ventas.Fecha() }
@@ -851,7 +925,8 @@ local function recorrido(corta)
 	dormir(2)
 	for _, n in ipairs(L.ORDEN) do
 		if not corta or Ap.CAMBIO[n] then
-			ver(n, function() L.Ir(n) end, { espera = 2, quieto = QUIETO[n], igual = true })
+			soloEstas, van = corta and type(Ap.CAMBIO[n]) == "table" and Ap.CAMBIO[n] or nil, {}
+			ver(n, function() L.Ir(n) end, { espera = corta and 1.2 or 2, quieto = not corta and QUIETO[n], igual = true, siempre = true })
 			local p = L.PaginaDe(n)
 			estados(n)
 			carteles(n, 5)
@@ -861,13 +936,14 @@ local function recorrido(corta)
 			if L.Actual() ~= n then L.Ir(n) dormir(1) end
 		end
 	end
+	soloEstas = nil
 	if not corta or Ap.CAMBIO["Carteles"] then
 		L.Ir("Inicio")
 		dormir(1.5)
 		comparaciones()
 	end
 	-- lo que se apoya en el juego o en otro add-on y no se puede probar afuera: el mapa, el sonido de la lista y lo que Mazmorras le pide al juego
-	intentar("lugares", function()
+	if not corta then intentar("lugares", function()
 		local vistos, sin, van = {}, {}, 0
 		local function zona(z)
 			if z and z ~= "" and not vistos[z] and not G.EsMazmorra[z] then -- adentro de una mazmorra no hay mapa que abrir
@@ -882,32 +958,25 @@ local function recorrido(corta)
 		caja.mazmorras = {}
 		for _, t in ipairs(G.Mazmorras.Comprobar()) do caja.mazmorras[t[1]] = (t[2] and "bien: " or "no: ") .. t[3] end
 		caja.sonidoLista = PlaySound(11562, "Master") == true
-	end)
-	if not InCombatLockdown() and WorldMapFrame then
-		local era = WorldMapFrame:IsShown()
-		enMapa = true -- el libro se cierra para mostrar el mapa
-		-- con otro mapa instalado el juego puede no avisar que terminó de dibujar: se espera igual y no se anota como falla
-		local carga = { listo = function() return not WorldMapFrame.AreDetailLayersLoaded or WorldMapFrame:AreDetailLayersLoaded() end, sinAviso = true, espera = 3, sinPasar = true, igual = true }
+	end) end
+	-- el mapa del libro: cada cosa que muestra, la lámina a medio abrir (si el juego inclina bien los dibujos) y las distancias
+	if not corta or Ap.CAMBIO["Mapa"] then
+		local M, F, quieta = G.Atlas, G.Pliego, { espera = 1.2, igual = true }
+		local abierta = G.PJ.lamina
+		G.PJ.lamina = nil
 		local function probar(n, lugar)
 			L.Abrir("Profesiones")
-			dormir(0.5)
-			ver(n, function()
-				if not lugar or not G.VerEnMapa(lugar) then anotar("NO RESPONDE", "abrir el mapa") end
-				if L.Abierto() then anotar("NO RESPONDE", "cerrar el libro al abrir el mapa") end
-			end, carga)
-			if WorldMapFrame:IsShown() then intentar("cerrar el mapa", ToggleWorldMap) end
 			dormir(1)
-			if not L.Abierto() or L.Actual() ~= "Profesiones" then
-				pantalla = { n = n .. ", al cerrarlo", mal = {} }
-				anotar("NO RESPONDE", "volver al libro donde estaba")
-				caja.pantallas[#caja.pantallas + 1] = pantalla
-			end
+			ver(n, function()
+				if not lugar or not G.VerEnMapa(lugar) then anotar("NO RESPONDE", "abrir el mapa del libro") end
+				if not L.Abierto() or L.Actual() ~= "Mis marcas" then anotar("NO RESPONDE", "llegar a la hoja del mapa") end
+				if WorldMapFrame and WorldMapFrame:IsShown() then anotar("NO RESPONDE", "abrió el mapa del juego") end
+			end, { espera = 3, igual = true })
 		end
+		ver("Mapa, mis marcas", function() G.Mapa.MisMarcas() L.Ir("Mis marcas") end, { espera = 3, igual = true })
 		probar("Mapa con una persona", { quien = "Prueba", zona = "Los Humedales", x = 8.1, y = 58.4 })
 		probar("Mapa, territorios para subir Minería", G.DondeSubir("Minería", 150, G.Recoleccion["Minería"][3][3]))
-		local hierro = G.DondeSeJunta(2772, "Minería", "")
-		probar("Mapa, territorios con hierro", hierro)
-		probar("Mapa, territorios de un continente", { quien = "Prueba", icono = hierro and hierro.icono, territorios = hierro and { hierro.territorios[1] } or {} })
+		probar("Mapa, territorios con hierro", G.DondeSeJunta(2772, "Minería", ""))
 		-- un recorrido: la serie más larga que entra bien
 		local larga, cuantas = nil, 1
 		for id in pairs(G.SeriePaso) do
@@ -915,18 +984,44 @@ local function recorrido(corta)
 			if s and #s.pasos > cuantas and #s.pasos <= 8 then larga, cuantas = s, #s.pasos end
 		end
 		if larga then probar("Mapa, recorrido de una misión", G.Misiones.Recorrido(larga, "Prueba")) end
-		caja.territorios = hierro and G.RevisarTerritorios(hierro.territorios)
-		for _, x in ipairs(caja.territorios or {}) do if x:find("SIN FORMA", 1, true) then pantalla = { n = "Territorios", mal = {} } anotar("SIN FORMA", x) caja.pantallas[#caja.pantallas + 1] = pantalla end end
-		if era then intentar("abrir el mapa", ToggleWorldMap) end
+		probar("Mapa, de cerca", { quien = "Prueba", zona = "Los Humedales", x = 49.9, y = 39.4 })
+		for k, t in ipairs({ 0.15, 0.3, 0.45, 0.6, 0.8 }) do -- quieta en ese momento, para la foto
+			ver("Mapa, lámina a medio abrir " .. k, function() F.Congelar(t) end, { espera = 0.5, igual = true, sinPasar = true })
+		end
+		F.Congelar()
+		ver("Mapa, lámina abierta", function() F.Poner(true, nil, true) end, quieta)
+		ver("Mapa, lámina abierta, el continente", function() M.Ir(2430, 940, 0.62, true) end, quieta)
+		ver("Mapa, lámina abierta, el mundo", function() M.Ir(1480, 950, 0.178, true) end, quieta)
+		ver("Mapa, lámina abierta, bien cerca", function() local x, y = M.Lugar(1437, 49.9, 39.4) M.Ir(x, y, 3.2, true) end, quieta)
+		F.Poner(false, nil, true)
+		G.PJ.lamina = abierta
+		G.Mapa.MisMarcas()
+		-- el mapa del juego, y la vuelta al libro
+		if not InCombatLockdown() and WorldMapFrame and not WorldMapFrame:IsShown() then
+			enMapa = true
+			local carga = { listo = function() return not WorldMapFrame.AreDetailLayersLoaded or WorldMapFrame:AreDetailLayersLoaded() end, sinAviso = true, espera = 3, sinPasar = true, igual = true }
+			ver("Mapa del juego", function()
+				G.VerEnJuego({ quien = "Prueba", zona = "Los Humedales", x = 8.1, y = 58.4 })
+				if L.Abierto() then anotar("NO RESPONDE", "cerrar el libro al abrir el mapa") end
+			end, carga)
+			if WorldMapFrame:IsShown() then intentar("cerrar el mapa", ToggleWorldMap) end
+			dormir(1)
+			if not L.Abierto() then
+				pantalla = { n = "Mapa del juego, al cerrarlo", mal = {} }
+				anotar("NO RESPONDE", "volver al libro donde estaba")
+				caja.pantallas[#caja.pantallas + 1] = pantalla
+			end
+			enMapa = false
+		end
 		L.Abrir()
-		enMapa = false
 		dormir(0.5)
 	end
-	ver("Cartel de paso terminado", function()
+	if not corta or Ap.CAMBIO["Paso"] then ver("Cartel de paso terminado", function()
 		G.Pasos.Mostrar({ oficio = "Herrería", t = "Herrería: 125", a = "Terminaste este paso.", icono = "Interface\\Icons\\Trade_BlackSmithing", b = "Seguí con Leotardos de hierro verdes, hasta 145", c = "Te falta la receta: la enseña un instructor.", falta = true, lugar = { quien = "Prueba", zona = "Los Humedales", x = 8.1, y = 58.4 } })
 	end, { igual = true, sinPasar = true })
-	if G.Pasos.Cartel() then G.Pasos.Cartel():Hide() end
-	if not corta then
+	if G.Pasos.Cartel() then G.Pasos.Cartel():Hide() end end
+	if corta then return end
+	do
 		G.Tutorial.Empezar()
 		for k = 1, G.Tutorial.Cuantos() do
 			-- a mitad del pase: la sombra tiene que tapar también las hojas que se dan vuelta
@@ -977,7 +1072,7 @@ local function recorrido(corta)
 end
 
 -- ---- principio y final
-local GUARDA = { "despues", "marcas", "pocas", "fuente", "listaToda", "modo", "filtro", "rama", "orden", "ocultos", "nunca", "sigo", "hasta" }
+local GUARDA = { "despues", "marcas", "pocas", "fuente", "listaToda", "modo", "filtro", "rama", "orden", "ocultos", "nunca", "sigo", "hasta", "tinta", "lamina", "enElJuego" }
 local function sueltas(p) -- lo que tenía elegido cada página
 	local t = {}
 	for k, v in pairs(p) do if type(k) == "string" and type(v) ~= "table" and type(v) ~= "function" and type(v) ~= "userdata" then t[k] = v end end
@@ -1014,7 +1109,7 @@ local function recargar() if C_UI and C_UI.Reload then C_UI.Reload() else Reload
 local function plural(n, uno, muchos) return n .. " " .. (n == 1 and uno or muchos) end
 local function terminar(porque)
 	if not marcha then return end
-	marcha = nil
+	marcha, soloEstas = nil, nil
 	reloj:Hide()
 	Ap.Corriendo = nil
 	if caja.pantallas[#caja.pantallas] ~= pantalla then caja.pantallas[#caja.pantallas + 1] = pantalla end
@@ -1078,6 +1173,11 @@ function Ap.Empezar(corta)
 	if marcha then return terminar("la cortaste vos.") end
 	if InCombatLockdown() then return G.Decir("Estás en combate: probá cuando termine.") end
 	if not G.R then return G.Decir("Todavía estoy leyendo tus cosas. Probá de nuevo en unos segundos.") end
+	local instalada = C_AddOns.GetAddOnMetadata("GrimorioDeOro", "Version")
+	if corta and Ap.CAMBIO_DE ~= instalada then
+		corta = nil
+		G.Decir("No tengo anotado qué cambió en la versión " .. tostring(instalada) .. ": hago la completa.")
+	end
 	Ap.Corriendo = true
 	if Ap.cartel then Ap.cartel:Hide() end
 	G.Tutorial.Ocultar()
@@ -1087,6 +1187,7 @@ function Ap.Empezar(corta)
 	caja = { version = C_AddOns.GetAddOnMetadata("GrimorioDeOro", "Version"), corta = corta or nil, hora = date("%d/%m %H:%M:%S"), ancho = ancho, alto = alto, escala = L.Ventana():GetEffectiveScale(), total = 0, fotos = 0, repetidas = 0, miradas = 0, pantallas = {}, letras = {} }
 	G.DB.autoprueba = caja
 	avisado, vistas, retratados = {}, {}, { cartel = {} }
+	soloEstas = nil
 	antes = { idioma = G.Idioma.Cual(), pagina = L.Actual(), diario = G.DB.diario, escala = G.DB.escala or 1, lugar = G.DB.lugar, tutorial = G.DB.tutorialVisto, pj = {}, paginas = {} }
 	for _, k in ipairs(GUARDA) do antes.pj[k] = type(G.PJ[k]) == "table" and copiar(G.PJ[k]) or G.PJ[k] end
 	for _, n in ipairs(L.ORDEN) do antes.paginas[n] = sueltas(L.PaginaDe(n)) end
@@ -1102,7 +1203,7 @@ function Ap.Empezar(corta)
 	end
 	t:SetText("")
 	t:Hide()
-	G.Decir("Empieza la autoprueba" .. (corta and " corta" or " completa") .. ". Tarda " .. (corta and "menos de 15" or "unos 15 a 20") .. " minutos: no toques nada. No vendo, no compro y no gasto nada. Cuando termine te sale un cartel grande. Para cortarla, cerrá el libro: lo hecho queda.")
+	G.Decir("Empieza la autoprueba" .. (corta and " corta" or " completa") .. ". Tarda " .. (corta and "unos 3" or "unos 15 a 20") .. " minutos: no toques nada. No vendo, no compro y no gasto nada. Cuando termine te sale un cartel grande. Para cortarla, cerrá el libro: lo hecho queda.")
 	marcha = coroutine.create(function() recorrido(corta) end)
 	Ap.Seguir()
 end

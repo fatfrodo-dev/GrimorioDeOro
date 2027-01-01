@@ -429,7 +429,7 @@ function Z.botonIr(p, x, y)
 		self:SetShown(lugar ~= nil or jefe ~= nil)
 		if not (lugar or jefe) then return end
 		local todo = lugar and lugar.recorrido
-		self:Poner(jefe and "Mazmorra" or todo and "Recorrido" or "Mapa")
+		self:Poner(jefe and "Mazmorra" or todo and not self.placa and "Recorrido" or "Mapa") -- las placas dicen siempre "Mapa"
 		-- el remolino azul es el que usa el propio juego para las mazmorras
 		if jefe and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon") then self.i:SetAtlas("Dungeon", false)
 		else
@@ -445,7 +445,7 @@ function Z.botonIr(p, x, y)
 			self.sello:SetPoint("LEFT", self, "RIGHT", 1, 0)
 		end
 		if self.sello then self.sello:Llevar(sella and lugar or nil) end
-		local ancho = jefe and 92 or todo and 98 or sella and 53 or 78 -- crece hacia la izquierda: lo de al lado no se mueve
+		local ancho = jefe and 92 or todo and not self.placa and 98 or sella and 53 or 78 -- crece hacia la izquierda: lo de al lado no se mueve
 		self:SetWidth(ancho)
 		self:ClearAllPoints()
 		self:SetPoint("TOPLEFT", x + 78 - ancho - (sella and 25 or 0), -(self.y or y))
@@ -459,7 +459,7 @@ function Z.botonIr(p, x, y)
 		self.t:SetPoint("CENTER", self.corre, 0.5)
 		self.i:ClearAllPoints()
 		self.i:SetPoint("RIGHT", self.t, "LEFT", -2, 0)
-		Z.ayuda(self, jefe and "Ver la mazmorra" or "Ver en el mapa", type(jefe) == "function" and "Muestra esa mazmorra en el libro: sus jefes, su plano y sus misiones." or jefe and "Muestra a ese jefe y lo que suelta, en la página de esa mazmorra." or todo and "Muestra en el mapa todos los lugares, numerados en orden. Al cerrar el mapa, volvés al libro." or lugar.territorios and "Resalta los territorios. Al cerrar el mapa, volvés al libro." or lugar.zonas and lugar.zonas[1].n > 1 and "Resalta la parte de la zona donde está. Al cerrar el mapa, volvés al libro." or "Muestra el lugar. Al cerrar el mapa, volvés al libro.")
+		Z.ayuda(self, jefe and "Ver la mazmorra" or "Ver en el mapa", type(jefe) == "function" and "Muestra esa mazmorra en el libro: sus jefes, su plano y sus misiones." or jefe and "Muestra a ese jefe y lo que suelta, en la página de esa mazmorra." or todo and "Muestra en el mapa todos los lugares, numerados en orden." or lugar.territorios and "Pinta las zonas donde sale." or lugar.zonas and lugar.zonas[1].n > 1 and "Pinta la parte de la zona donde está." or "Muestra el lugar.")
 	end
 	b:Hide()
 	return b

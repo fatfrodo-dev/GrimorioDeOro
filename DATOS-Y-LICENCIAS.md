@@ -9,6 +9,8 @@ El código y el libro se comparten con la licencia GPL-3.0 (archivo `LICENSE`): 
 | Rango de criaturas, posición y habilidades de jefes | [cMaNGOS classic-db](https://github.com/cmangos/classic-db) | GPL-3.0 |
 | Qué criaturas soltaron cada pieza (`Azar.lua`) | Forever Drop Tables contributors, [DropTables](https://github.com/valcheffnet/DropTables) | CC BY-SA 4.0, y ese archivo se comparte igual |
 | Dónde salen las vetas, las plantas y los peces | [GatherLite](https://github.com/Wuild/GatherLite), de Wuild, y ForeverNodes, de Lvcid | MIT; el texto de cada una, en `LICENCIAS.txt` |
+| Lugar de cada zona y nombres en el mapa del libro (`Atlas_datos.lua`) | [OpenMap](https://www.curseforge.com/wow/addons/openmap), © 2026 OpenMap contributors. Los dibujos del mapa son propios | MIT; el texto, en `LICENCIAS.txt` |
+| Letra del mapa | IM Fell, © 2010 Igino Marini | SIL Open Font License 1.1; el texto, en `Arte/Fell-OFL.txt` |
 | Dibujos de las lengüetas | Lorc, [game-icons.net](https://game-icons.net), pasados a dorado | CC BY 3.0 |
 | Recetas | [LibForeverProfessions](https://github.com/Danpiel/LibForeverProfessions), © 2026 Danpiel | MIT |
 | Parte de las recetas, a través de LibForeverProfessions | Data from [Efficient Games](https://efficient.games), cambiada | CC BY 4.0 |

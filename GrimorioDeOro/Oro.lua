@@ -36,6 +36,7 @@ end
 -- ---- la hoja de vender: la misma en las dos páginas, con la barra en el mismo lugar
 local FILAS, ALTO, CHICAS = 11, 37, 15
 local POCO, PISO, SIEMPRE = 0.01, 5, 3 -- poco valor: menos del 1% de tu oro, y siempre lo de menos de 5 de plata. Las tres primeras se ven igual
+local recibo -- de qué objeto se están viendo tus recibos, en la hoja derecha
 local desde, sueltas = 1, false -- por dónde va la barra; si las de poco valor están a la vista
 local function hacerVender(p)
 	Z.titulo(p, M, "Hacer oro")
@@ -53,13 +54,24 @@ local function hacerVender(p)
 		f.c = Z.etiqueta(f, H - 114, 19, 108, 15, 11, nil, "RIGHT")
 		f.c:EnableMouse(false)
 		f.piso = Z.candado(f, H - 120, 19)
+		-- el precio que corregí con tus ventas: con el viejo tachado debajo
+		f.vm = en(f, H - 134, 1, 15, Z.VERDE, "RIGHT", 128)
+		f.vv = en(f, H - 114, 20, 13, "6A4A20", "RIGHT", 108)
+		f.tacha = Z.tachar(f, f.vv)
+		f.dm = en(f, 42, 20, 11, Z.SUAVE, "LEFT", 200)
 		-- el signo de abrir y cerrar del registro de misiones, para las de poco valor
 		f.mas = Z.poner(Z.imagen(f, nil, "ARTWORK"), 41, 3, 15, 15)
 		-- lo que hay adentro de ese renglón, en chiquito
 		f.chicas = {}
 		for n = 1, CHICAS do f.chicas[n] = Z.icono(f, 13, 60 + (n - 1) * 18, 20) end
 		f:SetScript("OnClick", function(self)
-			if not self.grupo then return L.VerObjeto(self.id) end
+			if not self.grupo then
+				-- con ventas tuyas, primero los recibos a la derecha; otro clic, el objeto
+				if not self.recibos or recibo == self.id then return L.VerObjeto(self.id) end
+				Z.sonar("hoja")
+				recibo = self.id
+				return L.Refrescar()
+			end
 			sueltas = not sueltas
 			-- al abrirlas, que se vean: el renglón sube hasta dejar lugar debajo
 			if sueltas then p.bajaV.n = math.max(p.bajaV.n, self.grupo - 2) end
@@ -76,6 +88,12 @@ local function hacerVender(p)
 	end)
 	p.sinVender = vacio(p, M, 200, "Hoy no tenés nada que convenga vender.")
 	p.pie = en(p, M, 499, 11, Z.SUAVE, "LEFT", H)
+	p.recibos = G.Balanza.Recibos(p, function()
+		recibo = nil
+		L.Refrescar()
+	end)
+	p.AlIrse = function() recibo = nil end
+	p:HookScript("OnHide", p.AlIrse)
 end
 -- "De a 20. Guardá 80 para una misión.": cuántas publicar ya lo dice el número al lado del nombre
 local function cuanto(o)
@@ -126,6 +144,29 @@ local function ponerVenta(f, o, R)
 		if mias and mias.n > 0 then Z.mejor(f.d, "Ya vendiste " .. mias.u .. (mias.horas and ", en " .. G.Ventas.Tiempo(mias.horas) or "") .. ".", largo, corto) else Z.mejor(f.d, largo, corto) end
 	else Z.mejor(f.d, w, w:match("^.-[^%d]%.%f[%s]"), w:match("ligado a tu personaje") and "Ligado a vos: solo a un vendedor." or nil, "Mejor a un vendedor.") end
 	f.v:SetText(G.Plata(o.val))
+	-- lo que aprendí de tus ventas
+	local e = G.Balanza.De(o)
+	f.recibos = e ~= nil
+	f:marcar(e ~= nil and recibo == o.id)
+	local corrige = e and e.antes and o.masAntes
+	for _, x in ipairs({ f.vm, f.vv }) do x:SetShown(corrige and true or false) end
+	f.v:SetShown(not corrige)
+	f.c:SetShown(not corrige)
+	if corrige then
+		f.vm:SetText(G.Plata(o.val))
+		f.vv:SetText(G.Plata(o.val * o.masAntes))
+	end
+	f.tacha:Ver(corrige and true or false)
+	f.dm:SetShown(e ~= nil)
+	f.d:SetShown(e == nil)
+	if e then
+		Z.poner(f.dm, 42 + ocupa, 20, f.d.ancho, 15)
+		f.dm.ancho = f.d.ancho
+		local te = e.media and (o.libre > 1 and "Vos los vendés a " or "Vos lo vendés a ") .. G.Plata(e.media)
+		if e.falta > 0 then Z.mejor(f.dm, e.falta == 1 and "Me falta 1 venta tuya" or "Me faltan " .. e.falta .. " ventas tuyas", "Aprendiendo")
+		else Z.mejor(f.dm, te .. (o.libre > 1 and " cada uno" or ""), te, "A " .. G.Plata(e.media)) end
+		f.notas[#f.notas + 1] = "Clic: tus recibos, y por qué " .. (corrige and "corregí el precio." or "este precio.")
+	end
 end
 local function ponerGrupo(f, g, lugar)
 	f.id, f.link, f.nombre = nil, nil, "Cosas de poco valor"
@@ -184,11 +225,20 @@ local function verVender(p, R)
 			f.c:SetShown(not grupo)
 			for n, i in ipairs(f.chicas) do i:SetShown(grupo and o.L[n] ~= nil) end
 			if grupo then
+				for _, x in ipairs({ f.vm, f.vv, f.dm, f.tacha }) do x:Hide() end
+				f.v:Show()
+				f.d:Show()
+				f.recibos = nil
+				f:marcar(false)
 				f.piso:Poner()
 				ponerGrupo(f, o, van + k)
 			else ponerVenta(f, o, R) end
 		end
 	end
+	-- los recibos tapan lo demás de la hoja derecha mientras se miran
+	local o = recibo and G.Balanza.De(R.porId[recibo]) and R.porId[recibo]
+	if not o then recibo = nil end
+	p.recibos:Mostrar(o)
 	p.sinVender(#v == 0)
 	p.pie:SetText((R.lentas or 0) > 0 and "Lo que casi no se vende, unos " .. G.Plata(R.aparte) .. ", queda fuera del total." or "")
 end
@@ -636,6 +686,8 @@ local function refrescar(p)
 	end
 	local y = ARRIBA
 	for _, c in pairs(p.tarjetas) do c:Hide() end
+	p.cuantas = #T
+	if recibo then return end
 	for _, n in ipairs(T) do
 		local c, q, van = p.tarjetas[n], PARTES[n], ven[n]
 		local conPie = pie(n, van)
@@ -722,7 +774,9 @@ local function refrescarAbierta(p)
 	local R = G.R
 	if not R then return end
 	verVender(p, R)
-	for n, h in pairs(p.hojas) do h:SetShown(n == abierta) end
+	for n, h in pairs(p.hojas) do h:SetShown(n == abierta and not recibo) end
+	p.volver:SetShown(not recibo)
+	if recibo then return end
 	local h, q = p.hojas[abierta], PARTES[abierta]
 	local l = q.lista(R)
 	h.t.d:SetText(#l > 0 and q.detalle and q.detalle(R) or q.d)

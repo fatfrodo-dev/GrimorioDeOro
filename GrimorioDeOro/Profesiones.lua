@@ -137,6 +137,7 @@ local function refrescarRangos(g, p)
 	local total = npc + math.max(0, t.total)
 	local subasta = r[5] == "L" and libro > 0 and (t.total < 0 or libro <= total + (aca and 0 or R.aj.viaje))
 	local via = aca and "Ya estás en la zona." or t.total < 0 and (G.esHorda and "No tengo el precio de los vuelos de la Horda: el maestro de vuelo te lo dice." or "Elegí tu punto de partida en la parte 2, en Salgo de.")
+		or t.total == 0 and "Se llega sin pagar vuelo" .. (t.barco > 0 and ", en barco." or ".")
 		or (t.barco > 0 and "Vuelo y barco: unos " or "Vuelo: unos ") .. G.Plata(t.total) .. (R.aj.vuelta and " ida y vuelta" or " solo de ida") .. ", desde " .. R.zona .. "."
 	local L_, I = r[5] == "L", r[5] == "I"
 	local maz = G.Mazmorras.De(r[8])
@@ -197,13 +198,17 @@ local function hacerFaltan(p)
 	for k = 1, 6 do
 		local q = CreateFrame("Frame", nil, g)
 		q:SetSize(H, 30)
+		q:SetPoint("TOPLEFT", D, -48) -- con lugar desde el principio: sin él, el libro no sabe que va en la hoja derecha
 		q.i = Z.icono(q, 18, 4, 6)
 		q.t = en(q, 30, 5, 15, Z.VINO, "LEFT", 250, nil, true)
 		q.d = en(q, H - 190, 9, 11, Z.SUAVE, "RIGHT", 186)
 		Z.pluma(q, 0, 27, H, 1)
 		g.g[k] = q
 	end
-	for k = 1, 11 do
+	-- y si es un instructor, su placa, con el botón y la chinche una sola vez para todas las suyas
+	g.p = {}
+	for k = 1, 6 do g.p[k] = Z.instructor(g, D, 48, H, 44) end
+	for k = 1, 14 do
 		local f = renglon(g, k, D, 48 + (k - 1) * 40, H, 39)
 		f.icono = Z.icono(f, 32, 5, 12)
 		f.n = en(f, 44, 3, 13, Z.TINTA, "LEFT", 190)
@@ -211,6 +216,7 @@ local function hacerFaltan(p)
 		f.c = Z.etiqueta(f, H - 112, 3, 108, 17, 11, nil, "RIGHT")
 		f.c:EnableMouse(false)
 		f.d = en(f, 44, 20, 11, Z.SUAVE, "LEFT", 402, 2)
+		f.pide = en(f, H - 130, 9, 11, Z.SUAVE, "RIGHT", 60)
 		f:SetScript("OnClick", function(self) L.VerReceta(self.r) end)
 		f.s = Z.sellar(f, H - 20, 20, 30)
 		g.f[k] = f
@@ -242,7 +248,7 @@ local function comoConseguir(R, r)
 	return "Botín o misión", 0, antes .. r.txt:sub(1, 1):upper() .. r.txt:sub(2) .. ". No tengo el lugar exacto."
 end
 -- Una sola vez el nombre de quien las enseña, y debajo sus recetas. Los grupos van en el orden de su mejor receta.
-local TITULO, AIRE, CORTO, LARGO, ALTO_RECETAS = 32, 7, 40, 58, 464
+local TITULO, PLACA, AIRE, CORTO, LARGO, ALTO_RECETAS = 32, 47, 7, 31, 58, 464
 local function agrupar(F)
 	local Q, por = {}, {}
 	for _, e in ipairs(F) do
@@ -251,10 +257,11 @@ local function agrupar(F)
 		local q = por[quien]
 		if not q then
 			local l = r.src == "T" and G.Lugar(r.maestro)
-			local de = r.src == "T" and not l and quien:match("^Instructor de (.-) %(no tengo cuál%)")
-			q = { maestro = r.src == "T", icono = r.src == "T" and G.IconoProf[r.p] or r.src == "V" and "INV_Misc_Coin_01" or "INV_Sword_04",
+			local proba = r.src == "T" and not l and G.Lugar(r.txt:match("^[Pp]robá con (.+)$")) -- no es seguro que la enseñe, pero hay a quién preguntarle
+			local de = r.src == "T" and not l and not proba and quien:match("^Instructor de (.-) %(no tengo cuál%)")
+			q = { maestro = r.src == "T", l = l and l.quien and l or proba or nil, icono = r.src == "T" and G.IconoProf[r.p] or r.src == "V" and "INV_Misc_Coin_01" or "INV_Sword_04",
 				t = r.src == "V" and "Se compran" or r.src == "D" and "Botín o misión" or l and (l.quien or l.zona) or quien:find("Viene con la profesión") and "Vienen con la profesión" or "Tu instructor",
-				d = l and l.quien and l.zona or de and de:gsub("^%l", string.upper) or "" }
+				d = l and l.quien and l.zona or proba and "Probá con " .. (proba.quien and proba.quien .. ", " or "") .. proba.zona or de and de:gsub("^%l", string.upper) or "" }
 			por[quien] = q
 			Q[#Q + 1] = q
 		end
@@ -290,7 +297,7 @@ function refrescarFaltan(g, p)
 	g.cuantas:SetText("De " .. p.elegida .. ": " .. #F)
 	F = agrupar(F)
 	-- lo que ocupa cada una: el nombre del grupo, cuando empieza o cuando es lo primero que se ve, y su renglón
-	local function mide(k, primera) return ((primera or k == 1) and TITULO or F[k].g ~= F[k - 1].g and TITULO + AIRE or 0) + (F[k].g.maestro and CORTO or LARGO) end
+	local function mide(k, primera) local arriba = F[k].g.maestro and PLACA or TITULO return ((primera or k == 1) and arriba or F[k].g ~= F[k - 1].g and arriba + AIRE or 0) + (F[k].g.maestro and CORTO or LARGO) end
 	local caben, alto = 0, 0
 	for k = #F, 1, -1 do
 		local m = mide(k, true)
@@ -298,7 +305,7 @@ function refrescarFaltan(g, p)
 		caben, alto = caben + 1, alto + mide(k)
 	end
 	local desde = g.hojas.ajustar(#F, math.max(1, caben))
-	local y, t = 48, 0
+	local y, t, tp = 48, 0, 0
 	for k, f in ipairs(g.f) do
 		local e = F[desde + k]
 		if e and y + mide(desde + k, k == 1) > 48 + ALTO_RECETAS then e = nil end
@@ -306,14 +313,22 @@ function refrescarFaltan(g, p)
 		if not e then y = 1000 else
 			local r, q = e.r, e.g
 			if k == 1 or q ~= F[desde + k - 1].g then
-				t = t + 1
 				if k > 1 then y = y + AIRE end
-				local c = g.g[t]
-				c:SetPoint("TOPLEFT", D, -y)
-				c.t:SetText(q.t)
-				c.d:SetText(q.d)
-				Z.dibujar(c.i, q.icono)
-				y = y + TITULO
+				if q.maestro then
+					tp = tp + 1
+					local c = g.p[tp]
+					c:SetPoint("TOPLEFT", D, -y)
+					c:Poner(q.icono, q.t, (q.d ~= "" and q.d .. "   " or "") .. (#q == 1 and "1 receta" or #q .. " recetas"), q.l and G.Marcas.Instructor(p.elegida, q.l, "Interface\\Icons\\" .. q.icono) or nil)
+					y = y + PLACA
+				else
+					t = t + 1
+					local c = g.g[t]
+					c:SetPoint("TOPLEFT", D, -y)
+					c.t:SetText(q.t)
+					c.d:SetText(q.d)
+					Z.dibujar(c.i, q.icono)
+					y = y + TITULO
+				end
 			end
 			local alto = q.maestro and CORTO or LARGO
 			f:ClearAllPoints()
@@ -321,7 +336,7 @@ function refrescarFaltan(g, p)
 			f:SetHeight(alto - 1)
 			f:Alto(alto - 1, H)
 			y = y + alto
-			local lado, x, z = q.maestro and 28 or 32, q.maestro and 7 or 5, q.maestro and 5 or 12
+			local lado, x, z = q.maestro and 24 or 32, q.maestro and 9 or 5, q.maestro and 3 or 12
 			Z.poner(f.icono, x, z, lado, lado)
 			Z.poner(f.icono.borde, x - 2, z - 2, lado + 4, lado + 4)
 			local modo, precio, por = comoConseguir(R, r)
@@ -330,25 +345,32 @@ function refrescarFaltan(g, p)
 			f.icono:SetTexture(Z.iconoReceta(r))
 			f.p:SetText(precio > 0 and G.Plata(precio) or "")
 			f.c:SetShown(not q.maestro) -- el título ya dice que la enseña un instructor
-			-- el sello, a la derecha de todo; sin lugar conocido no hay nada que marcar
-			f.s:Llevar(G.Marcas.Receta(r))
+			-- el sello, a la derecha de todo; sin lugar conocido no hay nada que marcar, y al instructor se lo marca en su placa
+			f.s:Llevar(not q.maestro and G.Marcas.Receta(r) or nil)
 			local sello = f.s:IsShown() and 38 or 0
 			f.s:ClearAllPoints()
 			f.s:SetPoint("CENTER", f, "TOPLEFT", H - 20, -(alto - 1) / 2)
 			f.c:SetPoint("TOPLEFT", H - 112 - sello, -3)
-			f.p:SetPoint("TOPLEFT", (q.maestro and H - 104 or 234) - sello, q.maestro and -12 or -4)
+			f.p:SetPoint("TOPLEFT", (q.maestro and H - 104 or 234) - sello, q.maestro and -8 or -4)
 			-- el nombre usa todo lo que deja libre el precio
-			f.n.ancho = (q.maestro and 398 or 288) - sello - (precio > 0 and math.ceil(f.p:GetUnboundedStringWidth()) + 8 or 0)
+			local pide = q.maestro and r.learn > r.s
+			f.pide:SetText(pide and "pide " .. r.learn or "")
+			f.n.ancho = (q.maestro and (pide and 280 or 330) or 288 - sello - (precio > 0 and math.ceil(f.p:GetUnboundedStringWidth()) + 8 or 0))
+			f.n:SetPoint("TOPLEFT", 44, q.maestro and -7 or -3)
+			f.n:SetTextColor(Z.hex(pide and Z.SUAVE or Z.TINTA)) -- las que todavía no podés, más apagadas
 			f.n:SetWidth(f.n.ancho)
 			Z.mejor(f.n, r.es, (r.es:gsub("^Encantar ", ""):gsub("^%l", string.upper)), (r.es:gsub(" %(pide %d+%)$", ""))) -- "Encantar capa: …" sin la primera palabra si no entra; el número que pide ya está en el renglón
-			local corto = q.maestro and por:match("^(.-%.) ") or por
-			f.d.ancho = q.maestro and f.n.ancho or 402 - sello
+			f.d:SetShown(not q.maestro)
+			f.d.ancho = 402 - sello
 			f.d:SetWidth(f.d.ancho)
-			Z.mejor(f.d, corto, (corto:gsub("%.? Suele tener una sola.*$", ".")))
+			Z.mejor(f.d, por, (por:gsub("%.? Suele tener una sola.*$", ".")))
 			f.c:Poner(modo, MODO[modo][1])
 		end
 	end
-	for k, c in ipairs(g.g) do c:SetShown(k <= t) end
+	for k, c in ipairs(g.g) do
+		c:SetShown(k <= t)
+		g.p[k]:SetShown(k <= tp)
+	end
 	g.nada:SetText(#F > 0 and "" or G.Motor.RECOLECTAR[p.elegida] and p.elegida .. " no tiene recetas." or "No falta ninguna de este tipo.")
 end
 
@@ -439,9 +461,12 @@ local function hacerRuta(p)
 			L.Refrescar()
 		end, 24, "x")
 		Z.ayuda(f.b, "Lo recolecto yo", "Marcalo si no lo vas a comprar porque lo vas a conseguir jugando. Sale del gasto y de la lista para Auctionator, y te digo dónde encontrarlo. La ruta no cambia.")
-		f:SetScript("OnClick", function(self) if self.rango then L.VerProfesion(p.elegida, 1) elseif self.recetas then L.VerProfesion(p.elegida, 2) elseif self.r then L.VerReceta(self.r) else L.VerObjeto(self.id) end end)
+		f:SetScript("OnClick", function(self) if self.id then L.VerObjeto(self.id) end end)
 		g.c[k] = f
 	end
+	-- subir de rango y aprender recetas van en su placa: con quién y dónde
+	g.pl = {}
+	for k = 1, 2 do g.pl[k] = Z.instructor(g, M, 237, H, 44) end
 	g.compras = Z.bajar(g, M + H + 4, 237, 230, function() L.Refrescar() end)
 	g.pie = Z.marco(g, M, 471, H, 48, "BFD890", 0.5, "5E8A3A")
 	g.queda = en(g.pie, 12, 7, 14, "17480C", "LEFT", 264)
@@ -723,12 +748,72 @@ local function comoSeAprende(R, n, r)
 	local tiene = (r.scroll or 0) > 0 and R.hay(r.scroll) > 0
 	if tiene then return true, nil, "Aprendé la receta: ya la tenés." end
 	local l = G.Lugar(r.texto)
-	if l and l.quien then l.quien = l.quien:gsub("^[Pp]robá con ", "") end
 	l = l and G.Marcas.Receta(r) or l
 	local cuesta = r.precio > 0 and ": " .. G.Plata(r.precio) or ""
 	if r.viaje and r.viaje.modo == "Subasta" then return false, l, "Te falta la receta. En la subasta" .. cuesta, "Receta, en la subasta" .. cuesta end
-	local donde = l and (l.quien and l.quien .. ", " or "") .. l.zona or r.texto:sub(1, 1):upper() .. r.texto:sub(2)
-	return false, l, "Te falta la receta. " .. donde .. cuesta, "Te falta la receta. " .. (l and (l.quien or l.zona) or donde) .. cuesta, "Receta: " .. (l and (l.quien or l.zona) or donde) .. cuesta
+	local donde = l and (l.quien and G.AQuien(l) .. ", " or "") .. l.zona or r.texto:sub(1, 1):upper() .. r.texto:sub(2)
+	return false, l, "Te falta la receta. " .. donde .. cuesta, "Te falta la receta. " .. (l and G.AQuien(l) or donde) .. cuesta, "Receta: " .. (l and G.AQuien(l) or donde) .. cuesta
+end
+local function lugarDelRango(n, e)
+	local d = e.dato
+	return G.Marcas.Que(G.Lugar(d[7] .. ", " .. d[8] .. " (" .. d[9] .. ")"), "p:" .. n .. ":" .. d[2] - 75, d[5] == "L" and "comprar" or "aprender", RANGO[e.rango] .. " de " .. n, d[10] / 100), nil, "Interface\\Icons\\" .. (d[5] == "L" and "INV_Misc_Book_09" or G.IconoProf[n])
+end
+-- en Compras, la placa de lo que hay que aprender primero: subir de rango, una receta, o varias de una vez
+local function placaDeCompra(f, R, n, t)
+	local c = t.c
+	local function plata(x) return x > 0 and "   " .. G.Plata(x >= 100 and math.floor(x + 0.5) or x) or "" end
+	if c.rango then
+		local d = c.dato
+		local l, _, dibujo = lugarDelRango(n, c)
+		f.va, f.notas = function() L.VerProfesion(n, 1) end, { "Es lo primero: hasta que lo hagas, nada te da puntos.", "Clic para ver cómo se hace, paso a paso." }
+		f:Poner(dibujo, "Subir a " .. RANGO[c.rango], d[7] .. ", " .. d[8] .. plata(c.cuesta), l, nil, d[7] .. plata(c.cuesta))
+		return
+	end
+	if not t.varias then
+		local r = c.receta
+		local _, l, largo = comoSeAprende(R, n, r)
+		local donde = r.texto
+		donde = l and (l.quien and G.AQuien(l) .. ", " or "") .. l.zona or donde:sub(1, 1):upper() .. donde:sub(2)
+		if largo:find("En la subasta", 1, true) then donde = "En la subasta" end
+		f.va, f.notas = function() L.VerReceta(r.de or r) end, { "Todavía no la sabés: es lo primero.", "Clic para ver la receta." }
+		f:Poner(r.src == "T" and G.IconoProf[n] or "INV_Scroll_03", "Aprender " .. r.es, donde .. plata(c.cuesta), l, nil, (l and G.AQuien(l) or donde) .. plata(c.cuesta))
+		return
+	end
+	-- varias: con un solo instructor, él; con más, todos juntos en el mapa, numerados
+	local suma, dice, P, por, maestros, sinLugar = 0, { "Cada una, cuando la ruta la pida:" }, {}, {}, true, false
+	local subasta = true -- las que no tienen lugar se compran todas en la subasta
+	for k, v in ipairs(t.varias) do
+		local r = v.receta
+		local l = G.Lugar(r.texto)
+		suma = suma + v.cuesta
+		dice[k + 1] = r.es .. (v.cuesta > 0 and ", " .. G.Plata(v.cuesta) or "")
+		local mapa = l and G.MapaDe(l.zona)
+		if mapa then
+			local quien = l.quien or l.zona
+			local clave = quien .. l.zona
+			if not por[clave] then
+				P[#P + 1] = { n = { #P + 1 }, mapa = mapa, zona = l.zona, x = l.x, y = l.y, quien = quien, duda = l.duda, r = r }
+				por[clave] = true
+			end
+			maestros = maestros and r.src == "T"
+		else
+			sinLugar = true
+			subasta = subasta and r.texto:find("subasta", 1, true) ~= nil
+		end
+	end
+	local lugar, donde
+	local otras = sinLugar and (subasta and " y la subasta" or " y otros") or ""
+	if #P == 1 then
+		donde = G.AQuien(P[1]) .. (P[1].quien ~= P[1].zona and not sinLugar and ", " .. P[1].zona or "") .. otras
+		local uno = { quien = P[1].quien, zona = P[1].zona, x = P[1].x, y = P[1].y }
+		lugar = maestros and G.Marcas.Instructor(n, uno, "Interface\\Icons\\" .. G.IconoProf[n]) or uno
+	elseif #P > 0 then
+		donde = #P .. (maestros and " instructor" or " lugar") .. "es" .. otras
+		lugar = { quien = "Recetas de " .. n, icono = "Interface\\Icons\\INV_Scroll_03", recorrido = P, dice = "Tu ruta usa " .. #t.varias .. " recetas de acá." }
+	elseif subasta then donde = "En la subasta"
+	else donde = "Mirá quién las enseña, a la derecha" end
+	f.va, f.notas = function() L.VerProfesion(n, 2) end, { table.concat(dice, "\n"), "Clic para verlas en la parte 2." }
+	f:Poner("INV_Scroll_03", "Aprender " .. #t.varias .. " recetas", donde .. plata(suma), lugar)
 end
 -- con la receta en verde nadie sabe cuántas van a hacer falta: primero se compra lo que casi seguro vas a usar, y el resto según cómo te vaya
 local function casiSeguras(e)
@@ -760,16 +845,12 @@ local function notasDe(R, e, antes, final)
 		e.suerte and "Da un punto siempre hasta " .. r.y .. ", y cada vez menos hasta " .. r.z .. "." .. (e.max > e.n and " En el peor caso podrían ser " .. e.max .. "." or "") or "No necesitás más.",
 		r.subasta and "Dónde venderlas: en la subasta, a unos " .. G.Plata(r.rec) .. " cada una. Se venden " .. math.floor((r.rot or 0) + 0.5) .. " por día (datos del @VENTAS@), así que salen seguido." or r.npc > 0 and "Dónde venderlas: con un vendedor, a " .. G.Plata(r.npc) .. " cada una. " .. G.PorQueVendedor(r) or G.PorQueVendedor(r), final }
 end
-local function lugarDelRango(n, e)
-	local d = e.dato
-	return G.Marcas.Que(G.Lugar(d[7] .. ", " .. d[8] .. " (" .. d[9] .. ")"), "p:" .. n .. ":" .. d[2] - 75, d[5] == "L" and "comprar" or "aprender", RANGO[e.rango] .. " de " .. n, d[10] / 100), nil, "Interface\\Icons\\" .. (d[5] == "L" and "INV_Misc_Book_09" or G.IconoProf[n])
-end
 -- un tramo que se sube jugando, o para el que no hay receta: título, detalle, lugar, y el detalle más corto
 local function jugando(R, n, e, s)
 	if not e.junta then
 		local t = n == "Minería" and G.Tramo(n, e.a)
 		if not t then return "Sin receta hasta " .. e.b, "No encontré una receta que puedas aprender para este tramo. Revisá en la parte 2 las que salen de botín." end
-		return "Extraé mineral hasta " .. e.b, "En este tramo, fundir no da puntos. Dónde: " .. t[3] .. ". Sin costo, mientras jugás.", G.DondeSubir(n, math.max(e.a, s), t[3]), "Fundir no da puntos. Dónde: " .. t[3] .. ".", "Dónde: " .. t[3] .. "."
+		return "Extraé mineral hasta " .. e.b, "En este tramo, fundir no da puntos. Dónde: " .. t[3] .. G.DeNivel(t[3]) .. ". Sin costo, mientras jugás.", G.DondeSubir(n, math.max(e.a, s), t[3]), "Fundir no da puntos. Dónde: " .. t[3] .. G.DeNivel(t[3]) .. ".", "Dónde: " .. t[3] .. G.DeNivel(t[3]) .. "."
 	end
 	local extra = ""
 	if n == "Minería" then
@@ -781,7 +862,7 @@ local function jugando(R, n, e, s)
 	end
 	-- lo que aparece después del tramo todavía no le sirve
 	local que = e.junta[4]:gsub(" Desde (%d+), [^%.]+%.", function(q) if tonumber(q) >= e.b then return "" end end)
-	local donde = "Dónde: " .. e.junta[3] .. "."
+	local donde = "Dónde: " .. e.junta[3] .. G.DeNivel(e.junta[3]) .. "."
 	return (n == "Minería" and "Extraé mineral hasta " or n == "Pesca" and "Pescá hasta " or n == "Desuello" and "Desollá hasta " or "Recolectá hierbas hasta ") .. e.b, donde .. " " .. que .. extra, G.DondeSubir(n, math.max(e.a, s), e.junta[3]), donde .. " " .. que, donde
 end
 local function refrescarRuta(g, p)
@@ -849,7 +930,7 @@ local function refrescarRuta(g, p)
 	if s >= 300 then frase = "Llegaste al máximo. No hay más ruta."
 	elseif s >= tope and s >= meta then frase = "Llegaste al límite. El próximo paso es subir de rango."
 	elseif n == "Minería" and C.pasos[1] and not C.pasos[1].r then frase = "Fundir no alcanza: en algunos tramos hay que extraer mineral. Comprar la mena solo sirve donde se indica."
-	elseif C.pasos[1] and not C.pasos[1].r then frase = "No encontré una receta que puedas aprender para este tramo."
+	elseif C.pasos[1] and not C.pasos[1].r and not C.pasos[1].junta then frase = "No encontré una receta que puedas aprender para este tramo."
 	end
 	g.frase:SetText(frase or "")
 	alMedio(g.frase, 36)
@@ -950,7 +1031,7 @@ local function refrescarRuta(g, p)
 	-- el de hoy, en grande
 	local f = g.f[1]
 	f:SetShown(hoy ~= nil)
-	local alto = 0
+	local alto, PARADAS = 0, {}
 	if hoy then
 		local e, r = hoy, hoy.r
 		f.paso, f.r, f.rango, f.id, f.hechizo, f.nombre, f.notas, f.porque = e, r and (r.de or r), e.rango, nil, nil, nil, nil, r and f.explica or nil
@@ -1058,6 +1139,7 @@ local function refrescarRuta(g, p)
 		f:Alto(alto, ANCHO_PASO)
 		f.parada:SetPoint("CENTER", f, "TOPLEFT", EJE - SANGRIA, -32)
 		f.parada:Medir(40)
+		PARADAS[1] = { y0 + 32, 40 }
 		y0 = y0 + alto + 5
 	end
 
@@ -1075,6 +1157,7 @@ local function refrescarRuta(g, p)
 			local e = x[1]
 			local r, y = e.r, y0 + (k - 2) * cada
 			fin = y + cada / 2
+			PARADAS[#PARADAS + 1] = { fin, 36 }
 			f:SetPoint("TOPLEFT", D + SANGRIA, -y)
 			if f.cada ~= cada then
 				f.cada = cada
@@ -1116,6 +1199,7 @@ local function refrescarRuta(g, p)
 				local vale = r.precio > 0 and G.Plata(r.precio) or nil
 				if r.sabida then f.d:SetText(pone)
 				elseif tiene then f.d:SetText("Ya tenés la receta. " .. pone)
+				elseif not sitio and r.viaje and r.viaje.modo == "Subasta" then Z.mejor(f.d, "Receta en la subasta" .. (vale and ", " .. vale or "") .. ". " .. pone, "Receta en la subasta. " .. pone, "Receta en la subasta.") -- sin botón Mapa: no hay un lugar adonde ir
 				else Z.mejor(f.d, "Te falta la receta" .. (vale and ", " .. vale or "") .. ". " .. pone, vale and "Receta: " .. vale .. ". " .. pone or "Te falta la receta.") end
 				f.notas = notasDe(R, e, x[2], "Clic: a la izquierda ves qué comprar para este paso.")
 			else
@@ -1135,7 +1219,7 @@ local function refrescarRuta(g, p)
 					f.d.ancho = l and ANCHO_PASO - 142 or ANCHO_PASO - 58
 					f.d:SetWidth(f.d.ancho)
 					-- si no entran todas las zonas, las dos primeras o una sola
-					local todas = t4 or t2
+					local todas = (t4 or t2):gsub(", de nivel %d+ o más", "") -- el nivel va en el cartelito: acá no entra
 					local dos, una = todas:match("^(Dónde: [^,]+, [^,]+), "), todas:match("^(Dónde: .-), ") or todas:match("^(Dónde: .-) o ")
 					Z.mejor(f.d, todas, dos and dos .. " y más.", una and una .. " y más.")
 				end
@@ -1144,7 +1228,7 @@ local function refrescarRuta(g, p)
 	end
 	-- la línea une las paradas; si abajo quedan más, sigue
 	local arriba = hoy and y0 - alto - 5 + 32 or y0
-	g.camino.Poner(arriba, fin and (desde + entran < #resto and fin + cada / 2 or fin) or arriba)
+	g.camino.Poner(arriba, fin and (desde + entran < #resto and fin + cada / 2 or fin) or arriba, PARADAS)
 	if g.suben then subirPasos(g) end
 	-- lo que hace falta: primero aprender, después lo que hay que comprar, lo que juntás, y al final lo que ya tenés
 	local L2, faltan, aprender, toda = {}, {}, {}, G.PJ.listaToda or false
@@ -1209,7 +1293,11 @@ local function refrescarRuta(g, p)
 			casillas = casillas or c.orden == 1 and q.puede ~= nil
 		end
 	end
-	local d2 = g.compras.ajustar(#T, #g.c)
+	local placas = 0
+	for _, t in ipairs(T) do if t.c.rango or t.c.receta then placas = placas + 1 end end
+	local d2 = g.compras.ajustar(#T, #g.c - (placas > 0 and 1 or 0))
+	local yc, np = 237, 0
+	for _, f in ipairs(g.pl) do f:Hide() end
 	-- las columnas: con la de las casillas, las otras se aprietan un poco
 	local COL = casillas and { { 40, 142 }, { 180, 56 }, { 236, 40 }, { 278, 50 }, { 326, 72 }, { 402, 48 } } or { { 40, 168 }, { 206, 58 }, { 264, 46 }, { 310, 52 }, { 362, 82 } }
 	for k, t in ipairs(g.cab) do
@@ -1223,9 +1311,19 @@ local function refrescarRuta(g, p)
 	for k, f in ipairs(g.c) do
 		local t = T[d2 + k]
 		local c = t and t.c
+		if c and not c.q then
+			np = np + 1
+			g.pl[np]:SetPoint("TOPLEFT", M, -yc)
+			placaDeCompra(g.pl[np], R, n, t)
+			yc, c = yc + 47, nil
+		end
+		if yc + 32 > 468 then c = nil end
 		f:SetShown(c ~= nil)
-		f.r = c and c.receta and (c.receta.de or c.receta) or nil
-		f.recetas, f.nombre, f.rango = nil, nil, c and c.rango or nil
+		if c then
+			f:SetPoint("TOPLEFT", M, -yc)
+			yc = yc + 33
+		end
+		f.nombre = nil
 		f.material = c and c.q and c.q.id or nil
 		f.mio:SetShown(c ~= nil and c.mio == true)
 		f.tacha:Hide()
@@ -1257,39 +1355,7 @@ local function refrescarRuta(g, p)
 			f.d:SetText("")
 			if dos then Z.mejor(f.d, ...) end
 		end
-		if f.r then
-			local r = c.receta
-			f.id, f.hechizo = nil, r.rid
-			f.icono:SetTexture("Interface\\Icons\\INV_Scroll_03")
-			local l = G.Lugar(r.texto)
-			local donde = r.texto:gsub("^[Pp]robá con ", "")
-			nombre(COL[5][1] - 44, donde:sub(1, 1):upper() .. donde:sub(2) .. ".", l and (l.quien and l.quien .. ", " or "") .. l.zona .. "." or nil)
-			f.n:SetText("Aprender " .. r.es)
-			f.v:SetText(c.cuesta > 0 and G.Plata(c.cuesta) or "")
-			f.b:Hide()
-			f.notas = { "Todavía no la sabés: es lo primero.", "Clic para ver la receta." }
-			if t.varias then
-				local suma, L3 = 0, { "Cada una, cuando la ruta la pida:" }
-				for i, v in ipairs(t.varias) do
-					suma = suma + v.cuesta
-					L3[i + 1] = v.receta.es .. (v.cuesta > 0 and ", " .. G.Plata(v.cuesta) or "")
-				end
-				f.r, f.hechizo, f.nombre, f.notas = nil, nil, "Recetas para aprender", { table.concat(L3, "\n"), "Clic para verlas en la parte 2." }
-				f.recetas = true
-				nombre(COL[5][1] - 44, "Quién enseña cada una está a la derecha.", "Mirá quién las enseña, a la derecha.")
-				f.n:SetText("Aprender " .. #t.varias .. " recetas")
-				f.v:SetText(suma > 0 and G.Plata(suma >= 100 and math.floor(suma + 0.5) or suma) or "")
-			end
-		elseif f.rango then
-			local d = c.dato
-			f.id, f.hechizo, f.nombre = nil, nil, "Subir a " .. RANGO[c.rango]
-			f.icono:SetTexture("Interface\\Icons\\" .. (d[5] == "L" and "INV_Misc_Book_09" or G.IconoProf[n]))
-			nombre(COL[5][1] - 44, d[7] .. ", " .. d[8] .. ".", d[7] .. ".")
-			f.n:SetText("Subir a " .. RANGO[c.rango])
-			f.v:SetText(c.cuesta > 0 and G.Plata(c.cuesta) or "")
-			f.b:Hide()
-			f.notas = { "Es lo primero: hasta que lo hagas, nada te da puntos.", "Clic para ver cómo se hace, paso a paso." }
-		elseif c then
+		if c and c.q then
 			local q, qm = c.q, t.q -- lo que pide la receta, y lo que se muestra: puede ser la mena con que se funde
 			f.hechizo, f.id = nil, qm.id
 			f.icono:SetTexture(C_Item.GetItemIconByID(qm.id))

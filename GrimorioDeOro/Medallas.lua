@@ -171,19 +171,41 @@ function Z.parada(p, x, y, tam)
 	return f
 end
 local PUNTADA, CADA = 7, 13
+-- Las puntadas viven en un marco propio que nace con la página: el libro parte la hoja en dos apenas la arma, y lo que se crea después
+-- queda del lado izquierdo, encima de los renglones de la derecha. Además la línea se corta en cada parada: nunca pasa por un número.
 function Z.camino(p, x)
 	local T, c = {}, {}
-	-- entre qué alturas va
-	function c.Poner(y0, y1)
-		local n = math.max(0, math.floor((y1 - y0 + CADA - PUNTADA) / CADA))
-		for k = #T + 1, n do
-			T[k] = imagen(p, BLANCO, "BORDER")
-			T[k]:SetVertexColor(0.48, 0.165, 0.06, 0.9)
+	local m = CreateFrame("Frame", nil, p)
+	m:SetFrameLevel(p:GetFrameLevel())
+	m:SetPoint("TOPLEFT", x - 2, 0)
+	m:SetSize(4, 10)
+	m:EnableMouse(false)
+	-- entre qué alturas va, y las paradas que hay en el medio: { { altura, tamaño } }
+	function c.Poner(y0, y1, paradas)
+		local n = 0
+		local function tramo(a, b)
+			local L = b - a
+			if L < PUNTADA then return end
+			local q = math.floor((L + CADA - PUNTADA) / CADA)
+			local corre = (L - q * CADA + CADA - PUNTADA) / 2 -- centrada entre las dos paradas
+			for k = 1, q do
+				if a + corre + (k - 1) * CADA + PUNTADA > y1 then break end -- mientras se dibuja, todavía no llegó
+				n = n + 1
+				if not T[n] then
+					T[n] = imagen(m, BLANCO, "BORDER")
+					T[n]:SetVertexColor(0.48, 0.165, 0.06, 0.9)
+				end
+				poner(T[n], 0, a + corre + (k - 1) * CADA, 4, PUNTADA)
+			end
 		end
-		for k, t in ipairs(T) do
-			t:SetShown(k <= n)
-			if k <= n then poner(t, x - 2, y0 + (k - 1) * CADA, 4, PUNTADA) end
+		local a = y0
+		for _, q in ipairs(paradas or {}) do
+			local r = q[2] / 2 + 3
+			tramo(a, q[1] - r)
+			a = math.max(a, q[1] + r)
 		end
+		tramo(a, y1)
+		for k, t in ipairs(T) do t:SetShown(k <= n) end
 	end
 	return c
 end
@@ -232,6 +254,55 @@ function Z.tilde(p, x, y, tam)
 	local t = poner(dibujo(p, "si", "ARTWORK"), x, y, tam, tam)
 	function t:Poner(si) cortar(self, si and "si" or "no") end
 	return t
+end
+
+-- ---- la placa de quien enseña o vende algo: quién, dónde y cuánto, con su botón al mapa y su chinche. La misma en todo el libro
+-- Poner(ícono, nombre, renglón de abajo, lugar, dibujo de la marca, renglón más corto). Al tocarla llama a va(), si lo tiene
+function Z.instructor(p, x, y, ancho, alto)
+	local f = Z.marco(p, x, y, ancho, alto, "FFF3D0", 0.45, "8A5A10", "Button")
+	f.luz = Z.luz(f, true, 0.4)
+	f.luz:ClearAllPoints()
+	f.luz:SetPoint("TOPLEFT", 4, -4)
+	f.luz:SetPoint("BOTTOMRIGHT", -4, 4)
+	local m = alto - 6
+	f.med = Z.medallon(f, 5, 3, m, "Frame")
+	f.n = Z.en(f, m + 14, alto / 2 - 19, 16, Z.VINO, "LEFT", 200, nil, true)
+	f.d = Z.en(f, m + 14, alto / 2 + 1, 12, Z.SUAVE, "LEFT", 200)
+	f.ir = Z.botonIr(f, ancho - 88, (alto - 19) / 2)
+	f.ir.placa = true
+	f:SetScript("OnClick", function(self)
+		if not self.va then return end
+		Z.sonar("elegir")
+		self.va()
+	end)
+	f:SetScript("OnEnter", function(self)
+		if not (self.notas and #self.notas > 0) then return end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		G.CT(self.n:GetText())
+		for _, t in ipairs(self.notas) do G.CL(t, 1, 1, 1, true) end
+		GameTooltip:Show()
+	end)
+	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	function f:Poner(icono, nombre, abajo, lugar, dibujo, corto)
+		Z.dibujar(self.med.i, icono, true)
+		self.ir:Llevar(lugar, nil, dibujo)
+		local w = ancho - m - 24 - (not lugar and 0 or lugar.recorrido and 108 or 88)
+		for _, t in ipairs({ self.n, self.d }) do
+			t.ancho = w
+			t:SetWidth(w)
+		end
+		Z.nombre(self.n, nombre, 16)
+		Z.mejor(self.d, abajo, corto)
+		self.luz:SetShown(self.va ~= nil)
+		self:Show()
+	end
+	f:Hide()
+	return f
+end
+-- "✓ Herrería 185", en verde si ya llegás y en rojo si no
+function Z.pideOficio(oficio, pide, tengo)
+	local si = tengo >= pide
+	return (si and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " or "|TInterface\\RaidFrame\\ReadyCheck-NotReady:12:12|t ") .. "|cff" .. (si and Z.VERDE or "8F1A0A") .. oficio .. " " .. pide .. "|r"
 end
 
 -- ---- la aguja: el precio de hoy entre barato (izquierda) y caro (derecha). Poner(0 a 1); sin número, la barra queda apagada

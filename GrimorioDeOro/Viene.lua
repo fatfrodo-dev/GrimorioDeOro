@@ -357,7 +357,7 @@ local function hacer(p)
 	-- al llegar, el camino se dibuja de arriba para abajo y los aros se llenan
 	p:HookScript("OnShow", function()
 		if not p.linea then return end
-		G.Animar.Ir(p.camino, 0.6, function(q) p.camino.Poner(p.linea[1], p.linea[1] + (p.linea[2] - p.linea[1]) * q) end)
+		G.Animar.Ir(p.camino, 0.6, function(q) p.camino.Poner(p.linea[1], p.linea[1] + (p.linea[2] - p.linea[1]) * q, p.linea[3]) end)
 		local n = 0
 		for _, F in ipairs({ p.f, p.meds, { p.montura } }) do
 			for _, f in ipairs(F) do
@@ -398,6 +398,7 @@ local function ponerCamino(p, T, m, R)
 		return N
 	end
 	local y, nf, nm, nj, np, y0, y1 = ARRIBA, 0, 0, 0, 0, nil, nil
+	local PARADAS = {} -- altura y tamaño de cada una: la línea se corta ahí
 	p.montura:Hide()
 	p.aca:Hide()
 	for j, b in ipairs(C) do
@@ -471,6 +472,7 @@ local function ponerCamino(p, T, m, R)
 			s:SetPoint("CENTER", p, "TOPLEFT", M + EJE, -medio)
 			s:Poner(b.n, b.n == R.P.nivel and "hoy" or "papel")
 			y0, y1 = y0 or medio, medio
+			PARADAS[np] = { medio, 46 }
 		end
 		y = y + h
 	end
@@ -478,9 +480,9 @@ local function ponerCamino(p, T, m, R)
 	for k, f in ipairs(p.f) do f:SetShown(k <= nf) end
 	for k, f in ipairs(p.meds) do f:SetShown(k <= nm) end
 	for k, t in ipairs(p.juntas) do t:SetShown(k <= nj) end
-	p.linea = np > 1 and { y0 + 23, y1 - 23 } or nil
+	p.linea = np > 1 and { y0, y1, PARADAS } or nil
 	G.Animar.Cortar(p.camino)
-	if p.linea then p.camino.Poner(p.linea[1], p.linea[2]) else p.camino.Poner(0, 0) end
+	if p.linea then p.camino.Poner(p.linea[1], p.linea[2], p.linea[3]) else p.camino.Poner(0, 0) end
 	return y
 end
 local function refrescar(p)

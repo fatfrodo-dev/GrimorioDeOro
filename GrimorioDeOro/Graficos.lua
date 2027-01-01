@@ -17,9 +17,11 @@ local CORTO = { ["Compras en la subasta"] = "Subasta", ["Depósitos de la subast
 local PERIODOS = { { "Hoy", "hoy" }, { "Ayer", "ayer" }, { "Últimos 7 días", "7" }, { "Últimos 14 días", "14" }, { "Últimos 30 días", "30" }, { "Este mes", "mes" }, { "Todo", "todo" }, { "Elegir fechas", "fechas" } }
 -- quien tenía guardada otra forma de verlo (hasta la 0.13 había cuatro) pasa a la primera
 local VISTAS = { { "torta", "Torta", 4 }, { "tabla", "Tabla", 5 } }
+local VISTAS_I = { "dias", "oro", "consejos" }
 local AYUDA = {
 	torta = "Qué parte del total representa cada motivo.", tabla = "Los números: cantidad de veces, porcentaje y oro.",
 	dias = "Arriba, los ingresos; abajo, los gastos.", oro = "Cuánto oro tenías, a lo largo del tiempo.",
+	consejos = "Lo que te dije que valía, contra lo que cobraste al venderlo.",
 }
 
 local function cobre(c) return G.Plata(c / 100) end
@@ -133,7 +135,7 @@ local function elegirDias(p, desde, hasta)
 end
 local function hacerIzquierda(p)
 	Z.titulo(p, M, "Diario de oro")
-	p.fPer = Z.lista(p, M, 51, 150, function() return PERIODOS end, function() return p.periodo end, function(v)
+	p.fPer = Z.lista(p, M, 51, 142, function() return PERIODOS end, function() return p.periodo end, function(v)
 		p.periodo, p.cat = v, nil
 		gusto().periodo = v ~= "fechas" and v or nil
 		p.barra.n = 1
@@ -156,11 +158,12 @@ local function hacerIzquierda(p)
 		if v < (p.desde or T(4)) then p.desde = v end
 		L.Refrescar()
 	end, "Hasta", "El último día que se cuenta.")
-	p.iIzq = Z.indice(p, M + 206, 49, H - 206, 28, { { "Día por día", AYUDA.dias, 0, "Lo que entró y salió" }, { "Tu oro", AYUDA.oro, 1 } }, function(k)
-		gusto().izq = k == 2 and "oro" or "dias"
+	p.iIzq = Z.indice(p, M + 150, 49, H - 150, 28, { { "Día por día", AYUDA.dias, 0, "Lo que entró y salió" }, { "Tu oro", AYUDA.oro, 1 }, { "Mis consejos", AYUDA.consejos, 6 } }, function(k)
+		gusto().izq = VISTAS_I[k]
 		L.Refrescar()
 	end, nil, 13)
-	p.vDias, p.vOro = p.iIzq.b[1], p.iIzq.b[2]
+	p.vDias, p.vOro, p.vCon = p.iIzq.b[1], p.iIzq.b[2], p.iIzq.b[3]
+	p.balanza = G.Balanza.Hacer(p)
 	p.caja = { Z.caja(p, M, 80, 146, "Entró"), Z.caja(p, M + 152, 80, 146, "Salió"), Z.caja(p, M + 304, 80, 146, "Diferencia") }
 
 	local g = Z.marco(p, M, 130, H, ALTO_G, "FFF3D0", 0.35)
@@ -910,17 +913,22 @@ local function refrescar(p)
 		if nuevo or estrena then A.Contar("caja" .. k, estrena and 0 or viejo[k], v, function(x) c:SetText(k == 3 and conSigno(x) or cobre(x)) end, p.espera) end
 	end
 	-- la izquierda
-	local vista = g.izq == "oro" and "oro" or "dias"
+	local vista = (g.izq == "oro" or g.izq == "consejos") and g.izq or "dias"
 	local otra = vista ~= p.vista
 	p.vista = vista
 	p.iIzq:Nombre(1, ({ hora = "Hora por hora", dia = "Día por día", semana = "Por semana", mes = "Por mes" })[modo])
 	-- con las fechas a la vista queda poco lugar: solo los dibujitos
-	if p.iIzq.medida ~= (elige and 76 .. "c" or tostring(H - 206)) then
-		p.iIzq:SetPoint("TOPLEFT", elige and M + H - 76 or M + 206, -49)
-		p.iIzq:Medir(elige and 76 or H - 206, elige)
+	if p.iIzq.medida ~= (elige and 76 .. "c" or tostring(H - 150)) then
+		p.iIzq:SetPoint("TOPLEFT", elige and M + H - 76 or M + 150, -49)
+		p.iIzq:Medir(elige and 76 or H - 150, elige)
 	end
-	p.iIzq:Poner(vista == "oro" and 2 or 1)
-	local hay = #S > 0 and (R.entro + R.salio > 0 or vista == "oro")
+	p.iIzq:Poner(vista == "consejos" and 3 or vista == "oro" and 2 or 1)
+	-- "Mis consejos" ocupa toda la hoja: la balanza en lugar del gráfico y sus cuentas
+	local pesa = vista == "consejos"
+	for _, x in ipairs({ p.graf, p.control, p.pie, p.caja[1], p.caja[2], p.caja[3], p.datos[1], p.datos[2], p.datos[3] }) do x:SetShown(not pesa) end
+	p.balanza:SetShown(pesa)
+	if pesa then p.balanza:Ver(a, b, estrena or otra) end
+	local hay = not pesa and #S > 0 and (R.entro + R.salio > 0 or vista == "oro")
 	p.gBarras:SetShown(hay and vista == "dias")
 	p.gLinea:SetShown(hay and vista == "oro")
 	if otra and hay and not estrena and p.dibujado then -- el gráfico viejo se va de a poco, mientras se dibuja el nuevo

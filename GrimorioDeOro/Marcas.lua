@@ -27,7 +27,7 @@ function K.Yo()
 	if x and y and (x > 0 or y > 0) then return m, x * 100, y * 100 end
 end
 -- cuántos metros hay hasta esa marca y para qué lado (en radianes, 0 es el norte y crece hacia el oeste); nada si está en otro continente
-local function hasta(m, yo)
+local function hasta(m, yo) -- m: { mapa, x, y }
 	if not (yo and yo[1]) then return end
 	local c, n, o = enElMundo(m.mapa, m.x, m.y)
 	if c ~= yo[1] then return end
@@ -37,6 +37,7 @@ local function miLugar()
 	local m, x, y = K.Yo()
 	return m and { enElMundo(m, x, y) } or nil
 end
+K.Hasta, K.MiLugar = hasta, miLugar
 function K.Metros(d) return d < 995 and math.max(5, math.floor(d / 5 + 0.5) * 5) .. " m" or (string.format("%.1f km", d / 1000):gsub("%.", ",")) end
 
 -- ---- la lista guardada: { mapa, x, y, quien, zona, icono, clave (qué es; sin clave es una marca libre), para, t, precio, tenia, hecha (qué día), elegida }
@@ -101,7 +102,6 @@ function K.Lista()
 			if e.m.elegida then sigue = e end
 		end
 	end
-	sigue = sigue or T[1] and not T[1].m.hecha and T[1] or nil
 	if sigue then sigue.sigue = true end
 	return T, sigue
 end
@@ -113,7 +113,7 @@ function K.Para(m)
 	return (m.para and VERBO[m.para] or "Tu marca") .. ((m.precio or 0) > 0 and " · " .. G.Plata(m.precio) or "")
 end
 
--- ---- la flecha del propio juego sigue a la elegida o, si no elegiste, a la más cercana. El juego guarda un solo punto: si pusiste uno vos, no se toca
+-- ---- la flecha del propio juego sigue a la que tenga tildado "Seguirla", y a ninguna más. El juego guarda un solo punto: si pusiste uno vos, no se toca
 local function puntoDelJuego()
 	local ok, p = pcall(C_Map.GetUserWaypoint or error)
 	return ok and p or nil
@@ -150,6 +150,9 @@ local function cumplida(m)
 	if que == "r" then
 		local r = receta(m)
 		return r and (r.sabida or m.para == "comprar" and (r.scroll or 0) > 0 and G.R.hay(r.scroll) > 0)
+	elseif que == "i" then
+		local n, ya = K.LeFaltan(a, b)
+		return G.R and n < (m.tenia or 0) and ya == 0
 	elseif que == "o" then return G.R and G.R.hay(tonumber(a)) > (m.tenia or 0) -- un objeto: tenés más que cuando la pusiste
 	elseif que == "p" then return G.R and G.R.P.prof[a] and G.R.P.prof[a][2] > (tonumber(b) or 0) -- el rango de un oficio
 	elseif que == "montar" then return G.Viene.Monta() > (tonumber(a) or 0)
@@ -188,7 +191,6 @@ function K.Revisar(soloLibres)
 				if d and d > LLEGA * 1.6 then m.lejos = true end -- recién vale cuando te alejaste: si la dejás donde estás parado, no se tacha en el acto
 				si = m.lejos and d and d <= LLEGA
 			end
-			if si and K.mira == m then K.mira = nil end -- la hoja pasa a la que sigue
 			if si then m.hecha, m.elegida, m.lejos, cambio = hoy(), nil, nil, true end
 		end
 	end
@@ -211,6 +213,7 @@ function K.Poner(l)
 end
 function K.Sacar(m)
 	for k, x in ipairs(todas()) do if x == m then table.remove(G.PJ.marcas, k) break end end
+	G.Mapa.Olvidar(m)
 	guiar()
 	K.Cambio()
 end
@@ -218,6 +221,11 @@ function K.Elegir(m)
 	for _, x in ipairs(todas()) do x.elegida = nil end
 	m.elegida = true
 	guiar(true)
+	K.Cambio()
+end
+function K.Soltar(m)
+	if m then m.elegida = nil end
+	guiar()
 	K.Cambio()
 end
 -- Pone la marca o la saca si ya estaba. Devuelve la que puso
@@ -244,13 +252,31 @@ function K.Receta(r)
 	if r.sabida or r.src ~= "T" and r.src ~= "V" then return end
 	local l = G.Lugar(r.src == "V" and r.viaje and r.viaje.lugar or r.maestro or r.texto)
 	if not l then return end
-	if l.quien then l.quien = l.quien:gsub("^[Pp]robá con ", "") end
 	l.icono = Z.iconoReceta(r)
 	local gratis = r.txt:find("Viene con la profesión")
 	return K.Que(l, "r:" .. r.rid, r.src == "T" and "aprender" or "comprar", r.es, r.src == "V" and r.viaje and r.viaje.npc or not gratis and r.precio or nil)
 end
 
--- ---- el sello: un redondel de tinta que, al tocarlo, se vuelve lacre con el dibujo de lo que hay ahí
+-- quien enseña varias, de una sola vez: se cumple cuando ya aprendiste de ahí todo lo que tu nivel permite. "tenia" es cuántas te faltaban al marcarlo
+local function leFaltan(oficio, quien)
+	local n, ya = 0, 0
+	for _, r in ipairs(G.R and G.R.deProf[oficio] or {}) do
+		local l = r.src == "T" and not r.sabida and G.Lugar(r.maestro)
+		if l and l.quien == quien then
+			n = n + 1
+			if r.learn <= r.s then ya = ya + 1 end
+		end
+	end
+	return n, ya
+end
+K.LeFaltan = leFaltan
+function K.Instructor(oficio, l, dibujo)
+	if not (l and l.quien) then return l end
+	l.icono = dibujo
+	return K.Que(l, "i:" .. oficio .. ":" .. l.quien, "aprender", nil, nil, (leFaltan(oficio, l.quien)))
+end
+
+-- ---- el sello: un redondel de tinta con una chinche de mapa que, al tocarlo, se vuelve lacre con el dibujo de lo que hay ahí
 local HOJA_SELLOS = Z.ARTE .. "Marcas.tga"
 local CUAL = { lacre = 0, izq = 1, der = 2, hueco = 3, gota = 4, disco = 5, medalla = 6, aro = 7 }
 function Z.pieza(f, cual, tam, capa, sub)
@@ -314,6 +340,7 @@ function Z.lacre(p, x, y, tam, tinta)
 		f.num:SetSize(n * e, n * e)
 		f.num.d:SetSize(n * e, n * e)
 	end
+	function f:Medir(t) medir(t / tam) end -- solo lo que se ve, para agrandarlo en el aire
 	function f:Tam(t)
 		if t == tam then return end
 		tam = t
@@ -407,9 +434,114 @@ function Z.lacre(p, x, y, tam, tinta)
 	f:Poner(nil, nil)
 	return f
 end
--- El sello de una lista. Llevar(lugar): qué marca; sin lugar no se ve. Un clic la pone, otro la saca.
+-- La chinche: mientras no marcaste nada, el redondel de rayitas; puesta, una chinche roja clavada; hecha, la misma gastada.
+-- Clavar(espera), Sacar(fin): los dos movimientos. alto: cuánto se separa de la hoja (0 a 1), giro en grados.
+local CHINCHE, PUNTA = Z.ARTE .. "Chinche.tga", 25 / 64 -- cuánto baja la punta desde el medio del dibujo
+function Z.chinche(p, x, y, tam, tinta)
+	local f = CreateFrame("Button", nil, p)
+	f:SetSize(tam, tam)
+	if x then f:SetPoint("CENTER", p, "TOPLEFT", x, -y) end
+	f:SetFrameLevel(p:GetFrameLevel() + 3)
+	f.hueco = Z.pieza(f, "hueco", tam, "BACKGROUND")
+	f.hueco:SetVertexColor(Z.hex(tinta or "6A4418"))
+	f.hueco:SetAlpha(0.75)
+	f.sombra = Z.imagen(f, CHINCHE, "BORDER", 0.5, 1, 0, 1)
+	f.pin = Z.imagen(f, CHINCHE, "ARTWORK", 0, 0.5, 0, 1)
+	f.num = CreateFrame("Frame", nil, f)
+	f.num:SetPoint("CENTER", f, "BOTTOMRIGHT", -tam * 0.12, tam * 0.2)
+	f.num.d = Z.pieza(f.num, "disco", tam * 0.46)
+	f.num.t = f.num:CreateFontString(nil, "OVERLAY")
+	f.num.t:SetPoint("CENTER", 0, 0)
+	f.num.t:SetTextColor(Z.hex("2B1A0A"))
+	local luz = Z.pieza(f, "aro", tam * 1.25, "HIGHLIGHT")
+	luz:SetBlendMode("ADD")
+	luz:SetAlpha(0.7)
+	function f:Medir(e, alto, giro)
+		local t = tam * 1.16 * e
+		alto = alto or 0
+		self.pin:SetSize(t, t)
+		self.pin:ClearAllPoints()
+		self.pin:SetPoint("CENTER", 0, tam * 0.55 * alto + (e - 1) * tam * 1.16 * PUNTA)
+		self.pin:SetRotation(math.rad(giro or 0))
+		self.sombra:SetSize(t, t * (1 - 0.25 * alto))
+		self.sombra:ClearAllPoints()
+		self.sombra:SetPoint("CENTER", tam * (0.05 + 0.22 * alto), -tam * (0.04 + 0.12 * alto))
+		self.sombra:SetAlpha(0.6 - 0.3 * alto)
+	end
+	local function numerar(e)
+		local n = math.max(13, tam * 0.46) * e
+		f.num:SetSize(n, n)
+		f.num.d:SetSize(n, n)
+	end
+	function f:Poner(_, estado, numero)
+		self.estado = estado
+		if A.Moviendo(self) then return end
+		self:Medir(1)
+		numerar(1)
+		local si = estado ~= nil
+		self.hueco:SetShown(not si)
+		self.pin:SetShown(si)
+		self.sombra:SetShown(si)
+		self.pin:SetAlpha(estado == "hecha" and 0.55 or 1)
+		self.pin:SetDesaturated(estado == "hecha")
+		self.num:SetShown(si and numero ~= nil)
+		if numero then
+			self.num.t:SetFont(STANDARD_TEXT_FONT, math.max(8, math.floor(tam * 0.29)), "")
+			self.num.t:SetText(numero)
+		end
+	end
+	function f:Parar() A.Cortar(self) end
+	-- se clava: baja, se hunde apenas y vuelve; el número late
+	function f:Clavar(numero, espera, llego) -- llego: viene de volar, ya está a la vista y apoyada
+		self:Parar()
+		local nuevo = self.num:IsShown() -- ya tenía un número
+		self:Poner(nil, "puesta", numero)
+		f.num.t:SetAlpha(1)
+		if not A.Prendido() or not self:IsVisible() then return end
+		self.pin:SetAlpha(0)
+		self.sombra:SetAlpha(0)
+		A.Ir(self, llego and 0.32 or 0.24, function(t)
+			local ve = llego and 1 or math.min(1, t * 4)
+			f.pin:SetAlpha(ve)
+			f:Medir(t < 0.45 and 1 - 0.12 * t / 0.45 or t < 0.75 and 0.88 + 0.18 * (t - 0.45) / 0.3 or 1.06 - 0.06 * (t - 0.75) / 0.25, llego and 0 or math.max(0, 0.3 * (1 - t / 0.45)))
+			f.sombra:SetAlpha(0.6 * ve)
+			-- el primer número brota; los demás laten
+			numerar(math.max(0.05, nuevo and 1 + 0.35 * math.sin(math.pi * t) or t < 0.6 and 1.25 * A.suave(t / 0.6) or 1.25 - 0.25 * A.suave((t - 0.6) / 0.4)))
+			f.num.t:SetAlpha(nuevo and 1 or math.min(1, t / 0.4))
+		end, function(q) return q end, espera or 0, function() f:Poner(nil, f.estado, numero) end)
+	end
+	-- la sacás: se levanta, se inclina y queda el redondel
+	function f:Sacar()
+		self:Parar()
+		local habia = self.pin:IsShown()
+		self:Poner(nil, nil)
+		if not habia or not A.Prendido() or not self:IsVisible() then return end
+		self.pin:Show()
+		self.sombra:Show()
+		A.Ir(self, 0.24, function(t)
+			f:Medir(1 + 0.2 * t, t, -14 * t)
+			f.pin:SetAlpha(1 - t * t)
+			f.sombra:SetAlpha(0.5 * (1 - t))
+			f.hueco:Show()
+			f.hueco:SetAlpha(0.75 * t)
+		end, function(q) return q end, 0, function()
+			f.hueco:SetAlpha(0.75)
+			f:Poner(nil, f.estado)
+		end)
+	end
+	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	f:HookScript("OnHide", function(self)
+		if not A.Moviendo(self) then return end
+		self:Parar()
+		self.hueco:SetAlpha(0.75)
+		self:Poner(nil, self.estado)
+	end)
+	f:Poner(nil, nil)
+	return f
+end
+-- La chinche de una lista. Llevar(lugar): qué marca; sin lugar no se ve. Un clic la manda volando al pie y la deja clavada; otro la saca.
 function Z.sellar(p, x, y, tam)
-	local f = Z.lacre(p, x, y, tam or 28)
+	local f = Z.chinche(p, x, y, tam or 28)
 	function f:Llevar(l)
 		l = conMapa(l)
 		if self.l and l and not mismoLugar(self.l, l) or not l then self:Parar() end
@@ -426,86 +558,24 @@ function Z.sellar(p, x, y, tam)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		G.CT(m and (m.hecha and "Hecho" or "Está en tus marcas") or "Marcar en el mapa")
 		G.CL((l.quien and l.quien .. ", " or "") .. (l.zona or "") .. ".", 1, 1, 1, true)
-		if m then G.CL(m.hecha and "Mañana se borra sola." or "Clic: sacarla.", 0.6, 0.9, 0.6) end
+		G.CL(not m and "Clic: guardarlo en \"Mis marcas\"." or m.hecha and "Mañana se borra sola." or "Clic: sacarla.", 0.6, 0.9, 0.6)
 		GameTooltip:Show()
 	end)
 	f:SetScript("OnClick", function(self)
 		local l = self.l
 		if not l then return end
 		GameTooltip:Hide()
+		K.Volar(not K.Buscar(l) and self)
 		if K.Alternar(l) then
 			Z.sonar("sello")
-			self:Caer(l.icono)
+			self:Clavar(nil, 0.4) -- la que se fue volando; acá aparece otra, ya clavada
 		else
 			Z.sonar("quiebra")
-			self:Quebrar()
+			self:Sacar()
 		end
 		L.Refrescar(true)
 	end)
 	f:Hide()
-	return f
-end
-
--- ---- el dibujo de una zona, como en el mapa del juego: el papel y encima lo que ya descubriste. Poner(mapa)
-function Z.mapita(p, x, y, ancho)
-	local f = CreateFrame("Frame", nil, p)
-	f:SetPoint("TOPLEFT", x, -y)
-	f:SetClipsChildren(true)
-	local c = CreateFrame("Frame", nil, f) -- el lienzo, del tamaño que ocupe la zona
-	c:SetPoint("TOPLEFT")
-	f.lienzo, f.t = c, {}
-	local n
-	local function losa(archivo, a, b, w, h, u, v, capa)
-		n = n + 1
-		local t = f.t[n] or c:CreateTexture(nil, "BACKGROUND")
-		f.t[n] = t
-		t:SetDrawLayer(capa)
-		t:SetTexture(archivo)
-		t:SetTexCoord(0, u, 0, v)
-		t.losa = { a, b, w, h }
-		t:Show()
-	end
-	-- cambia de tamaño sin volver a pedir los dibujos
-	function f:Medir(w)
-		local e = w / (self.mide or 1002)
-		self:SetSize(w, (self.sube or 668) * e)
-		c:SetSize(w, (self.sube or 668) * e)
-		for k = 1, n or 0 do
-			local q = self.t[k].losa
-			Z.poner(self.t[k], q[1] * e, q[2] * e, q[3] * e, q[4] * e)
-		end
-	end
-	function f:Poner(mapa, w)
-		if mapa ~= self.mapa then
-			self.mapa, n = mapa, 0
-			local ok, l = pcall(function() return C_Map.GetMapArtLayers(mapa)[1] end)
-			local ok2, T = pcall(C_Map.GetMapArtLayerTextures, mapa, 1)
-			if ok and l and ok2 and T then
-				self.mide, self.sube = l.layerWidth, l.layerHeight
-				local cols = math.ceil(l.layerWidth / l.tileWidth)
-				for k, a in ipairs(T) do losa(a, (k - 1) % cols * l.tileWidth, math.floor((k - 1) / cols) * l.tileHeight, l.tileWidth, l.tileHeight, 1, 1, "BACKGROUND") end
-				local ok3, E = pcall(function() return C_MapExplorationInfo.GetExploredMapTextures(mapa) end)
-				local function parte(k, veces, todo, lado) -- la última losa de cada fila viene cortada a la potencia de dos que la contiene
-					if k < veces then return lado, 1 end
-					local q, de = todo % lado, 16
-					if q == 0 then return lado, 1 end
-					while de < q do de = de * 2 end
-					return q, q / de
-				end
-				for _, e in ipairs(ok3 and E or {}) do
-					local cx, cy = math.ceil(e.textureWidth / l.tileWidth), math.ceil(e.textureHeight / l.tileHeight)
-					for j = 1, cy do for i = 1, cx do
-						local w1, u = parte(i, cx, e.textureWidth, l.tileWidth)
-						local h1, v = parte(j, cy, e.textureHeight, l.tileHeight)
-						losa(e.fileDataIDs[(j - 1) * cx + i], e.offsetX + (i - 1) * l.tileWidth, e.offsetY + (j - 1) * l.tileHeight, w1, h1, u, v, "BORDER")
-					end end
-				end
-			end
-			for k = n + 1, #self.t do self.t[k]:Hide() end
-		end
-		self:Medir(w or ancho)
-		return n > 0
-	end
 	return f
 end
 
@@ -533,211 +603,57 @@ function K.Camino(p, T, x1, y1, x2, y2, paso, tam, r)
 	for k = n + 1, #T do T[k]:Hide() end
 end
 
--- ---- la hoja "Mis marcas"
-local FILAS, ALTO = 8, 57
-local MAPITA = 446
-local function hacer(p)
-	Z.titulo(p, M, PAGINA)
-	p.orden = en(p, M + 200, 21, 12, Z.SUAVE, "RIGHT", H - 200)
-	p.f = {}
-	for k = 1, FILAS do
-		local f = renglon(p, k, M, 48 + (k - 1) * ALTO, H, ALTO - 1)
-		f.s = Z.lacre(f, 30, 28, 42)
-		f.s:EnableMouse(false)
-		f.t = en(f, 60, 9, 15, Z.TINTA, "LEFT", 280)
-		f.d = en(f, 60, 31, 12, Z.SUAVE, "LEFT", 280)
-		f.raya = Z.color(f, "OVERLAY", Z.SUAVE, 0.8)
-		f.raya:SetHeight(1)
-		f.raya:SetPoint("TOPLEFT", 60, -18)
-		f.m = en(f, H - 128, 9, 14, Z.VINO, "RIGHT", 98)
-		f.z = en(f, H - 168, 32, 11, Z.SUAVE, "RIGHT", 160)
-		f.flecha = Z.imagen(f, Z.ARTE .. "Flecha.tga", "ARTWORK")
-		f.flecha:SetSize(17, 17)
-		f.flecha:SetPoint("CENTER", f, "TOPLEFT", H - 16, -17)
-		f.flecha:SetVertexColor(Z.hex(Z.VINO))
-		f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		f:SetScript("OnClick", function(self, tecla)
-			if tecla == "RightButton" then
-				Z.sonar("quiebra")
-				K.Sacar(self.m_)
-			elseif not self.m_.hecha then K.Elegir(self.m_) end
-			K.mira = tecla ~= "RightButton" and self.m_ or nil
-			L.Refrescar()
-		end)
-		p.f[k] = f
-	end
-	p.barra = Z.bajar(p, M + H + 4, 48, FILAS * ALTO, function() L.Refrescar() end)
-	Z.rueda(p, p.barra, nil)
-	-- sin marcas: cómo se hace una, con el dibujo que hay que buscar
-	local v = CreateFrame("Frame", nil, p)
-	v:SetPoint("TOPLEFT", M, -130)
-	v:SetSize(H, 200)
-	v.hueco = Z.pieza(v, "hueco", 74)
-	v.hueco:SetPoint("CENTER", v, "TOPLEFT", H / 2 - 70, -50)
-	v.hueco:SetVertexColor(Z.hex("6A4418"))
-	v.fl = Z.imagen(v, Z.ARTE .. "Flecha.tga", "ARTWORK")
-	v.fl:SetSize(26, 26)
-	v.fl:SetPoint("CENTER", v, "TOPLEFT", H / 2, -50)
-	v.fl:SetRotation(-math.pi / 2)
-	v.fl:SetVertexColor(Z.hex(Z.SUAVE))
-	v.s = Z.lacre(v, H / 2 + 70, 50, 74)
-	v.s:EnableMouse(false)
-	v.s:Poner("Interface\\Icons\\INV_Scroll_03", "puesta")
-	en(v, 0, 112, 15, Z.TINTA, "CENTER", H):SetText("Tocá este círculo donde lo veas")
-	en(v, 0, 136, 12, Z.SUAVE, "CENTER", H):SetText("En recetas, instructores, misiones y vendedores.")
-	p.vacia = v
-
-	-- la derecha: el mapa de la zona, y la elegida
-	p.zona = Z.titulo(p, D, "")
-	p.plato = Z.marco(p, D, 48, H, MAPITA * 668 / 1002 + 4, "1A0F06", 0.9, "B08A48")
-	p.mapa = Z.mapita(p.plato, 2, 2, MAPITA)
-	p.capa = CreateFrame("Frame", nil, p.plato)
-	p.capa:SetPoint("TOPLEFT", 2, -2)
-	p.capa:SetFrameLevel(p.mapa:GetFrameLevel() + 4)
-	p.camino, p.sellos = {}, {}
-	p.yo = Z.imagen(p.capa, "Interface\\WorldMap\\WorldMapArrow", "OVERLAY")
-	p.yo:SetSize(26, 26)
-	local q = CreateFrame("Frame", nil, p)
-	q:SetPoint("TOPLEFT", D, -360)
-	q:SetSize(H, 140)
-	p.q = q
-	q.s = Z.lacre(q, 28, 34, 48)
-	q.s:EnableMouse(false)
-	q.t = en(q, 66, 12, 17, Z.VINO, "LEFT", H - 66, nil, true)
-	q.d = en(q, 66, 37, 13, Z.TINTA, "LEFT", H - 66)
-	q.c = Z.campo(q, 66, 11, 250, 22, 40)
-	Z.ayuda(q.c, "Nombre de tu marca", "Escribí para qué es y apretá Entrar.")
-	q.c:HookScript("OnEditFocusLost", function(self)
-		local m, s = p.ve, strtrim(self:GetText() or "")
-		if m and not m.clave then m.t = s ~= "" and s or nil end
-		L.Refrescar(true)
-	end)
-	q.ver = Z.boton(q, 0, 76, 150, 25, "Ver en el mapa", nil, function() if p.ve then G.VerEnMapa(p.ve) end end, 12)
-	q.sacar = Z.boton(q, 160, 76, 100, 25, "Sacar", nil, function()
-		Z.sonar("quiebra")
-		local m = p.ve
-		p.ve, K.mira = nil, nil
-		q.s:Quebrar()
-		K.Sacar(m)
-		L.Refrescar()
-	end, 12)
-	p.pista = en(p, D, 478, 12, Z.SUAVE, "LEFT", H)
-	p.pista:SetText("En el mapa, Alt + clic deja una marca donde quieras.")
-	-- mientras la mirás, las distancias te siguen
-	local va = 0
-	p:HookScript("OnUpdate", function(_, dt)
-		va = va + dt
-		if va < 1 then return end
-		va = 0
-		if L.Actual() == PAGINA and not L.PasandoHoja() then p.Distancias() end
-	end)
-	function p.Distancias()
-		local yo = miLugar()
-		for _, f in ipairs(p.f) do if f:IsShown() and f.m_ and not f.m_.hecha then
-			local d, giro = hasta(f.m_, yo)
-			f.m:SetText(d and K.Metros(d) or "")
-			f.flecha:SetShown(d ~= nil)
-			if d then f.flecha:SetRotation(giro) end
-		end end
-	end
-end
-local function refrescar(p)
-	local T, sigue = K.Lista()
-	local ve = sigue and sigue.m
-	for _, e in ipairs(T) do if e.m == K.mira then ve = e.m end end
-	ve = ve or T[1] and T[1].m
-	p.ve = ve
-	p.orden:SetText(#T > 1 and "La más cercana, primero" or "")
-	p.vacia:SetShown(#T == 0)
-	local desde = p.barra.ajustar(#T, FILAS)
-	for k, f in ipairs(p.f) do
-		local e = T[desde + k]
-		f:SetShown(e ~= nil)
-		if e then
-			local m = e.m
-			f.m_ = m
-			f:marcar(m == ve)
-			f.s:Poner(m.icono, m.hecha and "hecha" or "puesta", e.n)
-			Z.nombre(f.t, K.Nombre(m), 15)
-			f.t:SetTextColor(Z.hex(m.hecha and Z.SUAVE or Z.TINTA))
-			f.raya:SetShown(m.hecha ~= nil)
-			f.raya:SetWidth(math.max(10, math.min(280, f.t:GetStringWidth())))
-			local para = K.Para(m)
-			local quien = m.t and m.quien
-			f.d.ancho = 210
-			f.d:SetWidth(210)
-			Z.mejor(f.d, quien and para .. " · " .. quien or para, para)
-			f.d:SetTextColor(Z.hex(m.hecha and Z.VERDE or Z.SUAVE))
-			f.m:SetText("")
-			f.z:SetText(m.hecha and "" or G.NombreMapa(m.mapa))
-			f.flecha:Hide()
-			f.nombre = K.Nombre(m)
-			f.notas = { (m.quien and m.quien .. ", " or "") .. G.NombreMapa(m.mapa) .. string.format(" (%.0f, %.0f).", m.x, m.y), m.hecha and "Mañana se borra sola." or "Clic: seguirla con la flecha.", "Clic derecho: sacarla." }
-		end
-	end
-	p.Distancias()
-	-- el mapa de la zona de la elegida; sin marcas, el de donde estás
-	local mapa = ve and ve.mapa or (K.Yo())
-	p.zona:SetText(mapa and G.NombreMapa(mapa) or "Tu mapa")
-	local hay = mapa and p.mapa:Poner(mapa)
-	p.plato:SetShown(mapa ~= nil)
-	local w, h = p.mapa:GetWidth(), p.mapa:GetHeight()
-	p.capa:SetSize(w, h)
-	p.plato:SetHeight(h + 4)
-	local n, vistos = 0, {}
-	for k = #T, 1, -1 do
-		local e = T[k]
-		if e.m.mapa == mapa and not (e.n and vistos[e.n]) then
-			if e.n then vistos[e.n] = true end
-			n = n + 1
-			local s = p.sellos[n]
-			if not s then
-				s = Z.lacre(p.capa, 0, 0, 30)
-				s:EnableMouse(false)
-				p.sellos[n] = s
-			end
-			s:ClearAllPoints()
-			s:SetPoint("CENTER", p.capa, "TOPLEFT", w * e.m.x / 100, -h * e.m.y / 100)
-			s:SetFrameLevel(p.capa:GetFrameLevel() + 2 + (e.sigue and 20 or n % 10))
-			s:Poner(e.m.icono, e.m.hecha and "hecha" or "puesta", e.n, e.sigue)
-			s:Show()
-		end
-	end
-	for k = n + 1, #p.sellos do p.sellos[k]:Hide() end
-	local m, x, y = K.Yo()
-	local aca = m == mapa and hay
-	p.yo:SetShown(aca or false)
-	if aca then
-		p.yo:SetPoint("CENTER", p.capa, "TOPLEFT", w * x / 100, -h * y / 100)
-		local bien, giro = pcall(GetPlayerFacing or error)
-		giro = bien and G.Juego.visible(giro)
-		if giro then p.yo:SetRotation(giro) end
-	end
-	local si = aca and sigue and sigue.m.mapa == mapa
-	K.Camino(p.capa, p.camino, si and w * x / 100, si and h * y / 100, si and w * sigue.m.x / 100, si and h * sigue.m.y / 100, 10, 5, 18)
-	local q = p.q
-	q:SetShown(ve ~= nil)
-	p.pista:SetPoint("TOPLEFT", D, -(ve and 478 or h + 66))
-	if not ve then return end
-	local libre = not ve.clave and not ve.quien
-	q.s:Poner(ve.icono, ve.hecha and "hecha" or "puesta")
-	q.t:SetShown(not libre)
-	q.c:SetShown(libre)
-	if libre and not q.c:HasFocus() then q.c:SetText(ve.t or "Tu marca") end
-	Z.nombre(q.t, K.Nombre(ve), 17)
-	local sitio = string.format("(%.0f, %.0f)", ve.x, ve.y)
-	local para = K.Para(ve)
-	q.d:SetText(para == sitio and para or para .. (ve.t and ve.quien and " · " .. ve.quien or "") .. " " .. sitio)
-	q.ver:Estado(ve.hecha and "B9A67C" or nil)
-	q.ver:EnableMouse(not ve.hecha)
-end
-L.Pagina(PAGINA, hacer, refrescar)
-
 -- ---- el sello del pie: siempre a la vista, con cuántas te quedan. Un clic abre la hoja; otro vuelve adonde estabas
-local pie
+local pie, vuelo
+-- Al marcar, una copia del sello vuela del renglón al pie. Hasta que llega, el pie sigue contando las de antes. Sin "desde", se corta el vuelo.
+function K.Volar(desde)
+	if vuelo then A.Cortar(vuelo) vuelo:Hide() vuelo.va = nil end
+	if not (desde and pie and A.Prendido() and desde:IsVisible() and pie:IsVisible()) then return end
+	local libro = pie:GetParent()
+	if not vuelo then
+		vuelo = Z.chinche(libro, 0, 0, 34)
+		vuelo:EnableMouse(false)
+		vuelo:SetFrameLevel(libro:GetFrameLevel() + 60)
+		-- si el libro se cierra en el medio, la marca igual queda contada
+		vuelo:HookScript("OnHide", function(self)
+			if not self.va then return end
+			A.Cortar(self)
+			self.va = nil
+			K.PonerPie()
+		end)
+	end
+	local function donde(f) -- el centro, en las medidas del libro
+		local x, y = f:GetCenter()
+		local e = f:GetEffectiveScale() / libro:GetEffectiveScale()
+		return x * e - libro:GetLeft(), y * e - libro:GetTop()
+	end
+	local x1, y1 = donde(desde)
+	local x2, y2 = donde(pie)
+	local sube = math.max(y1, y2) + 34 -- la curva: primero se levanta de la hoja, después baja al pie
+	local xm = x1 + (x2 - x1) * 0.45
+	local t1 = desde:GetWidth() / 34
+	vuelo:Poner(nil, "puesta")
+	vuelo.va = true
+	vuelo:Show()
+	A.Ir(vuelo, 0.6, function(t)
+		local u = 1 - t
+		vuelo:ClearAllPoints()
+		vuelo:SetPoint("CENTER", libro, "TOPLEFT", u * u * x1 + 2 * u * t * xm + t * t * x2, u * u * y1 + 2 * u * t * sube + t * t * y2)
+		-- se despega inclinada hacia atrás, se endereza al otro lado y llega derecha
+		vuelo:Medir((t1 + (1 - t1) * t) * (1 + 0.4 * math.sin(math.pi * t)), math.min(1, t / 0.2, (1 - t) / 0.15), 16 * math.sin(2 * math.pi * t) * (1 - 0.3 * t))
+	end, A.suave, 0, function()
+		vuelo.va = nil
+		vuelo:Hide()
+		K.PonerPie(true)
+	end)
+end
 function K.HacerPie(libro, x, y)
-	pie = Z.lacre(libro, x, y, 34, "C8A860")
+	pie = Z.chinche(libro, x, y, 34, "C8A860")
 	pie:SetFrameLevel(libro:GetFrameLevel() + 14)
+	-- el nombre al lado, para que se sepa adónde vuelan
+	local t = Z.sombra(texto(libro, 12, "FFD100", "RIGHT", 100))
+	t:SetPoint("RIGHT", pie, "LEFT", -5, 0)
+	t:SetText(PAGINA)
 	pie:SetScript("OnEnter", function(self)
 		local n = K.Cuantas()
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -749,19 +665,21 @@ function K.HacerPie(libro, x, y)
 	pie:SetScript("OnClick", function()
 		GameTooltip:Hide()
 		Z.sonar("boton")
+		if G.Mapa.Tema() and L.Actual() == PAGINA then return G.Mapa.MisMarcas() end
 		if L.Actual() == PAGINA then return L.Ir(antes or "Inicio") end
 		antes = L.Actual()
+		G.Mapa.MisMarcas()
 		L.Ir(PAGINA)
 	end)
 	K.PonerPie()
 end
 local cuantas
-function K.PonerPie()
-	if not pie then return end
+function K.PonerPie(llego)
+	if not pie or vuelo and vuelo.va then return end
 	local n = K.Cuantas()
-	local dibujo = "Interface\\Icons\\INV_Misc_Map_01"
-	if cuantas and n > cuantas and pie:IsVisible() then pie:Caer(dibujo, n)
-	elseif n > 0 then pie:Poner(dibujo, "puesta", n)
+	if cuantas and n > cuantas and pie:IsVisible() then pie:Clavar(n, 0, llego)
+	elseif n > 0 then pie:Poner(nil, "puesta", n)
+	elseif cuantas and cuantas > 0 then pie:Sacar()
 	else pie:Poner(nil, nil) end
 	cuantas = n
 end

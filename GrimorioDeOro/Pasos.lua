@@ -187,16 +187,15 @@ local function avisar(n, fin, s, tope, sigo)
 		elseif (q.scroll or 0) > 0 and R.hay(q.scroll) > 0 then D.c = "La receta está en tus bolsas o en el banco: aprendela."
 		else
 			local d = G.Lugar(q.texto)
-			if d and d.quien then d.quien = d.quien:gsub("^[Pp]robá con ", "") end
 			if d then d.icono = "Interface\\Icons\\" .. (q.src == "T" and G.IconoProf[n] or "INV_Scroll_03") end
 			D.lugar, D.falta = d, true
 			local sub = q.viaje and q.viaje.modo == "Subasta"
-			D.c = "Te falta la receta: " .. (sub and "está en la subasta." or d and (d.quien and d.quien .. ", " or "") .. d.zona .. "." or q.texto:sub(1, 1):lower() .. q.texto:sub(2) .. ".")
+			D.c = "Te falta la receta: " .. (sub and "está en la subasta." or d and (d.quien and G.AQuien(d):gsub("^P", "p") .. ", " or "") .. d.zona .. "." or q.texto:sub(1, 1):lower() .. q.texto:sub(2) .. ".")
 		end
 	else
 		local t = n == "Minería" and G.Tramo(n, e.a)
 		D.b = t and "Sigue: extraer mineral hasta " .. e.b .. "." or "Sigue: no encontré una receta para este tramo, hasta " .. e.b .. "."
-		if t then D.c, D.lugar = "Dónde: " .. t[3] .. ".", G.DondeSubir(n, e.a, t[3]) end
+		if t then D.c, D.lugar = "Dónde: " .. t[3] .. G.DeNivel(t[3]) .. ".", G.DondeSubir(n, e.a, t[3]) end
 	end
 	PA.Mostrar(D)
 end
