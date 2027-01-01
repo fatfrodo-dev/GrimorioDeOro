@@ -1,5 +1,13 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Arreglado en la 0.18.1**
+- Al desplegar el mapa, el papel tapa lo que hay escrito debajo, sin parpadeos.
+- Los nombres del mapa salen una sola vez y enteros.
+- El paso del mapa pintado al dibujo a lápiz es gradual.
+- Un lugar en el otro continente dice "cruzando el mar", sin una línea sobre el agua.
+- Con el mapa abierto y sin marcas, se lee cómo hacer una.
+- "Dónde está" muestra las coordenadas y el nombre completo, y queda prendida la pestaña desde la que lo abriste.
+
 **Nuevo en la 0.18.0**
 - Un mapa pintado a mano adentro del libro. Se acerca con la rueda, se aleja hasta ver los dos continentes y se despliega tirando de la punta.
 - Los botones Mapa abren ese mapa, con un camino hasta donde vas. También están en Objetos, Compras y Recetas nuevas.

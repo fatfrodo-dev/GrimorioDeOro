@@ -270,7 +270,7 @@ local function escribir(clase, t, x, y, tam, baja)
 	return n
 end
 local function armar(n) -- la primera vez que se ve
-	local boton = n.clase == "zona" or n.clase == "continente"
+	local boton = n.mapa ~= nil or n.clase == "continente"
 	n.f = CreateFrame(boton and "Button" or "Frame", nil, letras)
 	n.t_ = letra(n.f, n.tam, n.clase == "mar" and MARRON or TINTA_ROJA, n.clase == "mar" and CURSIVA or FELL)
 	n.t_:SetPoint("CENTER")
@@ -314,11 +314,19 @@ end
 local function hacerNombres()
 	local function de(id) local i = C_Map.GetMapInfo(id) return i and i.name end
 	local k = escribir("continente", de(1414) or "Kalimdor", 790, 165, 24) if k then k.ix, k.iy = 560, 965 end
-	k = escribir("continente", de(1415) or "Reinos del Este", 2130, 235, 24) if k then k.ix, k.iy = 2430, 940 end
+	k = escribir("continente", de(1415) or "Reinos del Este", 1660, 480, 24) if k then k.ix, k.iy = 2430, 940 end
 	local puestos = {}
 	escribir("mar", "Mare Magnum", 1530, 960, 21)
-	for _, q in ipairs(P.NOMBRES) do local n = escribir("zona", de(q[1]), q[2], q[3], 15) if n then n.mapa = q[1] puestos[#puestos + 1] = n end end
-	for _, q in ipairs(P.CIUDADES) do puestos[#puestos + 1] = escribir("ciudad", de(q[1]), q[2], q[3], 15, 1) end
+	local ciudad = {} -- una ciudad que además es una zona se escribe una sola vez, al lado de su dibujo
+	for _, q in ipairs(P.CIUDADES) do ciudad[q[1]] = P.ZONAS[q[1]] ~= nil end
+	for _, q in ipairs(P.NOMBRES) do local n = not ciudad[q[1]] and escribir("zona", de(q[1]), q[2], q[3], 15) if n then n.mapa = q[1] puestos[#puestos + 1] = n end end
+	for _, q in ipairs(P.CIUDADES) do
+		local n = escribir("ciudad", de(q[1]), q[2], q[3], 15, 1)
+		if n then
+			n.mapa = ciudad[q[1]] and q[1] or nil
+			puestos[#puestos + 1] = n
+		end
+	end
 	-- los pueblos: van entrando por orden, y el que pisaría a otro nombre no se escribe
 	local E = 1.6
 	local regla = letra(letras, 13, MARRON)
@@ -334,19 +342,21 @@ local function hacerNombres()
 			end
 		end
 	end
+	local grandes = {} -- el que se llama como una ciudad o una zona ya está escrito
+	for _, o in ipairs(puestos) do grandes[o.t] = true end
 	for zona, T in pairs(P.LUGARES) do
-		local U, hay = P.ZONAS[zona], 0
+		local U, hay, ya = P.ZONAS[zona], 0, {}
 		for _, q in ipairs(T) do
 			local ok, t = pcall(C_Map.GetAreaInfo or error, q[1])
 			local x, y = U[1] + U[3] * q[2] / 100, U[2] + U[4] * q[3] / 100
-			if ok and t and t ~= "" and hay < 9 then
+			if ok and t and t ~= "" and hay < 9 and not grandes[t] and not ya[t] then
 				local n = { t = t, x = x, y = y + (q[4] == 1 and 8 or 0) }
 				local w, libre = ancho(n), true
 				for _, o in ipairs(puestos) do
 					if math.abs(o.x - n.x) < (w + ancho(o)) / 2 and math.abs(o.y + (o.baja and 8 or 0) - n.y) < 13 then libre = false break end
 				end
 				if libre then
-					hay = hay + 1
+					hay, ya[t] = hay + 1, true
 					local p = escribir("pueblo", t, x, y, 13, q[4] == 1 and 0.6 or nil)
 					p.w = w
 					puestos[#puestos + 1] = p
@@ -604,7 +614,7 @@ local function dibujarMarcas()
 		for j = 1, usadas do if marcas[j].m.clave == camino.clave then k = j end end
 		if k then n = lineaDe(n, (yo.x - v.x) * v.s, (yo.y - v.y) * v.s, X[k], Y[k], 16, 17, camino.k) end
 	end
-	if ruta then for k = 2, usadas do n = lineaDe(n, X[k - 1], Y[k - 1], X[k], Y[k], 17, 17, 1) end end
+	if ruta then for k = 2, usadas do if (marcas[k - 1].m.x > 1480) == (marcas[k].m.x > 1480) then n = lineaDe(n, X[k - 1], Y[k - 1], X[k], Y[k], 17, 17, 1) end end end -- de un continente al otro se va en barco: no hay línea que seguir
 	for k = n + 1, #puntos do puntos[k]:Hide() end
 end
 
@@ -663,11 +673,11 @@ local function ponerCartel()
 	cartel.n = n
 	-- lo que dice el cartel no se repite escrito en el medio del dibujo
 	for _, q in ipairs(nombres) do
-		if q.clase == "zona" and (q.t == n or q.v and q.v < 1) then
+		if (q.mapa or q.clase == "continente") and (q.t == n or q.v and q.v < 1) then
 			local v0, v1 = q.v or 1, q.t == n and 0 or 1
 			A.Ir(q, antes and 0.3 or 0.01, function(t)
 				q.v = v0 + (v1 - v0) * t
-				if q.f then q.f:SetAlpha((q.a or 0) * q.v) end
+				if q.f then q.f:SetAlpha((q.a or 0) * q.v * (q.b or 1)) end
 			end)
 		end
 	end
@@ -677,7 +687,8 @@ local function ponerCartel()
 	end
 	if not antes or not raiz:IsVisible() then cartel.t:SetAlpha(1) return poner() end
 	-- se borra uno y se escribe el otro; el papel se estira a su medida
-	local w0, listo = cartel:GetWidth(), nil
+	local w0, listo, a0 = cartel:GetWidth(), nil, cartel.t:GetAlpha()
+	local BAJO = 0.45 -- nunca queda en blanco
 	A.Ir(cartel, 0.26, function(t)
 		if t >= 0.4 and not listo then
 			listo = true
@@ -685,7 +696,7 @@ local function ponerCartel()
 			listo = cartel:GetWidth()
 		end
 		if listo then cartel:SetWidth(w0 + (listo - w0) * A.suave((t - 0.4) / 0.6)) end
-		cartel.t:SetAlpha(t < 0.4 and 1 - t / 0.4 or (t - 0.4) / 0.6)
+		cartel.t:SetAlpha(t < 0.4 and a0 + (BAJO - a0) * t / 0.4 or BAJO + (1 - BAJO) * (t - 0.4) / 0.6)
 	end, function(t) return t end)
 end
 
@@ -695,7 +706,22 @@ local function entero(x, y, w, h)
 	local function b(i) return PLEGADA[i] + (ABIERTA[i] - PLEGADA[i]) * k end
 	local a = math.min(x - w - b(1) + RX, b(3) - RX - x - w, y - h - b(2) + RY, b(4) - RY - y - h)
 	local c = math.max(b(3) - RX - 10 - cartel:GetWidth() - x - w, y - h - (b(2) - RY + 38))
-	return paso(a, 1, 14) * paso(c, -2, 8)
+	return a, c
+end
+-- o se lee entero o no está: nunca a medio borrar
+-- ve: cuánto se lee a esta distancia; a y c: cuánto lugar le queda hasta el borde y hasta el cartel
+local function asomarNombre(n, ve, a, c)
+	local si = ve > (n.entra and 0.35 or 0.65) and a > (n.entra and 1 or 6) and c > (n.entra and -2 or 3)
+	if not raiz:IsVisible() then n.entra, n.b = si, si and 1 or 0 return end
+	if n.entra == nil then n.entra, n.b = false, 0 end
+	if si == n.entra then return end
+	n.entra = si
+	n.filo = n.filo or {}
+	local desde = n.b
+	A.Ir(n.filo, 0.16, function(t)
+		n.b = desde + ((si and 1 or 0) - desde) * t
+		if n.f and n.a then n.f:SetAlpha(n.a * (n.v or 1) * n.b) n.f:SetShown(n.a * n.b > 0.02) end
+	end)
 end
 
 -- ---- la vista
@@ -721,6 +747,7 @@ local function correr(x, y, n, s)
 	end
 	return y
 end
+local lapiz, lapizMeta
 function M.Dibujar()
 	if not lienzo then return end
 	local s = v.s
@@ -728,7 +755,12 @@ function M.Dibujar()
 	lienzo:ClearAllPoints()
 	lienzo:SetPoint("TOPLEFT", eje, "CENTER", -v.x, v.y)
 	-- de lejos a cerca: cada dibujo tapa al anterior cuando ya se ve entero
-	local me, md, z = paso(s, 0.42, 0.55), paso(s, 0.85, 1), paso(s, 0.95, 1.3)
+	local me, md = paso(s, 0.42, 0.55), paso(s, 0.85, 1)
+	-- de lejos, todo pintado; de cerca, a lápiz lo que no pisaste. Se pasa de uno a otro de a poco, también con la rueda rápida, y nunca queda a medias
+	local z = s > (lapizMeta == 1 and 0.84 or 0.94) and 1 or 0
+	if not lapiz or not raiz:IsVisible() or not A.Prendido() or M.doblando then lapiz = z end
+	lapizMeta = z
+	z = lapiz
 	local este, kali = v.x > 1000, v.x < 1960
 	local function pon(n, a, si)
 		niveles[n]:SetShown(a > 0 and si)
@@ -748,19 +780,21 @@ function M.Dibujar()
 	for _, n in ipairs(nombres) do
 		local a, si = alfa[n.clase], false
 		if n.cabe then a = a * paso(s, n.cabe, n.cabe * 1.12) end
-		if a > 0.03 then
+		if a > 0.03 or n.entra ~= nil and n.b > 0.02 then
 			local x, y = (n.x - v.x) * s, (n.y - v.y) * s + (n.baja and n.baja * (11 + 4.5 * s) or 0)
 			si = x > ven[1] - RX - 90 and x < ven[3] - RX + 90 and y > ven[2] - RY - 12 and y < ven[4] - RY + 12
 			if si then
 				if not n.f then armar(n) end
 				y = correr(x, y, n, s)
 				n.f:SetPoint("CENTER", eje, "CENTER", x, -y)
-				n.a = a * asoma(x, y) * entero(x, y, n.ancho / 2, n.tam / 2)
-				n.f:SetAlpha(n.a * (n.v or 1))
-				si = n.a > 0.02
+				n.a = asoma(x, y)
+				asomarNombre(n, a, entero(x, y, n.ancho / 2, n.tam / 2))
+				n.f:SetAlpha(n.a * (n.v or 1) * n.b)
+				si = n.entra or n.a * n.b > 0.02
 			end
 		end
 		if n.f then n.f:SetShown(si) end
+		if not si and not (n.filo and A.Moviendo(n.filo)) then n.entra, n.a = nil, nil end
 	end
 	if yo.x then yo:SetPoint("CENTER", eje, "CENTER", (yo.x - v.x) * s, -(yo.y - v.y) * s) end
 	dibujarMarcas()
@@ -788,6 +822,7 @@ function M.Ir(x, y, s, ya)
 	if ya or not A.Prendido() or not raiz:IsVisible() then
 		viaje = nil
 		v.x, v.y, v.s = q.x, q.y, q.s
+		lapiz = nil
 		return M.Dibujar()
 	end
 	local W = ven[3] - ven[1]
@@ -1012,6 +1047,11 @@ function M.Hacer(padre)
 			local x, y = yo.x, yo.y
 			ponerYo()
 			if yo.x ~= x or yo.y ~= y then movio = true end
+		end
+		if lapiz and lapiz ~= lapizMeta then
+			local d = lapizMeta - lapiz
+			lapiz = lapiz + math.max(-dt / 0.55, math.min(dt / 0.55, d))
+			movio = true
 		end
 		if movio then M.Dibujar() end
 		local si = IsAltKeyDown() and mapa:IsMouseOver() and not M.doblando

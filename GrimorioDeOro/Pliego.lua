@@ -375,6 +375,12 @@ local function cuadro(t)
 	quieto.borde[2]:SetAlpha(math.max(0, math.sin(ab)))
 	quieto.borde[3]:SetAlpha(math.max(0, math.sin(ap)))
 	sombrear(ab, ap)
+	-- lo escrito en el libro se ve solo hasta donde llega el papel: lo va tapando al abrirse y lo descubre al plegarse
+	if F.alBorde then
+		local x = C.px2
+		if ap < DE_CANTO then for _, q in ipairs({ { "punta", C.x0 }, { "medio", C.px1 } }) do for _, y in ipairs({ C.y0, C.y1 }) do x = math.min(x, (punto(q[1], q[2], y, ab, ap))) end end end
+		F.alBorde(x)
+	end
 	for _, q in ipairs(tiras) do
 		local a = q.grupo == "solapa" and ab or ap
 		if a < DE_CANTO then
@@ -450,6 +456,7 @@ function F.Poner(si, fin, ya)
 	local era = esquina
 	local function doblar()
 		Z.sonar("hoja")
+		if F.alDoblar then F.alDoblar() end
 		armar()
 		if not si then -- el papel quieto queda debajo de las tiras, ya chico
 			abierta = false
@@ -490,11 +497,20 @@ end
 function F.Congelar(t)
 	if abierta or not t then
 		guardar()
-		if not abierta then ponerPapel() ponerPunta(esquina) end
+		if not abierta then
+			ponerPapel()
+			ponerPunta(esquina)
+			if F.alBorde then F.alBorde() end
+		end
 		M.doblando = nil
 		return
 	end
-	if not M.doblando then M.Parar() armar() M.doblando = true end
+	if not M.doblando then
+		M.Parar()
+		if F.alDoblar then F.alDoblar() end
+		armar()
+		M.doblando = true
+	end
 	cuadro(t)
 end
 function F.Hacer(padre)

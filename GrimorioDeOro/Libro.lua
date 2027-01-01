@@ -43,6 +43,16 @@ local function vecina(n, paso)
 	return L.ORDEN[math.floor(LUGAR[n]) + paso]
 end
 local COMO, paginas, tapas, actual = {}, {}, {}, "Inicio"
+-- de qué pestaña es la página abierta. El mapa es de la pestaña desde donde lo pediste; tus marcas, de ninguna
+local function capitulo()
+	local n = actual
+	if n == "Mis marcas" then
+		n = G.Mapa.DeDonde()
+		if not n then return end
+	end
+	return DENTRO[n] or n
+end
+L.Capitulo = capitulo
 local libro, hoja, WH, HH
 local visto = {} -- las páginas que ya se mostraron desde que se abrió el libro
 
@@ -517,6 +527,25 @@ local function subir(o, cuanto)
 	end
 	for i = 1, n do T[i]:SetFrameLevel(math.max(0, nivel[i] + cuanto)) end
 end
+-- Antes de levantar una página se anota el orden de todo lo que tiene; al apoyarla se vuelve a ese orden, aunque el juego lo haya cambiado en el medio
+-- (pasa al tocar el libro mientras la hoja gira). Sin esto, lo escrito en una mitad podía quedar encima de lo de la otra.
+local function recorrer(o, hace)
+	hace(o)
+	for _, h in ipairs({ o:GetChildren() }) do recorrer(h, hace) end
+end
+local function anotarOrden(p)
+	local b, T = hoja:GetFrameLevel(), {}
+	for _, q in ipairs({ p, p.der }) do recorrer(q.recorte, function(f) T[f] = f:GetFrameLevel() - b end) end
+	p.alturas = T
+end
+local function volverAlOrden(p)
+	local b, T = hoja:GetFrameLevel(), p.alturas
+	p.alturas = nil
+	if not T then return end
+	for _, q in ipairs({ p, p.der }) do recorrer(q.recorte, function(f)
+		if T[f] and f:GetFrameLevel() ~= b + T[f] then f:SetFrameLevel(math.max(0, b + T[f])) end
+	end) end
+end
 local PISO = 150 -- cada hoja que gira ocupa su piso, con lo escrito encima del papel
 -- ---- las lengüetas: cuando una pestaña tiene dos hojas, una lengüeta de cuero cosida a la hoja que las separa. De un lado dice adónde lleva y del otro, adónde vuelve.
 -- Mide 73 x 80: 29 salen del papel y 44 quedan sobre la página. Lo que sale del papel no entra en el recorte de la página, así que cada una tiene el suyo.
@@ -717,6 +746,7 @@ local function terminarPase()
 			if x.punta then subir((x.atras and p or p.der).recorte, -(100 + PISO * k)) end
 			recortar(p, 0, WH)
 			recortar(p.der, 0, WH)
+			volverAlOrden(p)
 			mostrar(p, p == x.entra)
 		end
 	end
@@ -921,6 +951,7 @@ local function pasar(sale, entra, por, atras)
 			pase.paginas[k] = p
 			if p then
 				mostrar(p, true)
+				anotarOrden(p)
 				subir((atras and p.der or p).recorte, 100 + PISO * k)
 				if punta then subir((atras and p or p.der).recorte, 100 + PISO * k) end -- va sobre el papel limpio que se destapa
 			end
@@ -1203,7 +1234,7 @@ end
 -- "Mi personaje" y "Mazmorras" se abren en la hoja que miraste la última vez
 local function ultimaDe(n)
 	if n ~= "Mi personaje" and n ~= "Mazmorras" then return n end
-	if (DENTRO[actual] or actual) == n and L.Abierto() then return actual end
+	if capitulo() == n and actual ~= "Mis marcas" and L.Abierto() then return actual end
 	if n == "Mazmorras" then return L.HojaDeMazmorras() end
 	return G.PJ and G.PJ.bolsas and "Bolsas y banco" or n
 end
@@ -1614,7 +1645,7 @@ function L.Refrescar(seco)
 		if tengo then A.Contar(libro.oro, antes and math.floor(antes * 100 + 0.5), math.floor(tengo * 100 + 0.5), function(c) libro.oro:SetText("Tenés  " .. G.Plata(c / 100)) end) else libro.oro:SetText("") end
 	end
 	local p = pagina(actual)
-	for n, b in pairs(tapas) do b:Elegir(n == (DENTRO[actual] or actual)) end
+	for n, b in pairs(tapas) do b:Elegir(n == capitulo()) end
 	libro.antes:Activar(vecina(actual, -1) ~= nil and not guarda.puesta)
 	libro.despues:Activar(vecina(actual, 1) ~= nil or guarda.puesta == true)
 	if not pase then acomodarPuntas() end
