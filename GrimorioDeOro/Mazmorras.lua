@@ -136,7 +136,7 @@ function X.Mejora(id, m)
 				local antes = r and E.puesto[r]
 				if suma and suma > 0.5 and not (antes and antes.id == id) then
 					v = { p = p, suma = suma, pega = sube, ranura = r, vacio = not (antes and antes.id) }
-					v.chica = not v.vacio and (sube and sube < G.POCO or not sube and suma / total < G.CASI) or nil
+					v.chica = G.EsCasi(v, E) or nil
 					v.tuya = (C_Item.GetItemCount(id, true) or 0) > 0 or nil
 					v.nivel = p.req > nivel and p.req or E.desde[id] -- la que hoy no podés usar o conseguir es para más adelante, igual que en Mi personaje
 					v.luego = v.nivel and true or nil

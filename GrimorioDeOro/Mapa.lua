@@ -2,7 +2,7 @@
 local _, G = ...
 local L, Z, A, K, M, F = G.Libro, G.Piezas_, G.Animar, G.Marcas, G.Atlas, G.Pliego
 local en = Z.en
-local MARGEN, D, H = Z.MARGEN, Z.DERECHA, Z.HOJA
+local MARGEN, H = Z.MARGEN, Z.HOJA
 local PAGINA = "Mis marcas"
 local X = {}
 G.Mapa = X
@@ -274,19 +274,19 @@ local function escribir(f, e, nueva)
 end
 local function hacerLista(p, x, y, w, filas, alto)
 	local q = { p = p, f = {}, filas = filas }
-	for k = 1, filas do q.f[k] = hacerNota(p, k, x, y + (k - 1) * alto, w, alto) end
+	for k = 1, filas + 1 do q.f[k] = hacerNota(p, k, x, y + (k - 1) * alto, w, alto) end
 	q.barra = Z.bajar(p, x + w + 4, y, filas * alto, function() L.Refrescar() end)
+	q.barra.Fluida(alto, q.f) -- el renglón de más entra mientras corre
 	Z.rueda(p, q.barra, nil)
 	listas[#listas + 1] = q
 	return q
 end
 
--- ---- lo que se puede hacer con la elegida. Va debajo del mapa plegado y, con la lámina abierta, debajo de las notas
+-- ---- lo que se puede hacer con la elegida. Va al pie de la hoja izquierda y, con la lámina abierta, debajo de las notas
 local pies = {}
 local function hacerPie(p, x, y, w)
 	local q = CreateFrame("Frame", nil, p)
 	local ancha = w > 300
-	q.x, q.y = x, y
 	q:SetPoint("TOPLEFT", x, -y)
 	q:SetSize(w, ancha and 120 or 116)
 	q.t = en(q, 0, 0, 17, Z.VINO, "LEFT", w - 40, nil, true)
@@ -316,7 +316,6 @@ local function hacerPie(p, x, y, w)
 		L.Refrescar()
 	end, 12)
 	local y2 = ancha and 84 or 68 -- en el papel abierto, el doblez pasa entre los dos renglones
-	q.y2 = y2
 	q.juego = Z.boton(q, 0, y2, 130, 24, "Mapa del juego", nil, function() G.VerEnJuego(T.ve and (T.ve.l or T.ve)) end, 12)
 	Z.ayuda(q.juego, "Mapa del juego", "Lo abre en esa zona. Al cerrarlo, vuelve el libro.")
 	q.pasar = Z.casilla(q, ancha and 144 or 0, ancha and y2 or y2 + 28, "Con mis marcas", function() return G.PJ.enElJuego end, function(v) G.MarcasEnJuego(v) end, 170, "Las dibuja también en el mapa del juego. Ahí, Alt + clic deja otra.")
@@ -326,7 +325,6 @@ end
 local function ponerPie(q)
 	local e = T.ve
 	local ancha = q:GetWidth() > 300
-	q:SetPoint("TOPLEFT", q.x, -(q.y - (ancha and not e and 74 or 0))) -- sin nada elegido, el botón sube a su lugar
 	local m = e and e.m
 	local suya = m and not m.clave and not m.quien -- una marca que dejaste vos: tiene el nombre que le quieras poner
 	local hay = e ~= nil and not e.zona
@@ -346,10 +344,6 @@ local function ponerPie(q)
 	end
 	q.sigue:SetShown(hay and not e.hecha)
 	q.sigue:refrescar()
-	if ancha then -- una zona entera no se sigue: lo de abajo sube
-		q.juego:SetPoint("TOPLEFT", 0, -(e and e.zona and 52 or q.y2))
-		q.pasar:SetPoint("TOPLEFT", 144, -(e and e.zona and 52 or q.y2))
-	end
 	q.sacar:SetShown(m ~= nil and not tema)
 	q.chinche:Llevar(tema and hay and e.l or nil)
 	q.pasar:refrescar()
@@ -371,7 +365,8 @@ local function hacer(p)
 	p.volver.t:SetPoint("RIGHT", 0, 0)
 	p.volver.i:ClearAllPoints()
 	p.orden = en(h, MARGEN + 200, 21, 12, Z.SUAVE, "RIGHT", H - 200)
-	hacerLista(h, MARGEN, 48, H, 8, 57)
+	hacerLista(h, MARGEN, 48, H, 6, 54)
+	hacerPie(h, MARGEN, 390, H)
 	-- sin marcas: cómo se hace una, con el dibujo que hay que buscar
 	local v = CreateFrame("Frame", nil, h)
 	v:SetPoint("TOPLEFT", MARGEN, -130)
@@ -382,10 +377,9 @@ local function hacer(p)
 	en(v, 0, 128, 12, Z.SUAVE, "CENTER", H):SetText("En recetas, instructores, misiones y vendedores.")
 	en(v, 0, 146, 12, Z.SUAVE, "CENTER", H):SetText("O en este mapa, con Alt + clic.")
 	p.vacia = { v }
-	-- la derecha: el mapa, y debajo lo que se puede hacer
+	-- la derecha: el mapa, a hoja entera
 	local raiz = M.Hacer(p)
 	F.Hacer(raiz)
-	local pie = hacerPie(p, D, 384, H)
 	-- lo escrito en el papel de la lámina abierta
 	local C = M.CAJA
 	local q = CreateFrame("Frame", nil, raiz)
@@ -434,13 +428,11 @@ local function hacer(p)
 		q:SetShown(si)
 		q:SetAlpha(si and 0 or 1)
 		h:SetShown(not si)
-		pie:SetShown(not si)
 		if L.Actual() == PAGINA then L.Refrescar(true) end
 	end
 	function F.alPlegar()
 		q:Hide()
 		h:Show()
-		pie:Show()
 	end
 	-- Alt + clic deja una marca donde quieras
 	function M.alAlt(ux, uy)
@@ -501,6 +493,7 @@ local function refrescar(p)
 		local desde = q.barra.ajustar(#T, q.filas)
 		for k, f in ipairs(q.f) do
 			local e = T[desde + k]
+			if not q.barra.Cabe(k) then e = nil end
 			f:SetShown(e ~= nil)
 			if e then
 				escribir(f, e, not tema and visto.ya and not visto[e.clave])

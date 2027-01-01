@@ -28,9 +28,13 @@ function G.Espera(m)
 	if not E or m.efecto then return end
 	if m.luego then
 		if G.NivelDe(m) - P.nivel > 10 then return end
-		for _, x in ipairs(E.mejores) do
-			if x.ranura == m.ranura and not x.casi and not x.efecto and x.p.id ~= m.p.id and (x.pega or x.suma >= G.CASI * E.total) then return "Hasta entonces te sirve " .. G.Con(x.p.nombre, x.p.id) .. "." end
-		end
+		-- primero lo que puedas conseguir hoy; una misión muy por encima de tu nivel, solo si no hay otra cosa
+		local T = {}
+		for _, x in ipairs(E.mejores) do T[#T + 1] = x end
+		for _, x in ipairs(E.por[m.ranura] or {}) do if x.facil >= 0.5 then T[#T + 1] = x end end
+		for vuelta = 1, 2 do for _, x in ipairs(T) do
+			if x.ranura == m.ranura and (vuelta == 2 or not G.MuyArriba(x)) and not x.casi and not x.efecto and x.p.id ~= m.p.id then return "Hasta entonces te sirve " .. G.Con(x.p.nombre, x.p.id) .. "." end
+		end end
 		return
 	end
 	if m.tuya then return end
@@ -39,11 +43,14 @@ function G.Espera(m)
 	for _, o in ipairs(E.luego[m.ranura] or {}) do
 		local n = G.NivelDe(o) - P.nivel
 		if not o.azar and (n > 5 or x and G.NivelDe(o) > G.NivelDe(x)) then break end
-		if not o.efecto and camino(o) and alcanza(o) and o.suma >= 1.5 * m.suma and o.suma - m.suma >= G.CASI * E.total and ((o.precio or 0) == 0 or o.precio <= P.dinero) and n <= 5 and (not x or G.NivelDe(o) == G.NivelDe(x) and o.suma > x.suma) then x = o end
+		if not o.efecto and camino(o) and alcanza(o) and o.suma >= 1.5 * m.suma and o.suma - m.suma >= G.CASI * (G.Contra(m) + m.suma) and ((o.precio or 0) == 0 or o.precio <= P.dinero) and n <= 5 and (not x or G.NivelDe(o) == G.NivelDe(x) and o.suma > x.suma) then x = o end
 	end
 	if not x then return end
 	local n, otra = G.NivelDe(x) - P.nivel, G.Con(x.p.nombre, x.p.id)
-	return "En " .. niveles(n) .. " podés " .. (x.desde and "conseguir " or "usar ") .. otra .. ", que es mucho mejor. Si esta te cuesta conseguirla, esperá.", "En " .. niveles(n) .. ", " .. otra .. " es mucho mejor.", x
+	local antes = G.Contra(m) + m.suma
+	local mas = (G.Contra(x) + x.suma) / math.max(1, antes) - 1
+	local rinde = mas >= 2 and "rinde el triple" or mas >= 1 and "rinde el doble" or "rinde un " .. math.floor(mas * 100 + 0.5) .. "% más"
+	return "En " .. niveles(n) .. " podés " .. (x.desde and "conseguir " or "usar ") .. otra .. ", que " .. rinde .. " que esta. Si esta te cuesta conseguirla, esperá.", "En " .. niveles(n) .. ", " .. otra .. " " .. rinde .. " que esta.", x
 end
 
 local DICE = { ["Fuerza"] = "Tus golpes pegan más fuerte.", ["Agilidad"] = "Más daño y más golpes críticos.", ["Intelecto"] = "Más maná y más hechizos críticos.", ["Aguante"] = "Más salud: aguantás más golpes.", ["Armadura"] = "Reduce el daño de los golpes físicos. No sirve contra la magia.",
@@ -79,10 +86,15 @@ end
 -- ---- tu personaje en 3D, sobre el fondo de su raza. Un modelo no acompaña a la hoja cuando se da vuelta: aparece al apoyarse.
 local function figura(p, x, y, ancho, alto)
 	local m = Z.marco(p, x, y, ancho, alto, "2A1808", 1, "B08A48")
-	local a, b = math.floor((ancho - 8) * 0.78), math.floor((alto - 8) * 0.72)
+	-- el fondo son cuatro dibujos que juntos miden 318 × 332, guardados más angostos de lo que son (una rueda es redonda a 1,25 de ancho). Crecen parejo hasta cubrir el recuadro, y lo que sobra se recorta a los dos lados
+	local W, H_ = ancho - 8, alto - 8
+	local e = math.max(W / 318 / 1.25, H_ / 332)
+	local ex = e * 1.25
+	local u, v = (318 - W / ex) / 2, (332 - H_ / e) / 2
+	local a, b = (256 - u) * ex, (256 - v) * e
 	local raza = select(2, UnitRace("player")) or "Orc"
-	for k, q in ipairs({ { 4, 4, a, b, 1, 1 }, { 4 + a, 4, ancho - 8 - a, b, 0.6, 1 }, { 4, 4 + b, a, alto - 8 - b, 1, 0.55 }, { 4 + a, 4 + b, ancho - 8 - a, alto - 8 - b, 0.6, 0.55 } }) do
-		local t = Z.imagen(m, "Interface\\DressUpFrame\\DressUpBackground-" .. raza .. k, "BORDER", 0, q[5], 0, q[6])
+	for k, q in ipairs({ { 4, 4, a, b, u / 256, 1, v / 256, 1 }, { 4 + a, 4, W - a, b, 0, (62 - u) / 64, v / 256, 1 }, { 4, 4 + b, a, H_ - b, u / 256, 1, 0, (76 - v) / 128 }, { 4 + a, 4 + b, W - a, H_ - b, 0, (62 - u) / 64, 0, (76 - v) / 128 } }) do
+		local t = Z.imagen(m, "Interface\\DressUpFrame\\DressUpBackground-" .. raza .. k, "BORDER", q[5], q[6], q[7], q[8])
 		Z.poner(t, q[1], q[2], q[3], q[4])
 		t:SetVertexColor(0.9, 0.72, 0.5)
 	end
@@ -179,24 +191,22 @@ local function hacer(p)
 		end)
 		p.num[k]:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
-	p.pie = en(p, M, 483, 11, Z.SUAVE, "LEFT", H - 150, 2)
-	p.pie:SetText("La flecha verde marca un espacio con una mejora. Al tocarlo, la ves a la derecha.")
+	p.pie = Z.pregunta(p, M + H - 21, 17, "La flecha verde")
+	p.pie:Mostrar(M + H - 21, "Marca un espacio con una mejora. Al tocarlo, la ves a la derecha.")
 
 	p.t = Z.titulo(p, D, "")
-	p.todo = Z.boton(p, D + H - 110, 14, 110, 23, "Todo el equipo", nil, function()
+	p.todo = Z.volver(p, D + H, "Todo el equipo", function()
 		p.ranura = nil
 		p.barra.n = 1
 		L.Refrescar()
-	end, 11)
-	local function cual(si) return function()
-		G.PJ.despues = si or nil
+	end)
+	local function cual(k)
+		G.PJ.despues = k == 2 or nil
 		p.barra.n = 1
 		L.Refrescar()
-	end end
-	p.hoy = Z.boton(p, D, 47, 88, 23, "Para hoy", nil, cual(false), 12)
-	Z.ayuda(p.hoy, "Para hoy", "Lo que ya podés usar con tu nivel.")
-	p.luego = Z.boton(p, D + 92, 47, 124, 23, "Más adelante", nil, cual(true), 12)
-	Z.ayuda(p.luego, "Más adelante", "Lo que vas a poder usar o conseguir al subir de nivel, y si conviene esperarlo.")
+	end
+	p.cuando = Z.indice(p, D, 46, 216, 27, { { "Para hoy", "Lo que ya podés usar con tu nivel." }, { "Más adelante", "Lo que vas a poder usar o conseguir al subir de nivel, y si conviene esperarlo." } }, cual, nil, 13)
+	p.hoy, p.luego = p.cuando.b[1], p.cuando.b[2]
 	p.filtro = Z.lista(p, D + 222, 47, H - 250, function() return FILTROS end, function() return G.PJ.filtro or 1 end, function(v)
 		G.PJ.filtro = v > 1 and v or nil
 		p.barra.n = 1
@@ -222,10 +232,12 @@ local function hacer(p)
 	f:HookScript("OnEnter", function() a:GetScript("OnEnter")(a) end)
 	f:HookScript("OnLeave", function() a:GetScript("OnLeave")(a) end)
 	f.lamina = a
-	f.med = Z.medallon(a.g, 16, 30, 96, "Frame")
-	f.t = en(a.g, 126, 14, 12, "FFD100", "LEFT", 200)
-	f.n = en(a.g, 126, 30, 20, "FFFFFF", "LEFT", H - 126 - 122)
+	f.med = Z.objeto(a.g, 16, 28, 98)
+	f.t = en(a.g, 126, 13, 12, "FFD100", "LEFT", 200)
+	f.n = en(a.g, 126, 28, 20, "FFFFFF", "LEFT", H - 126 - 122)
+	f.raya = Z.medida(a.g, 126, 57, 170, 12)
 	f.cu = en(a.g, 126, 57, 17, "7CFF6A", "LEFT", H - 126 - 20)
+	f.gana = en(a.g, 126, 72, 12, "7CFF6A", "LEFT", H - 126 - 16)
 	f.d = en(a.g, 126, 82, 14, "FFFFFF", "LEFT", H - 126 - 16)
 	f.d1 = en(a.g, 126, 101, 12, "E8D8B0", "LEFT", H - 126 - 140, 3)
 	f.vieja, f.de, f.nueva = Z.icono(a.g, 30, H - 112, 18), Z.deEsta(a.g, H - 78, 24, 20), Z.icono(a.g, 36, H - 54, 15)
@@ -234,25 +246,26 @@ local function hacer(p)
 	f:Explicar(function(self) G.Porque.Pieza(self.mejora) end)
 	p.m[1] = f
 	local y = ARRIBA + ALTO_MEJOR + 6
-	for k = 2, 6 do
+	for k = 2, 7 do -- el último entra solo mientras la lista corre
 		local f = renglon(p, k + 1, D, y + (k - 2) * ALTO_FILA, H, ALTO_FILA - 2)
 		f.vieja, f.de, f.nueva = Z.icono(f, 26, 7, 12), Z.deEsta(f, 38, 16, 18), Z.icono(f, 36, 61, 7)
 		f.n = en(f, 106, 6, 15, Z.TINTA, "LEFT", H - 106 - 70)
 		-- de dónde sale: con su signo si es una misión o una mazmorra; si no, en palabras
 		f.placas = { Z.placa(f), Z.placa(f) }
 		f.d = en(f, 106, 28, 12, Z.SUAVE, "LEFT", H - 106 - 20)
-		f.flechas = Z.flechas(f, H - 8, 7, 17)
-		-- en un arma, cuánto suma a todo tu daño, sin tener que apuntarla
-		f.por = en(f, H - 114, 8, 14, Z.VERDE, "RIGHT", 50)
+		-- cuánto más rinde que la tuya, en número y en barra
+		f.mas = en(f, H - 108, 7, 15, Z.VERDE, "RIGHT", 100)
+		f.raya = Z.medida(f, H - 82, 31, 74, 7)
 		f.c = Z.etiqueta(f, H - 126, 27, 120, 17, 11, nil, "RIGHT")
 		f.c:EnableMouse(false)
 		-- solo una indicación: el arma es la que es, y aprender a usarla cuesta poco
-		f.sabe = en(f, H - 126, 29, 11, "8A5A00", "RIGHT", 120)
+		f.sabe = en(f, H - 212, 28, 11, "8A5A00", "RIGHT", 122)
 		f:SetScript("OnClick", tocada)
 		f:Explicar(function(self) G.Porque.Pieza(self.mejora) end)
 		p.m[k] = f
 	end
 	p.barra = Z.bajar(p, D + H + 4, y, 5 * ALTO_FILA - 2, function() L.Refrescar() end)
+	p.barra.Fluida(ALTO_FILA, { select(2, unpack(p.m)) })
 	Z.rueda(p, nil, p.barra)
 	-- conviene esperar: una sola vez, arriba de todo y con el nombre de la que viene. Cuando está, lo demás baja
 	local w = Z.marco(p, D, ARRIBA - 2, H, ALTO_ESPERA, "FFE9A0", 0.6, "8A5A10", "Button")
@@ -304,6 +317,7 @@ local function delHueco(E, r)
 	end
 	for _, m in ipairs(E.luego[r] or {}) do if camino(m) and alcanza(m) then luego = luego + 1 if cuantas == 4 then F[#F + 1] = m end end end
 	for k, m in ipairs(casi) do if k <= 5 then F[#F + 1] = m end end
+	if cuantas ~= 4 then G.QuePuedas(F) end
 	return F, hoy, efectos, luego
 end
 -- "en 3 niveles": cuándo la vas a poder usar
@@ -316,7 +330,7 @@ local function origen(m, a, nivel)
 		P[1] = { "mision", a.nombre, function() L.VerPasos(m.p.id, a.mision) end }
 		local maz = a.maz or a.mision and G.Misiones.Mazmorra(a.mision)
 		if maz then P[2] = { maz.banda and "banda" or "mazmorra", maz.nombre, function() L.VerMazmorra(maz, nil, "misiones", nil, a.mision) end } end
-		d = ((a.nivel or 0) > 0 and "Nivel " .. a.nivel .. ". " or "") .. (s and G.Misiones.Cuantas(s) or "No la hiciste todavía.") .. ((a.desde or 0) > nivel and " Se toma desde el nivel " .. a.desde .. "." or (a.nivel or 0) > nivel + 2 and " Todavía es difícil para tu nivel." or "") .. (a.grupo and " Andá en grupo." or "")
+		d = ((a.nivel or 0) > 0 and "Nivel " .. a.nivel .. ". " or "") .. (s and G.Misiones.Cuantas(s) or "No la hiciste todavía.") .. ((a.desde or 0) > nivel and " Se toma desde el nivel " .. a.desde .. "." or (a.nivel or 0) > nivel + 2 and (a.grupo and "" or " Vas a necesitar ayuda.") or "") .. (a.grupo and " Andá en grupo." or "")
 	elseif a.maz and a.quien then
 		local j = G.Mazmorras.JefeDe(m.p.id)
 		P[1] = { a.maz.banda and "banda" or "mazmorra", a.maz.nombre, function() if j and j.maz == a.maz then G.AbrirJefe(m.p.id) else L.VerMazmorra(a.maz) end end }
@@ -331,8 +345,7 @@ local function refrescar(p)
 	if not R then return end
 	p.rama:refrescar()
 	p.filtro:refrescar()
-	p.hoy:Estado(not G.PJ.despues and "1C6B22" or nil)
-	p.luego:Estado(G.PJ.despues and "1C6B22" or nil)
+	p.cuando:Poner(G.PJ.despues and 2 or 1)
 	p.bolsas:Poner(L.EquipoAbierto() and "Cerrar equipo" or "Cambiar equipo")
 	p.nombre:SetText(R.P.nombre)
 	local E = R.equipo
@@ -403,11 +416,13 @@ local function refrescar(p)
 			if top then sumar(top) end
 		end
 		G.Motor.ordenar(F, function(x, y) if que == 4 and x.azar ~= y.azar then return y.azar == true end if que == 4 and G.NivelDe(x) ~= G.NivelDe(y) then return G.NivelDe(x) < G.NivelDe(y) end if que == 4 then return x.suma > y.suma end return G.Prioridad(x) > G.Prioridad(y) end)
+		if que ~= 4 then G.QuePuedas(F) end
 	end
-	p.luego:Poner("Más adelante" .. (p.ranura and luego > 0 and " (" .. luego .. ")" or ""), G.PJ.despues and "1C6B22" or nil)
+	p.cuando:Nombre(2, "Más adelante" .. (p.ranura and luego > 0 and " (" .. luego .. ")" or ""))
+	p.cuando:Poner(G.PJ.despues and 2 or 1)
 	-- entre el título y el borde, o el botón que lo comparte
 	local ocupa = math.ceil(p.t:GetUnboundedStringWidth()) + 14
-	Z.poner(p.dice, D + ocupa, 20, H - ocupa - (p.ranura and 118 or 0), 14)
+	Z.poner(p.dice, D + ocupa, 20, H - ocupa - (p.ranura and p.todo.ancho + 10 or 0), 14)
 	p.dice:SetText(not p.ranura and "" or atrasado and "Recalculando..." or que == 4 and ""
 		or hoy > 0 and (hoy == 1 and "Una mejora" or hoy .. " mejoras")
 		or efectos > 0 and "Valen por su efecto" or vacio and "" or #F > 0 and "Casi igual a lo tuyo" or "")
@@ -433,7 +448,7 @@ local function refrescar(p)
 		w.id, w.dice = x.id, dice
 		-- si el nombre es largo, se queda con el lugar: cuánto mejora se lee al abrirla
 		local nivel = "Nivel " .. G.NivelDe(viene)
-		for _, v in ipairs({ nivel .. ", " .. (G.CuantoDe(viene, E.total):gsub("^M", "m")), nivel }) do
+		for _, v in ipairs({ nivel .. ", " .. (G.CuantoDe(viene):gsub("^%u", string.lower)), nivel }) do
 			w.v:SetText(v)
 			w.n.ancho = H - 46 - math.ceil(w.v:GetUnboundedStringWidth())
 			w.n:SetWidth(w.n.ancho)
@@ -446,11 +461,16 @@ local function refrescar(p)
 	p.barra.Mover(ARRIBA + baja + ALTO_MEJOR + 6, 5 * ALTO_FILA - 2)
 	Z.poner(p.extra, D, ARRIBA + baja + ALTO_MEJOR + 14 + (#F - 1) * ALTO_FILA, H, 46)
 	-- la primera no se mueve: la barra pasa las demás
-	local desde = p.barra.ajustar(math.max(0, #F - 1), #p.m - 1)
-	local punta = vacio and que ~= 4 and F[1] and not F[1].efecto and F[1].suma or nil
+	local desde = p.barra.ajustar(math.max(0, #F - 1), 5)
+	-- la barra más larga de la lista. En un espacio, todas contra la misma; entre espacios distintos, cada una contra la suya, hasta el triple
+	local tope = 0.01
+	for _, m in ipairs(F) do
+		local base, rinde = G.Contra(m)
+		if not m.efecto then tope = math.max(tope, p.ranura and base + m.suma or 1 + math.min(2, rinde or 0)) end
+	end
 	for k, f in ipairs(p.m) do
 		local lugar = k == 1 and 1 or desde + k
-		local m = F[lugar]
+		local m = p.barra.Cabe(k - 1) and F[lugar] or nil
 		f:SetShown(m ~= nil)
 		if m then
 			local x, grande = m.p, k == 1
@@ -463,27 +483,16 @@ local function refrescar(p)
 			f.vieja:SetAlpha(lleva and 1 or 0.6)
 			Z.nombre(f.n, G.Con(x.nombre, x.id), grande and 20 or 15, grande, 14, 13)
 			f.n:SetTextColor(Z.hex((grande and CLARO or Z.CALIDAD)[x.calidad] or grande and "FFFFFF" or Z.TINTA))
-			local cuanto, c = G.CuantoDe(m, E.total)
-			-- con el espacio vacío todas suman: lo que ayuda a elegir es cuál es mejor que cuál
-			if punta and not m.efecto and not m.pega then
-				local q = m.suma / math.max(0.01, punta)
-				cuanto, c = lugar == 1 and (m.facil >= 0.5 and "La que te sugiero" or "La que más aporta") or q > 1.1 and "Aporta más" or q >= 0.75 and "Buena opción" or "Aporta menos", lugar == 1 and "2F8A36" or q >= 0.75 and "2A6CB8" or "6A6A6A"
-			end
+			local cuanto, c = G.CuantoDe(m)
+			local base, rinde = G.Contra(m)
 			-- un anillo, un abalorio o un arma va en dos espacios: si en el otro suma más, se dice, en vez de otra medida para la misma pieza
 			local mejor, aca = p.ranura and not m.efecto and not m.luego and G.Mazmorras.Mejora(x.id) or nil, cuanto
-			if mejor and mejor.ranura ~= m.ranura and mejor.suma > m.suma and MEJOR_EN[mejor.ranura] and G.CuantoDe(mejor, E.total) ~= G.CuantoDe(m, E.total) then
+			if mejor and mejor.ranura ~= m.ranura and mejor.suma > m.suma and MEJOR_EN[mejor.ranura] and G.CuantoDe(mejor) ~= G.CuantoDe(m) then
 				for _, o in ipairs(E.mejores) do if o == m then mejor = nil end end -- la que se aconseja justo para acá
 				if mejor then cuanto, c = MEJOR_EN[mejor.ranura], m.casi and "6A6A6A" or "2A6CB8" end
 			else mejor = nil end
-			-- cuánto mejora, en flechas: las mismas medidas de siempre (Vestir.lua)
-			local parte, sube = m.suma / math.max(1, E.total), 0
-			if m.efecto then cuanto, c = "Efecto especial", "1F8080"
-			elseif aca ~= "Casi igual" then
-				if punta and not m.pega then sube = m.suma >= 1.1 * punta and 3 or m.suma >= 0.75 * punta and 2 or 1 if lugar == 1 then sube = 3 end
-				elseif m.pega then sube = m.pega >= G.CLARO and 3 or m.pega >= 0.05 and 2 or 1
-				else sube = parte >= 0.08 and 3 or parte >= 0.03 and 2 or 1 end
-			end
-			f.cuanto, f.sube = cuanto, sube
+			local sube = not m.efecto and aca ~= "Casi igual"
+			f.cuanto, f.sube, f.rinde = aca, sube, rinde
 			-- los números, al pasar el cursor: lo que ganás en verde y lo que perdés en rojo
 			local C, cambios = G.Cambios(x.st, v and v.st, E.rama.peso), {}
 			for j = #C, 1, -1 do if C[j].n == "rap" and x.st.ap then table.remove(C, j) end end
@@ -501,7 +510,30 @@ local function refrescar(p)
 				f.lamina:Arte(maz or "mapa")
 				f.med:Poner(C_Item.GetItemIconByID(x.id))
 				f.t:SetText((nivel and nivel .. ", " .. cuando(m, R.P.nivel) or "La mejor para vos") .. (p.ranura and "" or " · " .. G.NombreRanura[m.ranura]))
-				f.cu:SetTextColor(Z.hex(m.efecto and "7FE0E0" or sube > 0 and "7CFF6A" or "D8D0C0"))
+				f.cu:SetTextColor(Z.hex(m.efecto and "7FE0E0" or sube and "7CFF6A" or "D8D0C0"))
+				f.raya:Hide()
+				local gana = {}
+				if not m.efecto then
+					f.raya:Poner(base, m.suma, base + m.suma)
+					-- lo que ganás y lo que perdés, lo que más pesa primero
+					if m.pega and not (m.vacio and m.ranura ~= 17) and math.floor(m.pega * 100 + 0.5) > 0 then gana[1] = "+" .. math.floor(m.pega * 100 + 0.5) .. "% de tu daño total" end
+					for j, d in ipairs(C) do if j <= (gana[1] and 2 or 4) then gana[#gana + 1] = "|cff" .. (d.sube and "7CFF6A" or "FF8A7A") .. d.t .. "|r" end end
+				end
+				Z.mejor(f.gana, table.concat(gana, "  "), table.concat(gana, "  ", 1, math.max(0, #gana - 1)))
+				-- un nombre largo va en dos renglones: lo de abajo baja, y nada se tapa
+				local dos = f.n.renglones == 2 and f.n:GetStringHeight() > 20
+				local b = dos and 3 or 0
+				f.t:SetPoint("TOPLEFT", 126, dos and -12 or -13)
+				f.n:SetPoint("TOPLEFT", 126, dos and -26 or f.n.renglones and -33 or -28)
+				f.raya:SetPoint("TOPLEFT", 126, -58 - b)
+				f.gana:SetPoint("TOPLEFT", 126, -73 - (dos and 2 or 0))
+				local x1 = m.efecto and 126 or 304
+				f.cu.ancho = H - x1 - 10
+				f.cu:SetWidth(f.cu.ancho)
+				f.cu:SetPoint("TOPLEFT", x1, (m.efecto and -57 or -51) - b) -- centrado con la barra, sin tocar el renglón de abajo
+				f.d:SetPoint("TOPLEFT", 126, (m.efecto and -82 or -88) - (dos and 2 or 0))
+				f.d1:SetPoint("TOPLEFT", 126, (m.efecto and -101 or -105) - (dos and 1 or 0))
+				if not m.efecto and not rinde then cuanto = G.SinTuya(m) end
 				f.cu:SetText(cuanto .. (noSabe and "  |cffFFC23A(no sabés usarla)|r" or ""))
 				local u = P[#P]
 				Z.mejor(f.d, u and u[2] or sale, u and u[2] or a.t)
@@ -514,37 +546,50 @@ local function refrescar(p)
 				f.boton:Poner(u and (u[1] == "mision" and "Ver misión" or "Entrar") or "Cómo lograrlo")
 			else
 				f.c:Poner(cuanto, c)
-				f.c:SetShown(sube == 0)
-				f.flechas:SetShown(sube > 0)
-				f.flechas:Poner(sube)
-				f.sabe:SetText(sube > 0 and (noSabe and "No sabés usarla" or mejor and cuanto) or "")
-				local por = sube > 0 and m.pega and not punta and aca:match("%+?%d+%%")
-				f.por:SetText(por or "")
-				f.n.ancho = H - 106 - 70 - (por and 50 or 0)
-				f.n:SetWidth(f.n.ancho)
-				Z.nombre(f.n, G.Con(x.nombre, x.id), 15, false, 14, 13)
-				local x0, libre = 106, H - 106 - 8 - ((sube == 0 or f.sabe:GetText() ~= "") and 122 or 0)
+				f.c:SetShown(m.efecto == true)
+				f.raya:Hide()
+				if not m.efecto then
+					if p.ranura then f.raya:Poner(base, m.suma, tope) elseif rinde then f.raya:Poner(1, math.min(2, rinde), tope) else f.raya:Poner(0, 1, 1) end
+				end
+				f.mas:SetText(m.efecto and "" or rinde and aca or G.SinTuya(m))
+				f.mas:SetTextColor(Z.hex(sube and Z.VERDE or "6A6A6A"))
+				f.sabe:SetText(m.efecto and "" or noSabe and "No sabés usarla" or mejor and cuanto or "")
+				local function nombrar()
+					f.n.ancho = H - 106 - 20 - (f.mas:GetText() ~= "" and math.ceil(f.mas:GetUnboundedStringWidth()) or 0)
+					f.n:SetWidth(f.n.ancho)
+					Z.nombre(f.n, G.Con(x.nombre, x.id), 15, false, 14, 13)
+				end
+				nombrar()
+				if not rinde and select(2, f.n:GetFont()) < 12 then -- un nombre muy largo: alcanza la barra llena
+					f.mas:SetText("")
+					nombrar()
+				end
+				local x0, libre = 106, H - 106 - 8 - (m.efecto and 122 or 84 + (f.sabe:GetText() ~= "" and math.ceil(f.sabe:GetUnboundedStringWidth()) + 8 or 0))
 				f.d.ancho = libre
 				f.d:SetWidth(libre)
 				local antes = nivel and "|cff5E2C94" .. nivel .. "|r   " or ""
 				if #P > 0 then
 					f.d:SetText(antes)
 					if nivel then x0 = x0 + math.ceil(f.d:GetUnboundedStringWidth()) + 4 end
-				else Z.mejor(f.d, antes .. sale .. (falta and ". " .. falta or ""), antes .. a.t .. (falta and ". " .. falta or ""), antes .. sale, antes .. a.t) end
+				else Z.mejor(f.d, antes .. sale .. (falta and ". " .. falta or ""), antes .. a.t .. (falta and ". " .. falta or ""), antes .. sale, antes .. a.t, antes .. (a.t:gsub("^(Lo vende %S+) .+", "%1"):gsub("de jugador contra jugador", "JcJ"))) end
 				local fin = 106 + libre
+				-- si las dos no entran con una letra que se lea, queda escrita la misión y el lugar es solo su dibujo
+				local a1, a2 = P[1] and f.placas[1]:Mide(P[1][2]), P[2] and f.placas[2]:Mide(P[2][2])
+				local entra = fin - x0 - 6
+				local sobra = a2 and (a1 + a2 - 50) * 0.92 > entra - 50 and (P[1][1] == "mision" and 2 or 1)
 				for j, b in ipairs(f.placas) do
 					local q = P[j]
 					if q then
 						Z.poner(b, x0, 27, 100, 16)
-						x0 = x0 + b:Poner(q[1], q[2], P[j + 1] and (fin - x0) * 0.56 or fin - x0, q[3]) + 6
+						x0 = x0 + b:Poner(q[1], q[2], sobra == j and 20 or sobra == 2 and entra - 20 or P[j + 1] and entra * a1 / (a1 + a2) or fin - x0, q[3]) + 6
 					else b:Hide() end
 				end
 			end
-			f.notas = { (m.efecto and "" or cuanto .. ". ") .. "Se compara con " .. (v and v.link and v.nombre or "el espacio vacío") .. "." }
+			f.notas = { m.efecto and "Se compara con " .. (v and v.link and v.nombre or "el espacio vacío") .. "." or G.FraseDe(m, v and v.nombre or "la que llevás") .. "." }
 			if #cambios > 0 and not m.efecto then table.insert(f.notas, 1, table.concat(cambios, "  ")) end
 			if det and det ~= "" then f.notas[#f.notas + 1] = det end
 			if espera then f.notas[#f.notas + 1] = espera end
-			if mejor then f.notas[#f.notas + 1] = "Acá: " .. aca:lower() .. ". En " .. G.NombreRanura[mejor.ranura]:lower() .. ": " .. G.CuantoDe(mejor, E.total):lower() .. "." end
+			if mejor then f.notas[#f.notas + 1] = "Acá: " .. aca:lower() .. ". En " .. G.NombreRanura[mejor.ranura]:lower() .. ": " .. G.CuantoDe(mejor):lower() .. "." end
 			local arriba = not p.ranura and que ~= 4 and F[lugar - 1]
 			if arriba and arriba.tuya and not m.tuya and m.suma > 1.2 * arriba.suma then f.notas[#f.notas + 1] = "Mejora más que la de arriba, pero esa ya la tenés: por eso va primero." end
 			for _, d in ipairs(C) do if d.tope then f.notas[#f.notas + 1] = "Ya llegaste al tope de " .. G.NombreNumero[d.n] .. ": casi no te suma." end end
@@ -571,7 +616,7 @@ local function refrescar(p)
 		O = {}
 		for k = 1, math.min(5, #N) do O[k] = (NOMBRE[N[k][1]] or G.NombreNumero[N[k][1]]) .. (N[k][1] == "hit" and " (hasta su tope)" or "") end
 	end
-	if p.ranura and G.PegaCon(peso, p.ranura) then return p.mido:Mostrar(D + H - 21, "Sumo el daño del arma, su velocidad, los atributos y el efecto especial, si se pudo medir, y lo comparo con todo tu daño. Es una estimación. Menos de un 3% es casi igual; desde un 10%, la diferencia es clara.") end
-	p.mido:Mostrar(D + H - 21, (peso.subiendo and "Subiendo de nivel con " or "Con ") .. E.rama.nombre .. ": primero " .. table.concat(O, ", después ", 1, 2) .. (O[3] and ", " .. table.concat(O, ", ", 3) or "") .. ". Si perdés algo importante, las demás mejoras cuentan la mitad. Los efectos especiales no se calculan.\n\nLas flechas dicen cuánto mejora: tres es mucho.")
+	if p.ranura and G.PegaCon(peso, p.ranura) then return p.mido:Mostrar(D + H - 21, "Sumo el daño del arma, su velocidad, los atributos y el efecto especial, si se pudo medir, y lo comparo con el arma que llevás. Es una estimación. Marrón es lo que da la tuya; verde, lo que agrega la nueva. Menos de un 10% es casi igual.") end
+	p.mido:Mostrar(D + H - 21, (peso.subiendo and "Subiendo de nivel con " or "Con ") .. E.rama.nombre .. ": primero " .. table.concat(O, ", después ", 1, 2) .. (O[3] and ", " .. table.concat(O, ", ", 3) or "") .. ". Si perdés algo importante, las demás mejoras cuentan la mitad. Los efectos especiales no se calculan.\n\nCada pieza se compara con la que llevás en ese espacio. Marrón es lo que da la tuya; verde, lo que agrega la nueva. Menos de un 10% es casi igual.")
 end
 L.Pagina("Mi personaje", hacer, refrescar)

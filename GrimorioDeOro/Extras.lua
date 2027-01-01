@@ -19,7 +19,7 @@ local function hacerHoja()
 	f.t = en(h, 16, 12, 20, Z.VINO, "LEFT", 380, nil, true)
 	f.d = en(h, 16, 40, 12, Z.TINTA, "LEFT", 428, 2)
 	f.f = {}
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do -- el último entra solo mientras la lista corre
 		local r = renglon(h, k, 12, 74 + (k - 1) * 38, 418, 37)
 		r.icono = Z.icono(r, 26, 6, 5)
 		r.caja = CreateFrame("Frame", nil, r)
@@ -40,6 +40,7 @@ local function hacerHoja()
 		f.f[k] = r
 	end
 	f.barra = Z.bajar(h, 434, 74, 304, function() f:Refrescar() end)
+	f.barra.Fluida(38, f.f)
 	Z.rueda(h, f.barra, f.barra)
 	f.si = Z.boton(f, 20, 420, 300, 28, "", nil, function()
 		if f.datos.nada then return end
@@ -63,7 +64,7 @@ local function hacerHoja()
 		self.no:Poner(D.no or "Cerrar")
 		local desde = self.barra.ajustar(#D.filas, FILAS)
 		for k, r in ipairs(self.f) do
-			local e = D.filas[desde + k]
+			local e = self.barra.Cabe(k) and D.filas[desde + k] or nil
 			r:SetShown(e ~= nil)
 			if e then
 				r.id, r.link, r.hacer, r.marca = e.id, e.link, e.hacer, e.marca
@@ -91,7 +92,7 @@ local function hacerHoja()
 			end
 		end
 	end
-	f:SetScript("OnHide", function() Z.sonar("cerrar") end)
+	G.Animar.Suena(f, "cerrar")
 	_G.GrimorioDeOroHoja = f
 	table.insert(UISpecialFrames, "GrimorioDeOroHoja")
 	f:Hide()
@@ -126,8 +127,10 @@ function E.Cartelito(icono, t, d, son)
 		cartelito.luz:SetPoint("TOPLEFT", 14, -14)
 		cartelito.luz:SetPoint("BOTTOMRIGHT", -14, 14)
 		cartelito.luz:SetAlpha(0)
+		cartelito.sinCaer = true -- tiene su propio movimiento
 		cartelito:SetScript("OnMouseUp", function(self) self:Hide() end)
 		cartelito:SetScript("OnUpdate", function(self, dt)
+			if self.yendo then return end
 			self.falta = self.falta - dt
 			-- baja desde arriba al aparecer, brilla una vez y se va apagándose
 			local va = 12 - self.falta
@@ -414,10 +417,10 @@ function E.Reservar(R)
 	for _, o in ipairs(R.items) do -- el motivo de verdad, igual que en el cartel
 		if o.act == "Al vendedor" and o.why:find("^No te mejora y ") then
 			local no = G.SigueConEscudo(G.Pieza(o.id), R.equipo)
-			local suma, r, _, _, _, _, sube = G.ValorPieza(o.id, o.link)
+			local suma, r, p_ = G.ValorPieza(o.id, o.link)
 			local antes = suma and R.equipo.puesto[r]
 			if no then o.why = o.why:gsub("^No te mejora y ", no .. ", y ")
-			elseif antes and antes.id and G.EsCasi(suma, R.equipo.total, sube) then o.why = o.why:gsub("^No te mejora y ", "Es casi igual a lo que llevás y ") end
+			elseif antes and antes.id and G.EsCasi({ suma = suma, ranura = r, p = p_ }, R.equipo) then o.why = o.why:gsub("^No te mejora y ", "Es casi igual a lo que llevás y ") end
 		end
 	end
 	guardaPronto(R)
@@ -676,7 +679,7 @@ function G.Avisos(R)
 	if mejor and mejor[2] <= 15 then mas(6, G.IconoProf[mejor[1]], mejor[1] .. ": " .. (mejor[2] == 1 and "te falta 1 punto" or "te faltan " .. mejor[2] .. " puntos"), "Al llegar a " .. mejor[3] .. " ganás un punto de legado para toda tu cuenta.", function() G.Libro.VerProfesion(mejor[1], 3) end) end
 	-- los rangos y la montura, juntos en su página
 	local x = G.Viene.Aviso(R)
-	if x then mas(x.listo and x.oro <= 0 and 2.7 or x.nv - nv <= 3 and 3.5 or 7, "INV_Misc_PocketWatch_01", "Lo que viene: " .. x.corto, x.listo and (x.oro > 0 and "Solo te falta el oro: " .. G.Plata(x.oro) .. ". Clic para ver dónde." or x.junta and "Ya podés hacer la misión. Clic para ver qué llevar y dónde." or "Ya podés aprenderlo. Clic para ver cuánto cuesta y dónde.") or "Te falta" .. (x.solo1 and " " or "n ") .. x.queFalta .. ". Clic para ver cuánto cuesta y dónde.", function() G.Libro.Ir("Lo que viene") end) end
+	if x then mas(x.listo and x.oro <= 0 and 2.7 or x.nv - nv <= 3 and 3.5 or 7, "INV_Misc_PocketWatch_01", "Próximo: " .. x.corto, x.listo and (x.oro > 0 and "Solo te falta el oro: " .. G.Plata(x.oro) .. ". Clic para ver dónde." or x.junta and "Ya podés hacer la misión. Clic para ver qué llevar y dónde." or "Ya podés aprenderlo. Clic para ver cuánto cuesta y dónde.") or "Te falta" .. (x.solo1 and " " or "n ") .. x.queFalta .. ". Clic para ver cuánto cuesta y dónde.", function() G.Libro.Ir("Lo que viene") end) end
 	-- solo para quien mantiene el libro (/grimorio autor): el resto ve en Info con qué versión se probó
 	local juego = G.DB.autor and G.Juego.visible((GetBuildInfo()))
 	if juego and juego ~= G.PROBADO then mas(0.5, "INV_Gizmo_02", "El juego se actualizó a la " .. juego, "Este libro se probó con la " .. G.PROBADO .. ". Puede haber precios o recetas cambiados.", function() G.Libro.Ir("Info") end) end
@@ -721,7 +724,7 @@ local function paraComprar(faltan, aprender)
 	local function mas(nombre, id, n, para)
 		n = math.max(1, math.ceil(n - 1e-9))
 		local q, v = id and G.R.pr(id), id and G.Vende(id)
-		F[#F + 1] = { nombre = nombre, id = id, n = n, para = para, sub = q and q.F or 0, npc = v and G.CobraNPC(id) and { G.CobraNPC(id), v } or nil }
+		F[#F + 1] = { nombre = nombre, id = id, n = n, para = para, sub = q and q.F or 0, npc = v and G.CobraNPC(id) and { G.CobraNPC(id), v, pocas = select(2, G.CobraNPC(id)) } or nil }
 	end
 	for _, r in ipairs(aprender) do
 		local z = r.receta
@@ -748,7 +751,8 @@ function G.ListaAuctionator(prof, faltan, aprender, toda, seguir)
 	if #F == 0 then return G.Decir("No necesitás comprar nada en la subasta.") end
 	for k, x in ipairs(F) do
 		local c = x.npc and x.npc[1]
-		local mejorNPC = c and (x.sub <= 0 or c <= x.sub)
+		local pocas = c and x.npc.pocas and x.n > 1 and x.sub > 0 and c <= x.sub -- más barato, pero el vendedor no llega a la cantidad: va a la lista igual
+		local mejorNPC = c and (x.sub <= 0 or c <= x.sub) and not pocas
 		if sinLlevar[x.nombre] == nil then sinLlevar[x.nombre] = mejorNPC or false end
 		local va = not sinLlevar[x.nombre]
 		if va then
@@ -759,7 +763,12 @@ function G.ListaAuctionator(prof, faltan, aprender, toda, seguir)
 		local v = x.npc and x.npc[2]
 		local d = mejorNPC and "Lo vende " .. v[1] .. " a " .. G.Plata(c) .. (x.sub > 0 and ". En la subasta, a " .. G.Plata(x.sub) or "") .. "."
 			or x.sub > 0 and (x.n == 1 and "En la subasta, desde " .. G.Plata(x.sub) .. "." or "En la subasta, desde " .. G.Plata(x.sub) .. " cada uno.") or (G.R.dias and "Hoy no lo vi en la subasta: no sé cuánto cuesta." or "No tengo su precio de subasta.")
-		filas[k] = { icono = x.id and C_Item.GetItemIconByID(x.id) or "INV_Misc_QuestionMark", id = x.id, t = x.n .. " × " .. x.nombre, d = d, largo = x.para and d .. "\n" .. x.para or mejorNPC and d .. " " .. v[1] .. " está en " .. v[2] .. "." or d, val = va and (x.sub > 0 and G.Plata(x.n * x.sub) or "") or c and G.Plata(x.n * c) or "",
+		local todo = d -- entero, para el cartel
+		if pocas then
+			d = "En la subasta, desde " .. G.Plata(x.sub) .. ". Un vendedor tiene pocas, a " .. G.Plata(c) .. "."
+			todo = d .. " Es " .. v[1] .. ", en " .. v[2] .. "."
+		end
+		filas[k] = { icono = x.id and C_Item.GetItemIconByID(x.id) or "INV_Misc_QuestionMark", id = x.id, t = x.n .. " × " .. x.nombre, d = d, largo = x.para and todo .. "\n" .. x.para or mejorNPC and d .. " " .. v[1] .. " está en " .. v[2] .. "." or todo, val = va and (x.sub > 0 and G.Plata(x.n * x.sub) or "") or c and G.Plata(x.n * c) or "",
 			tono = mejorNPC and va and "8F1A0A" or nil, va = va, quitar = "Clic para no llevarlo a la lista.", poner = "Clic para llevarlo a la lista.", marca = function()
 				sinLlevar[x.nombre] = va
 				Z.sonar(va and "soltar" or "boton")
@@ -806,7 +815,7 @@ function E.ElegirPremio(L)
 		local e = G.R and G.R.equipo
 		local antes = e and e.puesto[m.ranura]
 		local espera = m.p.req > (UnitLevel("player") or 1)
-		return m, (G.CuantoDe({ suma = m.suma, pega = m.pega, ranura = m.ranura, vacio = not (antes and antes.id) }, e and e.total or 1, true)) .. (m.pega and m.pega >= G.POCO and antes and antes.id and "" or " tu equipo") .. (antes and antes.nombre and antes.nombre ~= "" and ", en lugar de " .. antes.nombre or "") .. (espera and ". La vas a poder usar en el nivel " .. m.p.req .. "." or "."), true
+		return m, G.FraseDe({ suma = m.suma, ranura = m.ranura, p = m.p, vacio = not (antes and antes.id) }, antes and antes.nombre and antes.nombre ~= "" and antes.nombre or "la que llevás") .. (espera and ". La vas a poder usar en el nivel " .. m.p.req .. "." or "."), true
 	end
 	for _, o in ipairs(L) do if o.venta > 0 and (not m or o.venta > m.venta) then m = o end end
 	if m then return m, "Ninguna mejora tu equipo. Esta es la que más vale: unos " .. G.Plata(m.venta) .. (m.subasta and " en la subasta." or " con un vendedor.") end

@@ -11,7 +11,7 @@ local ETIQUETAS = {
 }
 local NEUTRO = {
 	["vos"] = "tú", ["aguantás"] = "aguantas", ["juntás"] = "juntas", ["ponés"] = "pones", ["volvés"] = "vuelves", ["acá"] = "aquí", ["decidís"] = "decides", ["cumplís"] = "cumples", ["preferís"] = "prefieres", ["arrepentís"] = "arrepientes", ["conseguís"] = "consigues", ["seguís"] = "sigues", ["elegís"] = "eliges",
-	["invertís"] = "inviertes", ["reunís"] = "reúnes", ["tenés"] = "tienes", ["podés"] = "puedes", ["perdés"] = "pierdes", ["querés"] = "quieres", ["sabés"] = "sabes", ["leés"] = "lees", ["conocés"] = "conoces", ["aprendés"] = "aprendes",
+	["invertís"] = "inviertes", ["reunís"] = "reúnes", ["tenés"] = "tienes", ["pegás"] = "pegas", ["podés"] = "puedes", ["perdés"] = "pierdes", ["querés"] = "quieres", ["sabés"] = "sabes", ["leés"] = "lees", ["conocés"] = "conoces", ["aprendés"] = "aprendes",
 	["ahorrás"] = "ahorras", ["comprás"] = "compras", ["confirmás"] = "confirmas", ["cerrás"] = "cierras", ["dudás"] = "dudas", ["encontrás"] = "encuentras", ["escaneás"] = "escaneas", ["fabricás"] = "fabricas", ["ganás"] = "ganas",
 	["gastás"] = "gastas", ["jugás"] = "juegas", ["llegás"] = "llegas", ["llevás"] = "llevas", ["necesitás"] = "necesitas", ["pensás"] = "piensas", ["quitás"] = "quitas", ["recolectás"] = "recolectas", ["recuperás"] = "recuperas",
 	["reservás"] = "reservas", ["retirás"] = "retiras", ["saturás"] = "saturas", ["usás"] = "usas",

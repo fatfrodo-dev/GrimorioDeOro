@@ -159,7 +159,7 @@ end
 local function pagina(n)
 	if not paginas[n] then
 		local p = lado()
-		p.der, p.Refrescar, p.AlIrse, paginas[n] = lado(), COMO[n][2], false, p
+		p.der, p.Refrescar, p.AlIrse, p.AlLlegar, paginas[n] = lado(), COMO[n][2], false, false, p
 		probar(n, COMO[n][1], p)
 		probar(n, function() partir(p, p.der) end)
 	end
@@ -554,11 +554,11 @@ local AFUERA, ADENTRO, CUERO, ALTA = 29, 44, 80, 67 -- ALTA: del borde de arriba
 local LENGUETAS = {
 	{ "Mi personaje", "Bolsas", 1, "Bolsas-der", "Bolsas y banco", "Qué hacer con cada cosa de tus bolsas y tu banco." },
 	{ "Bolsas y banco", "Equipo", -1, "Equipo-izq", "Mi personaje", "Lo que llevás puesto y cómo mejorarlo." },
-	{ "Inicio", "Próximo", 1, "Proximo-der", "Lo que viene", "Qué se habilita en tus próximos niveles, cuánto cuesta y dónde ir." },
+	{ "Inicio", "Próximo", 1, "Proximo-der", "Lo que viene", "Qué se habilita en tus próximos niveles, cuánto cuesta y dónde ir.", "Próximo" },
 	{ "Lo que viene", "Inicio", -1, "Inicio-izq", "Inicio", "Qué te conviene hacer hoy." },
 	{ "Hacer oro", "Diario", 1, "Diario-der", "Diario", "Cuánto oro entró y salió, y en qué." },
 	{ "Oro abierto", "Diario", 1, "Diario-der", "Diario", "Cuánto oro entró y salió, y en qué." },
-	{ "Diario", "Hoy", -1, "Hoy-izq", "Hacer oro", "Qué te conviene vender y fabricar hoy." },
+	{ "Diario", "Hacer oro", -1, "Hoy-izq", "Hacer oro", "Qué te conviene vender y fabricar hoy." },
 	{ "Mazmorras", "Bandas", 1, "Bandas-der", "Bandas", "Grupos grandes, en el nivel 60." },
 	{ "Bandas", "Mazmorras", -1, "Mazmorras-izq", "Mazmorras", "Grupos de cinco, desde el nivel 13." },
 }
@@ -580,7 +580,7 @@ local function hacerLenguetas()
 		luz = cuero("ARTWORK")
 		debajo:SetVertexColor(0, 0, 0)
 		luz:SetBlendMode("ADD")
-		b.t = sombra(Z.en(v, 1 + 2 * q[3], 54, 11, "FFDE80", "CENTER", AFUERA + ADENTRO - 2))
+		b.t = sombra(Z.en(v, (AFUERA + ADENTRO) / 2 - 30 + 2 * q[3], 54, 11, "FFDE80", "CENTER", 60)) -- lo que queda libre adentro de la costura
 		b.t:SetText(q[2])
 		-- alza: 1 levantada, 0 en su lugar, -1 hundida
 		local function mover(alza)
@@ -605,7 +605,7 @@ local function hacerLenguetas()
 			self:Alzar(1, 0.2)
 			-- el cartel, para afuera del libro; si ahí no entra en la pantalla, para adentro
 			GameTooltip:SetOwner(self, "ANCHOR_NONE")
-			G.CT(q[5])
+			G.CT(q[7] or q[5])
 			G.CL(q[6], 1, 1, 1, true)
 			GameTooltip:Show()
 			local e, ancho = self:GetEffectiveScale(), (GameTooltip:GetWidth() + 6) * GameTooltip:GetEffectiveScale()
@@ -660,10 +660,7 @@ local function hacerCanto()
 	f:SetSize(WH, HH + BAJOS)
 	canto = { f = f }
 	for lado = 1, 2 do
-		local t, s = imagen(f, Z.ARTE .. "Canto.tga", "ARTWORK"), f:CreateTexture(nil, "BORDER")
-		s:SetTexture("Interface\\Buttons\\WHITE8X8")
-		local oscuro, nada = CreateColor(0, 0, 0, 0.6), CreateColor(0, 0, 0, 0)
-		s:SetGradient("HORIZONTAL", lado == 1 and nada or oscuro, lado == 1 and oscuro or nada)
+		local t, s = imagen(f, Z.ARTE .. "Canto.tga", "ARTWORK"), imagen(f, Z.ARTE .. "CantoSombra.tga", "BORDER", lado == 1 and 1 or 0, lado == 1 and 0 or 1, 0, 1) -- se apaga también en las puntas
 		if lado == 1 then
 			t:SetPoint("TOPRIGHT", f, "TOPLEFT")
 			s:SetPoint("TOPRIGHT", t, "TOPLEFT")
@@ -1323,9 +1320,12 @@ local function hacerChica(n, rotulo, icono, x, ancho)
 	b.t:SetPoint("LEFT", 31, 0)
 	b.t:SetText(rotulo)
 	local luz = b:CreateTexture(nil, "HIGHLIGHT")
-	luz:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+	luz:SetTexture(Z.ARTE .. "Mancha.tga") -- un resplandor sin bordes, detrás de la palabra
 	luz:SetBlendMode("ADD")
-	luz:SetAllPoints()
+	luz:SetVertexColor(0.5, 0.4, 0.04)
+	local largo = b.t:GetStringWidth()
+	luz:SetSize(largo + 44, 34)
+	luz:SetPoint("CENTER", b.t, "LEFT", largo / 2, 0)
 	local si, encima
 	local function dibujar() b.t:SetTextColor(Z.hex((si or encima) and "FFFFFF" or Z.ORO)) end
 	function b:Elegir(v)
@@ -1453,6 +1453,16 @@ local function hacerLibro()
 		end
 	end
 
+	-- el filo curvo de las hojas junto al lomo, arriba y abajo: lo que hay detrás lo pisa apenas, con borde suave, y no se ven escalones (bordes19.py)
+	for lado = 0, 1 do
+		for k, n in ipairs({ "LomoFilo.tga", "LomoPie.tga" }) do
+			local t = imagen(hoja, Z.ARTE .. n, "BACKGROUND", 1 - lado, lado, 0, 1)
+			t:SetDrawLayer("BACKGROUND", 2)
+			t:SetPoint("TOPLEFT", W - 100 + 100 * lado, k == 1 and 6 or 6 - HH)
+			t:SetSize(100, 24)
+		end
+	end
+
 	-- las pestañas: el ancho va con el largo del nombre
 	local CHICA = 112
 	local largo, x0 = 0, 32
@@ -1524,7 +1534,7 @@ local function hacerLibro()
 		visto = {}
 		if G.NoVuelve then G.NoVuelve() end
 		G.Junto.AlAbrir()
-		A.Aparecer(self, 0.2)
+		A.Ir(self, 0.24, function(t) self:SetAlpha(t) end, A.suave)
 		G.Ya()
 		-- la primera vez que lo abrís en el día de juego, se abre por la primera hoja, que tiene tu nombre
 		local primera = not guarda.vista and A.Prendido() and not G.DB.sinAnimacion and not (G.Tutorial and G.Tutorial.Falta())
@@ -1546,9 +1556,10 @@ local function hacerLibro()
 		end
 		C_Timer.After(0.6, armar)
 	end)
-	libro:SetScript("OnHide", function()
+	A.AlCerrar(libro, 0.18)
+	A.Suena(libro, "cerrar")
+	libro:HookScript("OnHide", function()
 		L.Volver()
-		Z.sonar("cerrar")
 		Z.cerrarLista()
 		Z.dejarTecla()
 		if G.Extras then G.Extras.CerrarHoja() end
@@ -1574,10 +1585,13 @@ function L.Estrenar(n, espera)
 	L.estrena, L.espera = not visto[n], espera
 	visto[n] = true
 	L.Refrescar()
+	-- lo que se llena al llegar, cada vez: acá y no en OnShow, que avisa antes de que se vea la hoja derecha
+	local p = paginas[n]
+	if p and p.AlLlegar then p.AlLlegar((espera or 0) + 0.1) end
 	L.estrena, L.espera = nil, nil
 end
 function L.PasandoHoja() return pase ~= nil end
-function L.Abierto() return libro ~= nil and libro:IsShown() end
+function L.Abierto() return libro ~= nil and libro:IsShown() and not libro.yendo end
 
 -- Los libros viejos cierran la página corta con un adorno. Si después de lo último queda lugar, va ahí. Y cada página lleva su número.
 local function fondo(o, hondo)
@@ -1738,7 +1752,7 @@ end
 
 function L.Alternar()
 	if not libro then hacerLibro() end
-	libro:SetShown(not libro:IsShown())
+	if L.Abierto() then libro:Hide() else libro:Show() end
 end
 function L.Abrir(n)
 	if not L.Abierto() then

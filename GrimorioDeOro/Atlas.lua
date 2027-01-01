@@ -9,11 +9,12 @@ M.ARTE = ARTE
 local FELL, CURSIVA = Z.ARTE .. "Fell.ttf", Z.ARTE .. "FellItalica.ttf"
 local MW, MH = 2960, 1900 -- el dibujo entero, en u
 local TINTA_ROJA, MARRON = "9C1C10", "4A2C12"
--- La lámina en la hoja: de punta a punta abierta, y los dobleces. Plegada se ve solo el paño de arriba a la derecha.
-local C = { x0 = 33, y0 = 6, x1 = 1055, y1 = 500, px1 = 288.5, px2 = 544, py = 362 }
+-- La lámina en la hoja: de punta a punta abierta, y los dos dobleces. Plegada ocupa toda la hoja derecha, y junto al lomo asoma el canto de los paños doblados.
+local C = { x0 = 33, y0 = 6, x1 = 1055, y1 = 500, px1 = 288.5, px2 = 544, canto = 20 }
 M.CAJA = C
 local AIRE = 14 -- del borde del papel al dibujo
-local PLEGADA = { C.px2, C.y0 + AIRE, C.x1 - AIRE, C.py }
+local PLEGADA = { C.px2 + C.canto, C.y0 + AIRE, C.x1 - AIRE, C.y1 - AIRE }
+local SINCANTO = { C.px2, PLEGADA[2], PLEGADA[3], PLEGADA[4] } -- mientras se dobla: toda la hoja derecha
 local ABIERTA = { C.px1 + 10, C.y0 + AIRE, C.x1 - AIRE, C.y1 - AIRE }
 M.PLEGADA, M.ABIERTA = PLEGADA, ABIERTA
 -- El punto de la hoja que nunca se mueve: el medio de la lámina plegada. Al abrirla, el dibujo queda donde estaba y se ve más alrededor.
@@ -314,7 +315,7 @@ end
 local function hacerNombres()
 	local function de(id) local i = C_Map.GetMapInfo(id) return i and i.name end
 	local k = escribir("continente", de(1414) or "Kalimdor", 790, 165, 24) if k then k.ix, k.iy = 560, 965 end
-	k = escribir("continente", de(1415) or "Reinos del Este", 1660, 480, 24) if k then k.ix, k.iy = 2430, 940 end
+	k = escribir("continente", de(1415) or "Reinos del Este", 1520, 480, 24) if k then k.ix, k.iy = 2430, 940 end
 	local puestos = {}
 	escribir("mar", "Mare Magnum", 1530, 960, 21)
 	local ciudad = {} -- una ciudad que además es una zona se escribe una sola vez, al lado de su dibujo
@@ -702,7 +703,7 @@ end
 
 -- Un nombre que se cortaría con el borde del mapa, o que quedaría detrás del cartel, se va de a poco
 local function entero(x, y, w, h)
-	local k = ven == PLEGADA and 0 or afuera
+	local k = ven ~= ABIERTA and 0 or afuera
 	local function b(i) return PLEGADA[i] + (ABIERTA[i] - PLEGADA[i]) * k end
 	local a = math.min(x - w - b(1) + RX, b(3) - RX - x - w, y - h - b(2) + RY, b(4) - RY - y - h)
 	local c = math.max(b(3) - RX - 10 - cartel:GetWidth() - x - w, y - h - (b(2) - RY + 38))
@@ -904,9 +905,9 @@ function M.Parar() -- a su lugar, ya: antes de doblar la lámina
 	M.Secar()
 	M.Dibujar()
 end
--- la ventana: plegada o abierta
-function M.Ventana(abierta)
-	ven = abierta and ABIERTA or PLEGADA
+-- la ventana: plegada, abierta o, con doblando, la hoja derecha entera
+function M.Ventana(abierta, doblando)
+	ven = doblando and SINCANTO or abierta and ABIERTA or PLEGADA
 	mapa:ClearAllPoints()
 	mapa:SetPoint("TOPLEFT", raiz, "TOPLEFT", ven[1] - C.px2, C.y0 - ven[2])
 	mapa:SetSize(ven[3] - ven[1], ven[4] - ven[2])
@@ -934,7 +935,7 @@ function M.Hacer(padre)
 	G.PJ.tinta = type(G.PJ.tinta) == "table" and G.PJ.tinta or {}
 	raiz = CreateFrame("Frame", nil, padre)
 	raiz:SetPoint("TOPLEFT", C.px2, -C.y0)
-	raiz:SetSize(C.x1 - C.px2, C.py - C.y0)
+	raiz:SetSize(C.x1 - C.px2, C.y1 - C.y0)
 	raiz:SetFrameLevel(padre:GetFrameLevel() + 22)
 	raiz.quieto = true
 	local b = raiz:GetFrameLevel()

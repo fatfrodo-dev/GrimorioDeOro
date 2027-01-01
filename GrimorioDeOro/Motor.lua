@@ -415,7 +415,9 @@ function M.Calcular(b, x)
 		if q.K then return q end
 		q.K, q.ra = 0, 0
 		local a = q.F == 0 and INF or q.F < 0.8 * q.G and q.G or q.F
-		local v, r, s, sR = noCero(q.vb), hechoCon[q.id], INF, INF
+		-- un vendedor que suele tener pocas no sirve para comprar de a muchas: cuenta solo si no hay otra forma
+		local pocas = x.cobra and (x.cobra[q.id] or 0) < 0
+		local v, r, s, sR = pocas and INF or noCero(q.vb), hechoCon[q.id], INF, INF
 		if r then
 			q.fundida = r.p == "Minería"
 			local mm = {}
@@ -435,6 +437,7 @@ function M.Calcular(b, x)
 				q["b" .. k] = mm[k][1].id -- lo que pide la receta, si se funde con lo de arriba
 			end
 		end
+		if pocas and min(a, s) >= 50000 then v = noCero(q.vb) end
 		local k, kR = min(a, v, s), min(noCero(q.F), v, sR)
 		q.K = k >= 50000 and 0 or k
 		q.ra = kR >= 50000 and 0 or kR
@@ -991,7 +994,9 @@ function M.Calcular(b, x)
 		elseif not r.rot then r.ver = "Sin dato de venta"
 		elseif RO < 1 or (r.sr > 0 and r.sr < 0.1) then r.ver = "Se vende poco"
 		else r.ver = "Fabricar" end
-		r.cap = r.cd > 0 and 1 or NP >= r.net and 100 or r.rot and max(1, min(100, floor(0.05 * RO))) or 0
+		-- lo que se vende en un día, menos las que ya tenés para vender
+		local ya = libre[r.id] or 0
+		r.cap = r.cd > 0 and 1 or NP >= r.net and 100 or r.rot and max(ya > 0 and 0 or 1, min(100, floor(ya > 0 and (0.05 * RO - ya) / max(1, r.qty) or 0.05 * RO))) or 0
 		local da = r.ver == "Fabricar" or r.ver == "Al vendedor"
 		r.nA = da and min(r.cap, r.ko) or 0
 		r.comprar = da and r.gb > 0 and r.gb >= mg * r.cp and min(r.cap, 20) or 0 -- cuántas, como mucho, comprando los materiales

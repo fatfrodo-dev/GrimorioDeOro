@@ -128,7 +128,7 @@ local function mirar(_, dt)
 	falta, quieta = falta - dt, quieta + dt
 	if falta > 0 then return end
 	falta = 0.1
-	if InCombatLockdown() then return end -- al salir del combate, lo que haya cambiado
+	if InCombatLockdown() or not L.Abierto() then return end -- al salir del combate, lo que haya cambiado
 	local T = J.Abiertas()
 	local f = firma(T)
 	if f ~= vista then
@@ -170,8 +170,13 @@ function J.Vigilar(libro)
 	end)
 	-- La de talentos va al medio de la pantalla, y para eso el juego cierra todo lo que se cierra con Escape, también el libro.
 	-- Si el libro se cerró y en ese mismo momento apareció esa ventana, no lo cerró el jugador: vuelve cuando ella se cierre.
+	local habia -- se mira cuando empieza a cerrarse: al terminar de irse, la de talentos ya está
+	function libro.SeVa() habia = puesta("PlayerSpellsFrame") end
 	libro:HookScript("OnHide", function(self)
-		if self:IsShown() or puesta("PlayerSpellsFrame") then return end
+		local antes = habia
+		habia = nil
+		if antes == nil then antes = puesta("PlayerSpellsFrame") end
+		if self:IsShown() or antes then return end
 		C_Timer.After(0, function() if puesta("PlayerSpellsFrame") and not self:IsShown() then espera:Show() end end)
 	end)
 	hooksecurefunc(L, "Escala", function() if hecha ~= "" then mano = true end end)

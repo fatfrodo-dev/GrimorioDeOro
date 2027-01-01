@@ -87,9 +87,83 @@ end)
 function A.Aparecer(o, dura, desde)
 	A.Ir(o, dura or 0.15, function(t) o:SetAlpha((desde or 0) + (1 - (desde or 0)) * t) end)
 end
--- Un cartel que se abre: aparece y baja unos píxeles hasta su lugar. No mueve lo que el jugador haya arrastrado.
+-- Lo que se cierra con la misma suavidad con que se abrió: se va apagando y recién después se esconde.
+-- f.yendo: se está cerrando (ya no cuenta como abierto). f.SeVa(f), al empezar. f.Cerrando(f, t), para algo más que apagarse.
+function A.AlCerrar(f, dura)
+	local esconder, mostrar, clave, tapa = f.Hide, f.Show, {}, nil
+	local function listo(self)
+		self.yendo = nil
+		tapa:Hide()
+		esconder(self)
+		self:SetAlpha(1)
+	end
+	function f.Hide(self)
+		if self.yendo and self:IsVisible() then return end
+		if self.yendo then
+			A.Cortar(clave)
+			return listo(self)
+		end
+		if self.Quieto then self:Quieto() end
+		if not self:IsShown() then return end
+		if self.SeVa then self:SeVa() end
+		if not A.Prendido() or not self:IsVisible() then return esconder(self) end
+		A.Cortar(self)
+		self.yendo = true
+		-- mientras se apaga no recibe clics: dos seguidos en "Aceptar" serían dos pedidos
+		tapa = tapa or CreateFrame("Frame", nil, self)
+		tapa:SetAllPoints()
+		tapa:SetFrameLevel(math.min(9000, self:GetFrameLevel() + 2000))
+		tapa:EnableMouse(true)
+		tapa:Show()
+		if self.suena then
+			G.Piezas_.sonar(self.suena)
+			self.sono = true
+		end
+		local desde = self:GetAlpha()
+		A.Ir(clave, dura or 0.14, function(t)
+			self:SetAlpha(desde * (1 - t))
+			if self.Cerrando then self:Cerrando(t) end
+		end, A.suave, nil, function() listo(self) end)
+	end
+	function f.Show(self) -- si se estaba yendo, termina de irse y vuelve a empezar
+		if self.yendo then
+			A.Cortar(clave)
+			listo(self)
+		end
+		mostrar(self)
+	end
+end
+-- el sonido de cerrar va cuando empieza a irse, no cuando termina
+function A.Suena(f, cual)
+	f.suena = cual
+	f:SetScript("OnHide", function(self)
+		if not self.sono then G.Piezas_.sonar(cual) end
+		self.sono = nil
+	end)
+end
+-- Un cartel que se abre: aparece y baja unos píxeles hasta su lugar. Si mientras tanto lo arrastran o lo acomodan, se queda donde lo pusieron.
 function A.AlMostrar(f, dura)
-	f:HookScript("OnShow", function(self) A.Aparecer(self, dura) end)
+	local a, de, b, x, y, mia
+	local function poner(self, yy)
+		if not a then return end
+		local _, _, _, _, hoy = self:GetPoint(1)
+		if mia and math.abs((hoy or 0) - mia) > 0.6 then a = nil return end
+		mia = yy
+		self:SetPoint(a, de, b, x, yy)
+	end
+	f:HookScript("OnShow", function(self)
+		a, mia = nil, nil
+		if self:GetNumPoints() == 1 and not self.sinCaer then a, de, b, x, y = self:GetPoint(1) end
+		A.Ir(self, dura or 0.22, function(t)
+			self:SetAlpha(t)
+			poner(self, y and y + 14 * (1 - t))
+		end, A.suave, nil, function() a = nil end)
+	end)
+	function f.Quieto(self) -- a su lugar ya, si todavía estaba bajando
+		poner(self, y)
+		a = nil
+	end
+	A.AlCerrar(f)
 end
 -- un número de plata que sube o baja hasta el nuevo. escribir(valor)
 function A.Contar(clave, desde, hasta, escribir, espera)

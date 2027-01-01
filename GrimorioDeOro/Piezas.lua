@@ -26,6 +26,8 @@ local RESERVA = { aprender = 73919 } -- el de aprender una receta; si esta versi
 -- El juego no deja sonar dos veces a la vez el mismo sonido: el segundo queda mudo. Por eso se corta el anterior y empieza de nuevo,
 -- y si todavía no lo soltó, se vuelve a pedir enseguida.
 local sonando, turno = {}, {}
+-- el signo de abrir y cerrar del registro de misiones, para escribirlo adentro de un texto. El mismo en todo el libro
+function Z.signo(abierto, tam) return "|TInterface\\Buttons\\UI-" .. (abierto and "Minus" or "Plus") .. "Button-Up:" .. (tam or 17) .. ":" .. (tam or 17) .. "|t" end
 function Z.sonar(n)
 	if not (G.DB and not G.DB.sinSonido and SONIDO[n]) then return end
 	turno[n] = (turno[n] or 0) + 1
@@ -259,8 +261,9 @@ local function icono(padre, tam, x, y)
 	b:SetSize(tam + 4, tam + 4)
 	b:SetPoint("TOPLEFT", x - 2, -(y - 2))
 	local t = padre:CreateTexture(nil, "ARTWORK")
-	t:SetSize(tam, tam)
-	t:SetPoint("TOPLEFT", x, -y)
+	local m = math.max(0, 3.1 * (tam + 4) / 42.24 - 2) -- el marco crece con el ícono: en los grandes, el dibujo se mete un poco más para no asomar por las puntas
+	t:SetSize(tam - 2 * m, tam - 2 * m)
+	t:SetPoint("TOPLEFT", x + m, -(y + m))
 	t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	t.borde = b
 	hooksecurefunc(t, "SetShown", function(_, si) b:SetShown(si) end)
@@ -328,16 +331,18 @@ Z.ayuda = ayuda
 
 -- barra de tres tramos del juego: los bordes no se estiran
 local BARRA, BARRA_BORDE = "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar", "Interface\\PaperDollInfoFrame\\UI-Character-Skills-BarBorder"
-local function tresTramos(f, archivo, capa, u1, u2, v1, v2, tapa, anchoTapa)
+-- fuera: cuánto se sale de cada lado (izquierda, arriba, derecha, abajo), para los dibujos que traen su sombra
+local function tresTramos(f, archivo, capa, u1, u2, v1, v2, tapa, anchoTapa, fuera)
+	local a, b, c, d = unpack(fuera or { 0, 0, 0, 0 })
 	local L = { imagen(f, archivo, capa, u1, u1 + tapa, v1, v2), imagen(f, archivo, capa, u1 + tapa, u2 - tapa, v1, v2), imagen(f, archivo, capa, u2 - tapa, u2, v1, v2) }
-	L[1]:SetPoint("TOPLEFT")
-	L[1]:SetPoint("BOTTOMLEFT")
+	L[1]:SetPoint("TOPLEFT", -a, b)
+	L[1]:SetPoint("BOTTOMLEFT", -a, -d)
 	L[1]:SetWidth(anchoTapa)
-	L[3]:SetPoint("TOPRIGHT")
-	L[3]:SetPoint("BOTTOMRIGHT")
+	L[3]:SetPoint("TOPRIGHT", c, b)
+	L[3]:SetPoint("BOTTOMRIGHT", c, -d)
 	L[3]:SetWidth(anchoTapa)
-	L[2]:SetPoint("TOPLEFT", anchoTapa, 0)
-	L[2]:SetPoint("BOTTOMRIGHT", -anchoTapa, 0)
+	L[2]:SetPoint("TOPLEFT", anchoTapa - a, b)
+	L[2]:SetPoint("BOTTOMRIGHT", c - anchoTapa, -d)
 	return L
 end
 Z.tresTramos = tresTramos
@@ -379,7 +384,11 @@ Z.cartel = cartel
 -- el botón rojo del juego. Poner(t, h): h verde lo deja apretado (elegido); h gris, apagado.
 local APRETADO, APAGADO = { ["1C6B22"] = true, ["D4A017"] = true }, { ["B9A67C"] = true, ["CDB98C"] = true }
 local BOTON = "Interface\\Buttons\\UI-Panel-Button-"
+-- Dos altos y nada más: el normal y el chico, que es el que va adentro de un renglón. El que se pide solo dice cuál de los dos; queda centrado en el mismo lugar.
+local NORMAL, CHICO = 25, 19
 local function boton(p, x, y, ancho, alto, t, h, alTocar, tam)
+	local va = alto > 20 and NORMAL or CHICO
+	y, alto, tam = y + math.floor((alto - va) / 2), va, math.min(12, tam or 12)
 	local b = CreateFrame("Button", nil, p)
 	b:SetSize(ancho, alto)
 	b:SetPoint("TOPLEFT", x, -y)
@@ -429,7 +438,7 @@ function Z.botonIr(p, x, y)
 		self:SetShown(lugar ~= nil or jefe ~= nil)
 		if not (lugar or jefe) then return end
 		local todo = lugar and lugar.recorrido
-		self:Poner(jefe and "Mazmorra" or todo and not self.placa and "Recorrido" or "Mapa") -- las placas dicen siempre "Mapa"
+		self:Poner(jefe and "Mazmorra" or "Mapa") -- a un lugar, siempre la misma palabra; adónde lleva lo dice el cartel
 		-- el remolino azul es el que usa el propio juego para las mazmorras
 		if jefe and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon") then self.i:SetAtlas("Dungeon", false)
 		else
@@ -445,7 +454,7 @@ function Z.botonIr(p, x, y)
 			self.sello:SetPoint("LEFT", self, "RIGHT", 1, 0)
 		end
 		if self.sello then self.sello:Llevar(sella and lugar or nil) end
-		local ancho = jefe and 92 or todo and not self.placa and 98 or sella and 53 or 78 -- crece hacia la izquierda: lo de al lado no se mueve
+		local ancho = jefe and 92 or sella and 53 or 78 -- crece hacia la izquierda: lo de al lado no se mueve
 		self:SetWidth(ancho)
 		self:ClearAllPoints()
 		self:SetPoint("TOPLEFT", x + 78 - ancho - (sella and 25 or 0), -(self.y or y))
@@ -486,6 +495,13 @@ function Z.placa(padre)
 	b.t:SetPoint("LEFT", 18, 0.5)
 	Z.luz(b, true, 0.8)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	-- cuánto ocupa escrita entera, sin achicar la letra
+	function b:Mide(s)
+		self.t.ancho = 600
+		self.t:SetWidth(600)
+		self.t:SetText(s)
+		return math.ceil(self.t:GetUnboundedStringWidth()) + 25
+	end
 	-- que: mision, mazmorra o banda. max: lo que puede ocupar. Devuelve lo que ocupa
 	function b:Poner(que, s, max, alTocar)
 		if que == "mision" then
@@ -493,10 +509,17 @@ function Z.placa(padre)
 			self.i:SetTexCoord(0, 1, 0, 1)
 		else Z.signoLugar(self.i, que == "banda") end
 		self.t:SetTextColor(Z.hex(que == "mision" and "FFD100" or que == "banda" and "8CF08C" or "9ADCFF"))
-		self.t.ancho = max - 24
-		self.t:SetWidth(max - 24)
+		local chica = max < 30 -- solo el dibujo: el nombre lo dice al apuntarla
+		self.t:SetShown(not chica)
+		self.t.ancho = chica and 300 or max - 24
+		self.t:SetWidth(self.t.ancho)
 		self.t:SetText(s)
-		local w = math.min(max, math.ceil(self.t:GetUnboundedStringWidth()) + 25)
+		local corto = s
+		while not chica and select(2, self.t:GetFont()) < 10 and corto:find(" ") do -- un nombre larguísimo se corta en una palabra: entero lo dice al apuntarla
+			corto = corto:gsub("%s+%S+$", "")
+			self.t:SetText(corto .. "...")
+		end
+		local w = chica and 19 or math.min(max, math.ceil(self.t:GetUnboundedStringWidth()) + 25)
 		self:SetWidth(w)
 		self:SetScript("OnClick", function()
 			Z.sonar("elegir")
@@ -623,6 +646,14 @@ function Z.casilla(p, x, y, t, leer, ponerlo, ancho, detalle)
 		Z.sonar(v and "boton" or "soltar")
 		ponerlo(v)
 		self:refrescar()
+		if not v and A.Prendido() and not leer() then -- y se va de a poco
+			b.tilde:Show()
+			poner(b.tilde, -4, 0, 26, 26)
+			A.Ir(b, 0.14, function(q) b.tilde:SetAlpha(1 - q) end, A.suave, nil, function()
+				b:refrescar()
+				b.tilde:SetAlpha(1)
+			end)
+		end
 		-- el tilde cae en su lugar
 		if v then A.Ir(b, 0.16, function(q)
 			local m = 26 + 10 * (1 - q)
@@ -649,8 +680,8 @@ end
 -- el adorno de fin de página: el escudo de la facción del personaje, en tinta, entre las dos puntas de la filigrana del registro de misiones.
 -- Para volver a la filigrana sola, como la usa el juego: ESCUDO = nil.
 local ESCUDO = { -- archivo, recorte dentro de sus 64 píxeles, y alto en la página
-	Alliance = { "Interface\\TargetingFrame\\UI-PVP-Alliance", 8, 32, 3, 39, 40 },
-	Horde = { "Interface\\TargetingFrame\\UI-PVP-Horde", 3, 37, 3, 37, 36 },
+	Alliance = { "Interface\\TargetingFrame\\UI-PVP-Alliance", 6, 34, 1, 40, 43 },
+	Horde = { "Interface\\TargetingFrame\\UI-PVP-Horde", 1, 40, 1, 40, 41 },
 }
 Z.ALTO_ADORNO = 40
 function Z.adorno(p, medio, y)
@@ -706,10 +737,19 @@ local function renglon(p, k, x, y, ancho, alto)
 	local f = CreateFrame("Button", nil, p)
 	f:SetPoint("TOPLEFT", x, -y)
 	f:SetSize(ancho, alto)
-	f.base = k % 2 == 0 and "7A4E1C" or "FFF6DC"
-	f.alfa = k % 2 == 0 and 0.10 or 0.22
-	f.fondo = color(f, "BACKGROUND", f.base, f.alfa)
+	f.fondo = color(f, "BACKGROUND", k % 2 == 0 and "7A4E1C" or "FFF6DC", k % 2 == 0 and 0.10 or 0.22)
 	f.fondo:SetAllPoints()
+	-- al correr la lista, cada uno conserva su tono: la franja clara o la oscura viaja con lo que tiene escrito
+	local oscura = k % 2 == 0
+	local hoy = oscura
+	function f.Corrido(n)
+		local va = oscura
+		if n % 2 == 1 then va = not va end
+		if va == hoy then return end
+		hoy = va
+		local r, g, b = hex(va and "7A4E1C" or "FFF6DC")
+		f.fondo:SetColorTexture(r, g, b, va and 0.10 or 0.22)
+	end
 	f.linea = raya(f, "6A4418", 0, alto - 1, ancho, 1)
 	f.linea:SetAlpha(0.45)
 	f.brillo = imagen(f, "Interface\\QuestFrame\\UI-QuestTitleHighlight", "BORDER")
@@ -811,14 +851,23 @@ local function renglon(p, k, x, y, ancho, alto)
 	return f
 end
 Z.renglon = renglon
+-- un renglón con marco de puntas redondeadas: lo que se pinta o se enciende queda adentro del marco, y el recuadro de elegido lo hace el marco
+function Z.enMarco(f)
+	for _, t in ipairs({ f.fondo, f.brillo, f.destello, f.elegido[1] }) do
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", 3, -3)
+		t:SetPoint("BOTTOMRIGHT", -3, 3)
+	end
+	for k = 2, 5 do f.elegido[k]:SetAlpha(0) end
+end
 -- cual: el dibujo de esa sección, como en los títulos de los libros del juego
 function Z.tarjeta(p, x, y, cual, t, detalle, h)
 	local f = CreateFrame("Frame", nil, p)
 	f:SetPoint("TOPLEFT", x, -y)
 	f:SetSize(HOJA, 38)
 	local fo = imagen(f, BARRA, "BACKGROUND", 0, 1, 0, 1)
-	fo:SetPoint("TOPLEFT", 2, -2)
-	fo:SetPoint("BOTTOMRIGHT", -2, 2)
+	fo:SetPoint("TOPLEFT", 3, -3)
+	fo:SetPoint("BOTTOMRIGHT", -3, 3)
 	fo:SetVertexColor(hex(h))
 	local b = marco(f, 0, 0, HOJA, 38, "000000", 0.12, "B08A48")
 	f.icono = icono(b, 24, 9, 7)
@@ -833,6 +882,7 @@ end
 
 -- barra de progreso: Poner(0 a 1), Mostrar
 local function L_() return G.Libro end
+Z.LLENAR = 0.55 -- lo que tarda en llenarse cualquier barra del libro
 function Z.progreso(p, x, y, ancho, alto, h)
 	local f = CreateFrame("Frame", nil, p)
 	f:SetPoint("TOPLEFT", x, -y)
@@ -871,7 +921,7 @@ function Z.progreso(p, x, y, ancho, alto, h)
 			chispa:Hide()
 			return dibujar(v)
 		end
-		A.Ir(self, 0.55, function(q)
+		A.Ir(self, Z.LLENAR, function(q)
 			dibujar(desde + (v - desde) * q)
 			chispa:SetShown(q > 0.02 and q < 0.97 and v > 0.02)
 			chispa:SetAlpha(math.min(1, (1 - q) * 3))
@@ -951,23 +1001,94 @@ function Z.bajar(p, x, y, alto, alPasar)
 	h.f = f
 	color(f, "BACKGROUND", "1A0F06", 0.35):SetAllPoints()
 	local corre = {} -- lo que se está deslizando
+	-- ---- con h.Fluida, la lista corre de verdad: sin huecos ni frenadas entre un giro de la rueda y otro.
+	-- salto: lo que mide un renglón, todos iguales. Después, las listas de renglones; la página pone uno más (o una fila más), el que entra mientras se mueve.
+	local salto, filas
+	function h.Fluida(mide, ...) salto, filas = mide, { ... } end
+	local va, vel, puesto, T = nil, nil, nil, {}
+	local function quieta() -- cada renglón a su lugar, antes de volver a escribirlos
+		for _, q in ipairs(T) do
+			q[1]:SetPoint("TOPLEFT", q[2], -q[3])
+			q[1]:SetAlpha(q[4])
+		end
+		T = {}
+	end
+	local function escribir()
+		quieta()
+		G.Libro.seco = true
+		alPasar()
+		G.Libro.seco = nil
+	end
+	local function frenar()
+		if not h.mueve then return end
+		A.Cortar(corre)
+		h.mueve, h.meta, va, vel = nil, nil, nil, nil
+		escribir()
+	end
+	local function correr(meta)
+		meta = math.max(1, math.min(math.max(1, h.total - h.por + 1), math.floor(meta + 0.5)))
+		if meta == (h.meta or h.n) then return end
+		local p0, dura = va or h.n, 0.3
+		local d = meta - p0
+		local v0 = h.mueve and vel or 1.6 * d / dura
+		h.mueve, h.meta, puesto = true, meta, h.mueve and puesto or h.n
+		local escrito
+		A.Ir(corre, dura, function(t)
+			if h.n ~= puesto then return frenar() end -- la página cambió de lista mientras corría: manda ella
+			vel = (d * (6 * t - 6 * t * t) + v0 * dura * (3 * t * t - 4 * t + 1)) / dura
+			va = p0 + d * (3 * t * t - 2 * t ^ 3) + v0 * dura * (t ^ 3 - 2 * t * t + t)
+			va = math.max(1, math.min(va, math.max(1, h.total - h.por + 1)))
+			local n = math.floor(va + 1e-4)
+			if n ~= h.n or not escrito then
+				h.n, puesto, escrito = n, n, true
+				escribir()
+				if h.n ~= n then return frenar() end
+				for _, L in ipairs(filas) do for _, o in ipairs(L) do if o:IsShown() then
+					local _, _, _, dx, dy = o:GetPoint(1)
+					T[#T + 1] = { o, dx, -dy, o:GetAlpha(), o:GetHeight() }
+				end end end
+			end
+			for _, q in ipairs(T) do
+				local ahora = q[3] - (va - n) * salto
+				q[1]:SetPoint("TOPLEFT", q[2], -ahora)
+				-- lo que asoma por arriba o por abajo se desvanece: no pisa el título ni el pie
+				local fuera = math.max(0, y - ahora, ahora + q[5] - y - alto - 2)
+				q[1]:SetAlpha(q[4] * math.max(0, 1 - fuera / (q[5] * 0.8)))
+			end
+		end, function(t) return t end, nil, function()
+			if not h.mueve then return end
+			if h.n == puesto then h.n = meta end
+			h.mueve, h.meta, va, vel = nil, nil, nil, nil
+			escribir()
+		end)
+	end
+	-- ¿se ve el renglón k? Los que entran, siempre; el de más, solo en movimiento
+	function h.Cabe(k) return k <= (h.por + (h.mueve and 1 or 0)) * (h.ancho or 1) end
+	local function mover(n)
+		if salto and A.Prendido() and f:IsVisible() then return correr(n) end
+		h.ir(n)
+	end
 	local function ir(n)
+		frenar()
 		n = math.max(1, math.min(math.max(1, h.total - h.por + 1), math.floor(n + 0.5)))
 		if n ~= h.n then
-			local falta, antes, de = corre.parar and corre.parar() or 0, renglonesDe(p, f, x, y, alto), h.n
+			local falta, antes, de = corre.parar and corre.parar() or 0, renglonesDe(f:GetParent(), f, x, y, alto), h.n -- el de la barra: en la hoja derecha no es la página
 			h.n = n
 			G.Libro.seco = true
 			alPasar()
 			G.Libro.seco = nil
-			if f:IsVisible() and A.Prendido() then deslizar(corre, antes, renglonesDe(p, f, x, y, alto), h.n - de, falta, y, alto) end
+			if f:IsVisible() and A.Prendido() then deslizar(corre, antes, renglonesDe(f:GetParent(), f, x, y, alto), h.n - de, falta, y, alto) end
 		end
 	end
 	h.ir = ir
-	function h.pasar(d) ir(h.n + d * math.max(1, math.min(3, h.por - 1))) end
+	function h.pasar(d)
+		d = d * math.max(1, math.min(3, h.por - 1))
+		mover((h.meta or h.n) + d)
+	end
 	local function flecha(yy, cual, d)
 		local b = Z.botonImagen(f, 0, yy, 16, "Interface\\Buttons\\UI-ScrollBar-Scroll" .. cual .. "Button", function()
 			Z.sonar("boton")
-			ir(h.n + d)
+			mover((h.meta or h.n) + d)
 		end, "Interface\\Buttons\\UI-ScrollBar-Scroll" .. cual .. "Button-Highlight")
 		b.i:SetTexCoord(0.25, 0.75, 0.25, 0.75)
 		return b
@@ -995,7 +1116,7 @@ function Z.bajar(p, x, y, alto, alPasar)
 	end)
 	pul:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
 	pul:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
-	riel:SetScript("OnClick", function() ir(h.n + (cursor() > -select(5, pul:GetPoint()) and h.por or -h.por)) end)
+	riel:SetScript("OnClick", function() mover(h.n + (cursor() > -select(5, pul:GetPoint()) and h.por or -h.por)) end)
 	function h.Alto(a) -- cuando la lista se corre y le entran menos renglones
 		alto = a
 		f:SetHeight(a)
@@ -1010,8 +1131,10 @@ function Z.bajar(p, x, y, alto, alPasar)
 	end
 	-- cuántos hay y cuántos entran; devuelve cuántos saltear
 	function h.ajustar(total, por)
+		if h.mueve and total ~= h.total then puesto = nil end -- es otra lista: la que corría se detiene
 		h.total, h.por = total, por
 		h.n = math.max(1, math.min(h.n, math.max(1, total - por + 1)))
+		for _, L in ipairs(filas or {}) do for _, o in ipairs(L) do if o.Corrido and not h.ancho then o.Corrido(h.n - 1) end end end
 		f:SetShown(total > por)
 		pul:ClearAllPoints()
 		pul:SetPoint("TOPLEFT", 0, -largo * (h.n - 1) / math.max(1, total - por))
@@ -1179,7 +1302,8 @@ function Z.desplegar(ancla, ancho, opciones, elegido, alElegir, max)
 	if not f then
 		f = Z.dialogo(G.Libro.Ventana(), ancho, 100, true)
 		f:SetFrameStrata("DIALOG")
-		f.b, f.n = {}, 1
+		f.b, f.n, f.sinCaer = {}, 1, true
+		function f:Cerrando(t) if self.alto then self:SetHeight(self.alto * (1 - 0.65 * t)) end end -- se enrolla hacia el botón
 		f:EnableMouseWheel(true)
 		f:SetScript("OnHide", function(self)
 			abierta = nil
@@ -1233,7 +1357,7 @@ function Z.desplegar(ancla, ancho, opciones, elegido, alElegir, max)
 		end
 		Z.lista_ = f
 	end
-	if abierta and f.ancla == ancla and not f.sigue then
+	if abierta and f.ancla == ancla and not f.sigue and not f.yendo then
 		f:Hide()
 		return
 	end
@@ -1258,11 +1382,12 @@ function Z.desplegar(ancla, ancho, opciones, elegido, alElegir, max)
 	abierta = f
 	-- se desenrolla desde el botón
 	local alto = f:GetHeight()
+	f.alto = alto
 	f:SetClipsChildren(true)
-	A.Ir(f, 0.12, function(t)
-		f:SetAlpha(0.3 + 0.7 * t)
+	A.Ir(f, 0.18, function(t)
+		f:SetAlpha(t)
 		f:SetHeight(alto * (0.35 + 0.65 * t))
-	end)
+	end, A.suave)
 	return f
 end
 -- el botón que la abre: Elegir(texto) cambia lo que muestra
@@ -1271,7 +1396,7 @@ function Z.lista(p, x, y, ancho, opciones, leer, ponerlo, titulo, detalle)
 	b:SetPoint("TOPLEFT", x, -y)
 	b:SetSize(ancho, 24)
 	local A = "Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame"
-	tresTramos(b, A, "ARTWORK", 18 / 128, 111 / 128, 19 / 64, 43 / 64, 8 / 128, 8)
+	tresTramos(b, A, "ARTWORK", 10 / 128, 118 / 128, 12 / 64, 52 / 64, 16 / 128, 16, { 8, 7, 7, 9 }) -- con sus puntas redondeadas y su sombra
 	local fl = imagen(b, "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up", "OVERLAY", 0.22, 0.78, 0.22, 0.78)
 	fl:SetSize(18, 18)
 	fl:SetPoint("RIGHT", -4, 0)
@@ -1527,20 +1652,16 @@ function Z.donde(p, x, y, lado)
 	function d.Mostrar(si) for k = 1, 2 do d[k].i:SetShown(si) d[k].t:SetShown(si) end end
 	return d
 end
--- El precio mínimo: una plaquita oscura con un candado, pegada por la derecha a x. Al apuntarla, los tres números que hacen falta para publicar.
--- fila: el renglón donde va; un clic en la plaquita hace lo mismo que en el renglón. Poner(o) devuelve cuánto ocupa.
+-- El precio mínimo: un candado y el número, en tinta porque no lleva a ningún lado; pegado por la derecha a x. Al apuntarla, los tres números que hacen falta para publicar.
+-- fila: el renglón donde va; un clic acá hace lo mismo que en el renglón. Poner(o) devuelve cuánto ocupa.
 function Z.candado(fila, x, y)
 	local b = CreateFrame("Button", nil, fila)
 	b:SetSize(60, 15)
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	color(b, "BACKGROUND", "B08A48", 1):SetAllPoints()
-	local dentro = color(b, "BORDER", "2A1A0C", 1)
-	dentro:SetPoint("TOPLEFT", 1, -1)
-	dentro:SetPoint("BOTTOMRIGHT", -1, 1)
 	b.i = imagen(b, ARTE .. "Candado.tga", "ARTWORK")
 	poner(b.i, 3, 0.5, 14, 14)
-	b.t = sombra(en(b, 19, 1.5, 11, "FFE9B0", "LEFT", 100))
-	Z.luz(b, true, 0.5)
+	b.i:SetVertexColor(0.55, 0.33, 0.12)
+	b.t = en(b, 19, 1.5, 11, SUAVE, "LEFT", 100)
 	b:SetScript("OnEnter", function(self)
 		fila.Brillar(1, 0.08)
 		local o = self.o
@@ -1570,6 +1691,14 @@ function Z.candado(fila, x, y)
 		return w
 	end
 	return b
+end
+-- El nombre de un objeto lleva su color de calidad en todo el libro. id: el objeto (negativo, un hechizo: en tinta). calidad: si ya se sabe. comun: el color de uno blanco, si no es tinta.
+function Z.calidad(t, id, calidad, comun)
+	if not calidad and id and id > 0 then
+		local p = G.Pieza(id)
+		calidad = p and p.calidad or select(3, G.Juego.Ficha(id))
+	end
+	t:SetTextColor(hex(Z.CALIDAD[calidad or 1] or comun or TINTA))
 end
 -- Lo que abre una sección o vuelve de ella: escrito con tinta y con la flecha de pasar la página del libro de hechizos.
 -- atras: la flecha va adelante y mira para la izquierda. resto: lo que se lee en la otra punta del renglón.
@@ -1610,6 +1739,25 @@ function Z.pasar(p, x, y, ancho, t, atras, alTocar)
 	function b:Poner(s, otro)
 		self.t:SetText(s)
 		self.resto:SetText(otro or "")
+	end
+	b:Poner(t)
+	return b
+end
+-- Volver: siempre arriba a la derecha de la hoja y dice adónde. Termina en el borde, sin importar cuánto diga. b.ancho: lo que ocupa.
+function Z.volver(p, borde, t, alTocar)
+	local b = Z.pasar(p, borde - 150, 14, 150, t, true, alTocar)
+	local poner = b.Poner
+	function b:Poner(s)
+		if s == self.dice then return end
+		self.dice = s
+		self.t.ancho = 204 -- con lugar de sobra para medir: si no, hereda el de antes y se achica la letra
+		self.t:SetWidth(204)
+		poner(self, s)
+		self.ancho = math.min(230, math.ceil(self.t:GetUnboundedStringWidth()) + 27)
+		self.t.ancho = self.ancho - 26
+		self.t:SetWidth(self.t.ancho)
+		self:SetWidth(self.ancho)
+		self:SetPoint("TOPLEFT", borde - self.ancho, -14)
 	end
 	b:Poner(t)
 	return b

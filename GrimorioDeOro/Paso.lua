@@ -86,7 +86,7 @@ function PV.Ver()
 	f.b:SetText(D.b)
 	f.b:SetTextColor(Z.hex(D.falta and ROJO or CLARO))
 	PV.Ubicar(f)
-	if not f:IsShown() then f:Show() end
+	if not f:IsShown() or f.yendo then f:Show() end
 end
 function PV.Cartel() return cartel end
 

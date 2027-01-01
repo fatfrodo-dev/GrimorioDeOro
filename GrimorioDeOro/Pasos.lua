@@ -43,7 +43,7 @@ local function hacer()
 	f.bs = Z.boton(f, 214, 0, ANCHO - 228, 24, "Lo que sobró", nil, function() if f.ids then L.VerSobrante(f.ids) end end, 12)
 	Z.ayuda(f.bs, "Lo que sobró", "Abre tus bolsas y tu banco solo con lo que te quedó de este paso, y qué hacer con cada cosa.")
 	f.x = Z.botonImagen(f, ANCHO - 30, 4, 26, "Interface\\Buttons\\UI-Panel-MinimizeButton", function() f:Hide() end, "Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-	f:SetScript("OnHide", function() Z.sonar("cerrar") end)
+	G.Animar.Suena(f, "cerrar")
 	f:Hide()
 	return f
 end

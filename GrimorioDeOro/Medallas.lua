@@ -130,7 +130,7 @@ function Z.medallon(p, x, y, tam, tipo)
 			return
 		end
 		parte = math.max(0, math.min(1, parte))
-		if mismo == parte then return end
+		if mismo == parte or meta == parte and A.Moviendo(self) then return end -- ya va para ahí: que termine de llenarse
 		meta = parte
 		if mismo then llenar(va) else
 			A.Cortar(self)
@@ -189,18 +189,20 @@ function Z.camino(p, x)
 			local q = math.floor((L + CADA - PUNTADA) / CADA)
 			local corre = (L - q * CADA + CADA - PUNTADA) / 2 -- centrada entre las dos paradas
 			for k = 1, q do
-				if a + corre + (k - 1) * CADA + PUNTADA > y1 then break end -- mientras se dibuja, todavía no llegó
+				local cabe = math.min(PUNTADA, y1 - (a + corre + (k - 1) * CADA)) -- mientras se dibuja, la última crece hasta donde va
+				if cabe < 0.5 then break end
 				n = n + 1
 				if not T[n] then
 					T[n] = imagen(m, BLANCO, "BORDER")
 					T[n]:SetVertexColor(0.48, 0.165, 0.06, 0.9)
 				end
-				poner(T[n], 0, a + corre + (k - 1) * CADA, 4, PUNTADA)
+				poner(T[n], 0, a + corre + (k - 1) * CADA, 4, cabe)
 			end
 		end
 		local a = y0
 		for _, q in ipairs(paradas or {}) do
 			local r = q[2] / 2 + 3
+			if a >= y1 then break end
 			tramo(a, q[1] - r)
 			a = math.max(a, q[1] + r)
 		end
@@ -210,8 +212,9 @@ function Z.camino(p, x)
 	return c
 end
 
--- ---- un signo de pregunta al lado de un título: la explicación espera ahí, para quien la quiera. Mostrar(x, texto); sin texto no está
-function Z.pregunta(p, x, y, titulo)
+-- ---- un signo de pregunta al lado de un título: la explicación espera ahí, para quien la quiera. Mostrar(x, texto); sin texto no está.
+-- alTocar: si tiene, un clic abre la explicación entera
+function Z.pregunta(p, x, y, titulo, alTocar)
 	local f = CreateFrame("Button", nil, p)
 	f:SetSize(20, 20)
 	poner(dibujo(f, "papel", "ARTWORK"), -1, -1, 22, 22)
@@ -227,6 +230,7 @@ function Z.pregunta(p, x, y, titulo)
 		GameTooltip:Show()
 	end)
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	if alTocar then f:SetScript("OnClick", alTocar) end
 	function f:Mostrar(x2, s)
 		self:SetShown(s ~= nil)
 		self.dice = s
@@ -236,15 +240,54 @@ function Z.pregunta(p, x, y, titulo)
 	return f
 end
 
--- ---- cuánto mejora, en flechas: las que faltan quedan marcadas en el papel. Terminan en x
-function Z.flechas(p, x, y, tam)
+-- ---- un objeto, redondo y con el aro fino. El aro ancho de Z.medallon queda solo para lo que se llena
+function Z.objeto(p, x, y, tam)
 	local f = CreateFrame("Frame", nil, p)
-	f:SetSize(3 * tam, tam)
-	f:SetPoint("TOPRIGHT", p, "TOPLEFT", x, -y)
+	f:SetPoint("TOPLEFT", x, -y)
+	f:SetSize(tam, tam)
 	f:EnableMouse(false)
-	f.f = {}
-	for k = 1, 3 do f.f[k] = poner(dibujo(f, "sube", "ARTWORK"), (k - 1) * tam, 0, tam, tam) end
-	function f:Poner(n) for k, t in ipairs(self.f) do cortar(t, k <= n and "sube" or "hueco") end end
+	local e = math.max(0.6, tam / 98)
+	for k, v in ipairs({ { 0, 0.04, 0.024, 0.012 }, { 1.5, 0.89, 0.71, 0.29 }, { 4.5, 0.416, 0.263, 0.055 }, { 5.5, 0.04, 0.024, 0.012 } }) do
+		local t = imagen(f, DISCO, "BACKGROUND")
+		t:SetDrawLayer("BACKGROUND", k)
+		poner(t, v[1] * e, v[1] * e, tam - 2 * v[1] * e, tam - 2 * v[1] * e)
+		t:SetVertexColor(v[2], v[3], v[4])
+	end
+	f.i = Z.redonda(f, "ARTWORK")
+	poner(f.i, 6.5 * e, 6.5 * e, tam - 13 * e, tam - 13 * e)
+	f.i:SetTexCoord(0.03, 0.97, 0.03, 0.97)
+	function f:Poner(t) self.i:SetTexture(t) end
+	return f
+end
+-- ---- cuánto rinde una pieza contra la que llevás: cuero, lo que da la tuya; verde, lo que agrega la nueva
+function Z.medida(p, x, y, w, h)
+	local f = CreateFrame("Frame", nil, p)
+	f:SetPoint("TOPLEFT", x, -y)
+	f:SetSize(w, h)
+	f:EnableMouse(false)
+	local function t(c1, c2, capa)
+		local i = imagen(f, BLANCO, capa or "ARTWORK")
+		local r, g, b = Z.hex(c1)
+		local r2, g2, b2 = Z.hex(c2)
+		i:SetGradient("VERTICAL", CreateColor(r2, g2, b2, 1), CreateColor(r, g, b, 1))
+		return i
+	end
+	poner(t("2A1608", "2A1608", "BACKGROUND"), 0, 0, w, h)
+	poner(t("1A0E06", "3A2412", "BORDER"), 1, 1, w - 2, h - 2)
+	local a, b, corte = t("C79A5E", "7A4E22"), t("8CF05A", "2C7A1C"), t("FFF0B0", "FFF0B0", "OVERLAY")
+	-- vieja y suma, en la misma unidad; tope, lo que mide la barra entera
+	function f:Poner(vieja, suma, tope)
+		local W = w - 2
+		local v, s = W * math.min(1, vieja / tope), W * math.min(1, (vieja + suma) / tope)
+		a:SetShown(v > 0.5)
+		if v > 0.5 then poner(a, 1, 1, v, h - 2) end
+		b:SetShown(s - v > 0.5)
+		if s - v > 0.5 then poner(b, 1 + v, 1, s - v, h - 2) end
+		corte:SetShown(v > 0.5 and s - v > 0.5)
+		if v > 0.5 then poner(corte, v + 0.5, 1, 1, h - 2) end
+		self:Show()
+	end
+	f:Hide()
 	return f
 end
 -- de esta a esta
@@ -269,7 +312,6 @@ function Z.instructor(p, x, y, ancho, alto)
 	f.n = Z.en(f, m + 14, alto / 2 - 19, 16, Z.VINO, "LEFT", 200, nil, true)
 	f.d = Z.en(f, m + 14, alto / 2 + 1, 12, Z.SUAVE, "LEFT", 200)
 	f.ir = Z.botonIr(f, ancho - 88, (alto - 19) / 2)
-	f.ir.placa = true
 	f:SetScript("OnClick", function(self)
 		if not self.va then return end
 		Z.sonar("elegir")

@@ -88,7 +88,7 @@ function Rp.Abrir()
 			e:HighlightText()
 		end, 13)
 		Z.boton(v, 380, 420, 100, 28, "Cerrar", nil, function() v:Hide() end, 13)
-		v:SetScript("OnHide", function() Z.sonar("cerrar") end)
+		G.Animar.Suena(v, "cerrar")
 		_G.GrimorioDeOroReporte = v
 		table.insert(UISpecialFrames, "GrimorioDeOroReporte")
 	end

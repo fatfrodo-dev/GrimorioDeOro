@@ -64,7 +64,7 @@ local SUAVE = "|cffdecaa0"
 
 -- Con Shift: lo que suma, lo que resta y contra qué pieza tuya se compara
 function T.Comparar(tooltip, id, link, lineas)
-	local suma, r, _, st, _, nota, sube, no = G.ValorPieza(id, link, lineas)
+	local suma, r, pieza, st, _, nota, _, no = G.ValorPieza(id, link, lineas)
 	if not suma then return end
 	local e = G.R.equipo
 	local antes = e.puesto[r]
@@ -77,7 +77,7 @@ function T.Comparar(tooltip, id, link, lineas)
 		if c.sube then linea(tooltip, "Suma  " .. c.t:sub(2) .. (c.tope and " (ya llegaste al tope)" or ""), 0.3, 1, 0.35) else linea(tooltip, "Resta  " .. c.t:sub(2), 1, 0.4, 0.35) end
 	end
 	if #L == 0 then linea(tooltip, "No cambia nada.", 0.8, 0.8, 0.8) end
-	if no then linea(tooltip, no .. ".", 0.8, 0.8, 0.8, true) elseif antes and antes.id and #L > 0 and G.EsCasi(suma, e.total, sube) then linea(tooltip, G.PorQueCasi(suma, L, e.rama.nombre), 0.8, 0.8, 0.8, true) elseif suma > 0.5 then linea(tooltip, G.CuantoDe({ suma = suma, pega = sube, vacio = not (antes and antes.id), ranura = r }, e.total) .. " para " .. e.rama.nombre .. ".", 0.3, 1, 0.35) elseif suma < -0.5 then linea(tooltip, "Para " .. e.rama.nombre .. " es peor que lo que llevás.", 1, 0.4, 0.35) else linea(tooltip, "Para " .. e.rama.nombre .. " es casi lo mismo.", 0.8, 0.8, 0.8) end
+	if no then linea(tooltip, no .. ".", 0.8, 0.8, 0.8, true) elseif antes and antes.id and #L > 0 and G.EsCasi({ suma = suma, ranura = r, p = pieza }, e) then linea(tooltip, G.PorQueCasi(suma, L, e.rama.nombre), 0.8, 0.8, 0.8, true) elseif suma > 0.5 then linea(tooltip, G.FraseDe({ suma = suma, vacio = not (antes and antes.id), ranura = r, p = pieza }, "la que llevás") .. ". Para " .. e.rama.nombre .. ".", 0.3, 1, 0.35) elseif suma < -0.5 then linea(tooltip, "Para " .. e.rama.nombre .. " es peor que lo que llevás.", 1, 0.4, 0.35) else linea(tooltip, "Para " .. e.rama.nombre .. " es casi lo mismo.", 0.8, 0.8, 0.8) end
 	if nota then linea(tooltip, nota, 0.9, 0.9, 0.9, true) end
 end
 

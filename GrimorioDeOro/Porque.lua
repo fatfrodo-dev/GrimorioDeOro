@@ -12,7 +12,7 @@ local function escaneo()
 	return "Tu escaneo de Auctionator, " .. (h and Z.hora(h) or R.dias == 0 and "de hoy" or R.dias == 1 and "de ayer" or "de hace " .. R.dias .. " días") .. "."
 end
 local function seguro(L, cuanto, por)
-	L[#L + 1] = { icono = cuanto == "Poco" and "INV_Misc_QuestionMark" or "INV_Misc_Note_01", t = "Qué tan confiable es", d = por, val = cuanto, tono = cuanto == "Poco" and "8F1A0A" or cuanto == "Bastante" and "8A5A00" or nil }
+	L[#L + 1] = { icono = cuanto == "Poco" and "INV_Misc_QuestionMark" or "INV_Misc_Note_01", t = "Qué tan confiable es", d = por, val = cuanto, tono = cuanto == "Poco" and "8F1A0A" or cuanto == "Bastante" and "8A5A00" or Z.VERDE }
 end
 local function precios(L, q, o)
 	local F = o and o.exacto or q and q.F or 0
@@ -47,7 +47,10 @@ local function confianza(L, q)
 	seguro(L, "Poco", "Se vende poco o tengo pocos datos. Probá con uno.")
 end
 local function mostrar(t, d, L)
-	for _, f in ipairs(L) do f.largo = f.largo or f.d end
+	for _, f in ipairs(L) do
+		f.largo = f.largo or f.d
+		f.tono = f.tono or not (f.val or ""):find("^%+") and Z.TINTA or nil -- el verde es solo para lo que ganás
+	end
 	G.Extras.Hoja({ t = "¿Por qué este consejo?", d = t .. (d and d ~= "" and ": " .. d or ""), filas = L })
 end
 
@@ -131,7 +134,7 @@ function Q.Pieza(m)
 	local R, L = G.R, {}
 	local E, x = R.equipo, m.p
 	local v = E.puesto[m.ranura]
-	if m.desde then L[1] = { icono = "INV_Misc_PocketWatch_01", t = "Para el nivel " .. m.desde, d = "Ya la podés usar, pero conseguirla hoy es muy difícil: tenés nivel " .. R.P.nivel .. ".", val = "" }
+	if m.desde then L[1] = { icono = "INV_Misc_PocketWatch_01", t = "Para el nivel " .. m.desde, d = (x.req > R.P.nivel and "Pide nivel " .. x.req or "Ya la podés usar") .. ", pero conseguirla hoy es muy difícil: tenés nivel " .. R.P.nivel .. ".", val = "" }
 	elseif m.luego then L[1] = { icono = "INV_Misc_PocketWatch_01", t = "Pide nivel " .. x.req, d = "Tu nivel es " .. R.P.nivel .. "." .. (x.estimado and " El que pide es un cálculo mío: puede variar un poco." or ""), val = "" } end
 	local _, espera = G.Espera(m)
 	if espera then L[#L + 1] = { icono = "INV_Misc_PocketWatch_02", t = m.luego and "Mientras tanto" or "Antes de gastar", d = espera, val = "" } end
@@ -144,9 +147,10 @@ function Q.Pieza(m)
 	end
 	L[#L + 1] = { icono = "INV_Misc_Bag_08", t = "La comparo con", d = v and v.link and "Es lo que llevás equipado." or "Ese espacio está vacío.", val = "", largo = nil }
 	L[#L].d = (v and v.link and v.nombre or "Nada") .. ". " .. L[#L].d
+	local _, rinde = G.Contra(m)
+	if rinde then L[#L + 1] = { icono = "INV_Misc_Spyglass_03", t = "Contra la tuya", d = m.p.hueco == 16 and m.ranura == 16 and E.puesto[17] and E.puesto[17].id and "Reemplaza lo que llevás en las dos manos." or "Cuánto más rinde esta para vos.", val = (G.CuantoDe(m)) } end
 	if m.pega and not (m.vacio and m.ranura ~= 17) then
-		local n = math.floor(m.pega * 100 + 0.5)
-		L[#L + 1] = { icono = "INV_Sword_27", t = "Aumento de daño", d = m.pega < G.POCO and "Casi lo mismo: no hace falta cambiar." or m.pega >= G.CLARO and "Es una diferencia clara: vale la pena." or "Se nota, pero no apura.", val = "cerca de " .. n .. "%" }
+		L[#L + 1] = { icono = "INV_Sword_27", t = "Tu daño total", d = "Cuánto más pegás contando todo lo que hacés, no solo el arma.", val = "cerca de " .. math.floor(m.pega * 100 + 0.5) .. "%" }
 		local a, b = x.vel, v and v.pieza and v.pieza.vel
 		if a and b and b > 0 and math.abs(a - b) >= 0.2 then L[#L + 1] = { icono = "INV_Misc_PocketWatch_01", t = "Velocidad", d = a > b and "Es más lenta: cada golpe pega más fuerte." or "Es más rápida: cada golpe pega menos.", val = (string.format("%.1f", a):gsub("%.", ",")) } end
 	end

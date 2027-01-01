@@ -288,7 +288,7 @@ local function fabricar(R)
 	local hubo = E[1] and E[1].n > 0
 	for k, e in ipairs(E) do
 		if e.n > 0 or k <= 4 then
-			e.cartel = e.n == 0 and (not hubo and "Te falta oro" or "Ya no entra") or e.r.ver == "Al vendedor" and "Va al vendedor" or G.Ventas.CARTEL[e.sale]
+			e.cartel = e.n == 0 and (not hubo and "Te falta oro" or "Ya no entra") or e.r.ver == "Al vendedor" and "Al vendedor" or G.Ventas.CARTEL[e.sale]
 			L[#L + 1] = e
 		end
 	end
@@ -452,7 +452,7 @@ local function calcular()
 		o.visto = v and v[1] / 100 or 0
 	end
 	G.Especialidades() -- se puede aprender una en cualquier momento
-	local R = G.Motor.Calcular(G.Base, { P = P, ajustes = G.AJUSTES, region = G.Base.region, fuentes = G.Fuentes, vendedores = G.Vendedores, cobra = G.Cobra, famaDe = G.FamaDeZona, pocas = G.PJ.pocas, nunca = G.PJ.nunca, hayEscaneo = dias ~= nil, entero = dias ~= nil and G.Juego.escaneoEntero, fresco = dias ~= nil and (select(3, G.Juego.Frescura(dias)) or 99) < G.Juego.DEJA, monedas = G.Plata, pausa = pausa, deposito = G.DB.deposito, nombre = function(id) return G.Juego.visible((C_Item.GetItemInfo(id))) end, objetivo = G.Objetivo, fuente = G.PJ.fuente, mias = G.Ventas.De, ajena = G.ZonaAjena, tiempo = G.Ventas.Tiempo, salida = G.Ventas.Salida,
+	local R = G.Motor.Calcular(G.Base, { P = P, ajustes = G.AJUSTES, region = G.Base.region, fuentes = G.Fuentes, vendedores = G.Vendedores, cobra = G.Cobra, famaDe = G.FamaDeZona, pocas = G.PJ.pocas, nunca = G.PJ.nunca, hayEscaneo = dias ~= nil, entero = dias ~= nil and G.Juego.escaneoEntero, fresco = dias ~= nil and (select(3, G.Juego.Frescura(dias)) or 99) < G.Juego.DEJA, monedas = G.Plata, pausa = pausa, deposito = G.DB.deposito, nombre = function(id) return G.Juego.visible((C_Item.GetItemInfo(id))) or G.Cajones.Es(id) and "Cajón arrebatado" or nil end, objetivo = G.Objetivo, fuente = G.PJ.fuente, mias = G.Ventas.De, ajena = G.ZonaAjena, tiempo = G.Ventas.Tiempo, salida = G.Ventas.Salida,
 		mision = function(id) return G.Juego.Mision(id, P) end, consumo = function(id) return G.Juego.Consumo(id, P) end, encargo = function(id) return G.DeEncargo(id, P) end, paraque = G.Juego.ParaQue,
 		escaneo = function(id)
 			local e = precios[id]

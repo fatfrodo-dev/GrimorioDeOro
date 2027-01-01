@@ -8,7 +8,7 @@ local M, D, H = Z.MARGEN, Z.DERECHA, Z.HOJA
 local HOY, ABIERTO = "Hacer oro", "Oro abierto"
 
 local ETIQUETA = {
-	["Va al vendedor"] = { "2A6CB8", "Lo compra cualquier vendedor, siempre." }, ["Fabricar"] = { "C06A10", "Vale más fabricado que en materiales." }, ["Sale rápido"] = { "2F8A36", "Se vende con frecuencia." }, ["De a poco"] = { "2A6CB8", "Se vende, pero tarda: publicá de a pocas." },
+	["Al vendedor"] = { "2A6CB8", "Lo compra cualquier vendedor, siempre." }, ["Fabricar"] = { "C06A10", "Vale más fabricado que en materiales." }, ["Sale rápido"] = { "2F8A36", "Se vende con frecuencia." }, ["De a poco"] = { "2A6CB8", "Se vende, pero tarda: publicá de a pocas." },
 	["Probá con 1"] = { "C06A10", "Se vende poco o no tengo datos: probá con una. No la incluyo en el total de hoy." }, ["Te falta oro"] = { "6A6A6A", "Hoy no tenés oro suficiente para fabricar ni una." }, ["Ya no entra"] = { "6A6A6A", "Lo anterior ya usa el oro que decidiste invertir." },
 }
 
@@ -44,7 +44,7 @@ local function hacerVender(p)
 	p.t1:EnableMouse(true)
 	Z.ayuda(p.t1, "Vendé lo que ya tenés", "Lo que te sobra, ya descontado lo que te guardo para profesiones, misiones y las recetas que te digo de fabricar.")
 	p.vender = {}
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do -- el último entra solo mientras la lista corre
 		local f = renglon(p, k, M, 88 + (k - 1) * ALTO, H, ALTO)
 		f.icono = Z.icono(f, 28, 5, 4.5)
 		f.n = en(f, 42, 2, 13, Z.TINTA, "LEFT", 288)
@@ -86,6 +86,7 @@ local function hacerVender(p)
 		desde = p.bajaV.n
 		L.Refrescar()
 	end)
+	p.bajaV.Fluida(ALTO, p.vender)
 	p.sinVender = vacio(p, M, 200, "Hoy no tenés nada que convenga vender.")
 	p.pie = en(p, M, 499, 11, Z.SUAVE, "LEFT", H)
 	p.recibos = G.Balanza.Recibos(p, function()
@@ -118,13 +119,15 @@ local function ponerVenta(f, o, R)
 	f.id, f.link = o.id, o.link
 	f.icono:SetTexture(o.icono)
 	f.n:SetPoint("TOPLEFT", 42, -2)
-	Z.nombre(f.n, o.libre .. " × " .. G.Con(o.nombre, o.id), 13)
 	local h, w, mias = o.hac or o.crf, o.why, o.pq and o.pq.mias
-	local cartel = o.act == "Subasta" and G.Ventas.CARTEL[o.sale] or o.act == "Fabricar" and "Fabricar" or "Va al vendedor"
+	local cartel = o.act == "Subasta" and G.Ventas.CARTEL[o.sale] or o.act == "Fabricar" and "Fabricar" or "Al vendedor"
 	f.c:Poner(cartel, ETIQUETA[cartel][1])
 	local bolsas, banco = 0, 0
 	for _, x in ipairs(R.items) do if x.id == o.id and x.var == o.var then bolsas, banco = bolsas + x.bolsas, banco + x.banco end end
 	local ocupa = f.donde.Poner(bolsas, banco)
+	-- la cantidad, una sola vez: si se venden todas, ya la dice el dibujo de la bolsa o del cofre
+	Z.nombre(f.n, (bolsas + banco == o.libre and "" or o.libre .. " × ") .. G.Con(o.nombre, o.id), 13)
+	Z.calidad(f.n, o.id, o.calidad)
 	local placa = f.piso:Poner(o.act == "Subasta" and o.piso and o or nil)
 	Z.poner(f.d, 42 + ocupa, 21, 1, 14)
 	f.d.ancho = H - 120 - 42 - ocupa - placa - 6
@@ -177,6 +180,7 @@ local function ponerGrupo(f, g, lugar)
 	f.mas:SetTexture("Interface\\Buttons\\UI-" .. (sueltas and "Minus" or "Plus") .. "Button-Up")
 	f.n:SetPoint("TOPLEFT", 60, -2)
 	Z.nombre(f.n, "Otras " .. g.n .. " cosas de poco valor", 13)
+	f.n:SetTextColor(Z.hex(Z.TINTA))
 	f.d:SetText("")
 	for n, i in ipairs(f.chicas) do if g.L[n] then i:SetTexture(g.L[n].icono) end end
 	f.v:SetText(G.Plata(g.val > 0 and g.val or g.lentas))
@@ -214,7 +218,7 @@ local function verVender(p, R)
 	local van = p.bajaV.ajustar(#v, FILAS)
 	desde = p.bajaV.n
 	for k, f in ipairs(p.vender) do
-		local o = v[van + k]
+		local o = p.bajaV.Cabe(k) and v[van + k] or nil
 		f:SetShown(o ~= nil)
 		if o then
 			local grupo = o.L ~= nil
@@ -239,6 +243,7 @@ local function verVender(p, R)
 	local o = recibo and G.Balanza.De(R.porId[recibo]) and R.porId[recibo]
 	if not o then recibo = nil end
 	p.recibos:Mostrar(o)
+	p.tD:SetShown(not o) -- los recibos traen su título; las rayas caen en el mismo lugar
 	p.sinVender(#v == 0)
 	p.pie:SetText((R.lentas or 0) > 0 and "Lo que casi no se vende, unos " .. G.Plata(R.aparte) .. ", queda fuera del total." or "")
 end
@@ -275,6 +280,7 @@ PARTES.fabricar = {
 		f.notas = { "Cada una lleva " .. table.concat(m, " + ") .. (r.qty > 1 and ", y salen " .. r.qty or "") .. ".", e.cartel .. ": " .. ETIQUETA[e.cartel][2], e.tenes and "Cuento los materiales como comprados. Si usás algo tuyo, no lo vendas también." or nil }
 		f.icono:SetTexture(Z.iconoReceta(r))
 		Z.nombre(f.n, (e.n > 0 and e.n .. " × " or "") .. r.es, 13)
+		Z.calidad(f.n, r.id)
 		-- después de los materiales, en el mismo renglón
 		local x = 46 + math.min(#r.M, 6) * 46
 		Z.poner(f.g, x, 25, w - 118 - x, 14)
@@ -294,7 +300,7 @@ PARTES.fabricar.armar = function(h, y)
 	h.suma = en(m, 10, 30, 11, Z.VERDE, "LEFT", H - 20)
 	y = y + 52
 	h.y, h.f = y, {}
-	for k = 1, FILAS_SEGURAS * 2 do
+	for k = 1, FILAS_SEGURAS * 2 + 2 do
 		local f = renglon(h, 1, (k - 1) % 2 * 227, y + math.floor((k - 1) / 2) * ALTO_SEGURA, 223, ALTO_SEGURA - 2)
 		f.icono = Z.icono(f, 28, 4, 3)
 		f.n = en(f, 39, 3, 13, Z.TINTA, "LEFT", 180)
@@ -307,6 +313,8 @@ PARTES.fabricar.armar = function(h, y)
 		h.f[k] = f
 	end
 	h.baja = Z.bajar(h, H + 4, y, FILAS_SEGURAS * ALTO_SEGURA - 2, function() L.Refrescar() end)
+	h.baja.ancho = 2
+	h.baja.Fluida(ALTO_SEGURA, h.f)
 	h.nada = vacio(h, 0, y + 24, "")
 	-- las que se pagan solas
 	h.m = Z.tarjeta(h, 0, 0, "INV_Scroll_03", "Recetas que se pagan solas", "El diseño cuesta, y vendiendo unas pocas lo recuperás", "2F6A78")
@@ -355,7 +363,7 @@ PARTES.fabricar.mostrar = function(h, R, l)
 	local filas = math.max(1, math.min(FILAS_SEGURAS, math.ceil(#S / 2)))
 	local van = h.baja.ajustar(math.ceil(#S / 2), FILAS_SEGURAS) * 2
 	for k, f in ipairs(h.f) do
-		local e = S[van + k]
+		local e = h.baja.Cabe(k) and S[van + k] or nil
 		f:SetShown(e ~= nil)
 		if e then
 			local r, m = e.r, {}
@@ -363,6 +371,7 @@ PARTES.fabricar.mostrar = function(h, R, l)
 			f.e, f.r, f.id, f.hechizo = e, r, r.id, r.rid
 			f.icono:SetTexture(Z.iconoReceta(r))
 			Z.nombre(f.n, e.n .. " × " .. r.es, 13)
+			Z.calidad(f.n, r.id)
 			f.v:SetText("+" .. G.Plata(e.gana))
 			f.c:Poner(e.cartel, ETIQUETA[e.cartel][1])
 			f.notas = { "Cada una lleva " .. table.concat(m, " + ") .. (r.qty > 1 and ", y salen " .. r.qty or "") .. ".", e.gasto < 0.005 and "No gastás nada: tenés los materiales." or "Gastás " .. G.Plata(e.gasto) .. " en materiales.", e.cartel .. ": " .. ETIQUETA[e.cartel][2] }
@@ -384,6 +393,7 @@ PARTES.fabricar.mostrar = function(h, R, l)
 		g:SetPoint("TOPLEFT", 0, -y)
 		g.icono:SetTexture(Z.iconoReceta(r))
 		Z.nombre(g.n, r.es, 17)
+		Z.calidad(g.n, r.id)
 		g.d:SetText(e.cada == 1 and "Se vende casi siempre" or "Se vende 1 de cada " .. e.cada .. " que se publican")
 		g.v:SetText("+" .. e.gana)
 		g.p:SetText(r.qty > 1 and "cada " .. r.qty or "por pieza")
@@ -405,6 +415,7 @@ PARTES.fabricar.mostrar = function(h, R, l)
 			f:SetPoint("TOPLEFT", 0, -(y + (k - 1) * 45))
 			f.icono:SetTexture(Z.iconoReceta(r))
 			Z.nombre(f.n, r.es, 14)
+			Z.calidad(f.n, r.id)
 			f.d:SetTextColor(Z.hex(x.color or Z.SUAVE))
 			Z.mejor(f.d, x.fila or x.dice, x.corto)
 			f.v:SetText("+" .. x.gana)
@@ -445,6 +456,7 @@ PARTES.ofertas = {
 		f.q, f.id = q, q.id
 		f.icono:SetTexture(C_Item.GetItemIconByID(q.id))
 		Z.nombre(f.n, G.Con(q.nombre, q.id), 13)
+		Z.calidad(f.n, q.id)
 		-- mientras no sepa si acierto, la muestro sin pedirte que la compres
 		local confio = G.Ventas.Acierto().confio
 		f.d:SetText("Hoy " .. G.Plata(q.F) .. ", lo normal " .. G.Plata(q.G) .. ".\n" .. (confio and "Comprá hasta " .. q.hasta .. ", solo a " .. G.Plata(q.mx) .. " o menos." or "En prueba: todavía no la compres."))
@@ -539,7 +551,8 @@ PARTES.ofertas.armar = function(h, y)
 	end
 	y = y + ALTO_CASO + 7
 	h.f = {}
-	for k = 1, math.floor((496 - y) / ALTO_OFERTA) do
+	h.entran = math.floor((496 - y) / ALTO_OFERTA)
+	for k = 1, h.entran + 1 do
 		local f = renglon(h, 1, 0, y + (k - 1) * ALTO_OFERTA, H, ALTO_OFERTA - 5)
 		f.fondo:Hide()
 		f.linea:Hide()
@@ -558,7 +571,8 @@ PARTES.ofertas.armar = function(h, y)
 		f.explica = f.porque
 		h.f[k] = f
 	end
-	h.baja = Z.bajar(h, H + 4, y, #h.f * ALTO_OFERTA - 5, function() L.Refrescar() end)
+	h.baja = Z.bajar(h, H + 4, y, h.entran * ALTO_OFERTA - 5, function() L.Refrescar() end)
+	h.baja.Fluida(ALTO_OFERTA, h.f)
 	h.nada = vacio(h, 0, y + 90, "")
 end
 PARTES.ofertas.mostrar = function(h, R, l)
@@ -601,14 +615,15 @@ PARTES.ofertas.mostrar = function(h, R, l)
 		elseif not G.Animar.Moviendo("caso") then c.v:SetText(signo .. G.Plata(meta / 100)) end
 		c.meta = meta
 	end
-	local desde_ = h.baja.ajustar(#l, #h.f)
+	local desde_ = h.baja.ajustar(#l, h.entran)
 	for k, f in ipairs(h.f) do
-		local q = l[desde_ + k]
+		local q = h.baja.Cabe(k) and l[desde_ + k] or nil
 		f:SetShown(q ~= nil)
 		if q then
 			f.q, f.id = q, q.id
 			f.icono:SetTexture(C_Item.GetItemIconByID(q.id))
 			Z.nombre(f.n, G.Con(q.nombre, q.id), 16)
+			Z.calidad(f.n, q.id)
 			f.d:SetText(A.confio and "Comprá hasta " .. q.hasta or "Un " .. math.floor(100 - 100 * q.F / q.G + 0.5) .. "% más barato que siempre")
 			f.v:SetText(A.confio and "+" .. G.Plata(q.gn) .. " cada una" or "")
 			local s = G.Ventas.CARTEL[G.Ventas.Salida(q.sr, q.J, q.mias)]
@@ -622,7 +637,7 @@ local ORDEN = { "fabricar", "ofertas" }
 L.PartesDeOro, L.OrdenDeOro = PARTES, ORDEN -- Cajones.lua suma la suya
 
 -- ---- la hoja derecha: una tarjeta por sección, con lo mejor de cada una
-local ARRIBA, FONDO, SEPARA, TITULO, PIE = 12, 518, 12, 38, 26
+local ARRIBA, FONDO, SEPARA, TITULO, PIE = 50, 518, 12, 38, 26
 local function hacerTarjeta(p, cual)
 	local q = PARTES[cual]
 	local c = CreateFrame("Frame", nil, p)
@@ -651,6 +666,7 @@ local function hacerTarjeta(p, cual)
 end
 local function hacer(p)
 	hacerVender(p)
+	p.tD = Z.titulo(p, D, "Más formas de ganar")
 	p.tarjetas = {}
 	for _, n in ipairs(ORDEN) do p.tarjetas[n] = hacerTarjeta(p, n) end
 	Z.rueda(p, { pasar = function(d) p.bajaV.pasar(d) end })
@@ -740,17 +756,20 @@ local function hacerAbierta(p)
 		if q.armar then q.armar(h, y) else
 			h.f = {}
 			local alto = q.altoHoja or q.alto
-			for k = 1, math.floor((492 - (q.abajo or 0) - y) / alto) do
+			h.entran = math.floor((492 - (q.abajo or 0) - y) / alto)
+			for k = 1, h.entran + 1 do
 				h.f[k] = (q.hacerHoja or q.hacer)(h, k, 0, y + (k - 1) * alto, H)
 				h.f[k].explica = h.f[k].porque
 			end
-			h.baja = Z.bajar(h, H + 4, y, #h.f * alto, function() L.Refrescar() end)
+			h.baja = Z.bajar(h, H + 4, y, h.entran * alto, function() L.Refrescar() end)
+			h.baja.Fluida(alto, h.f)
 			if q.abajo then q.hacerAbajo(h, 494 - q.abajo) end
 			h.nada = vacio(h, 0, y + 110, "")
 		end
 		p.hojas[n] = h
 	end
-	p.volver = Z.pasar(p, D - 4, 498, 190, "Volver a las dos", true, function() L.Ir(HOY) end)
+	p.tD = Z.titulo(p, D, "Más formas de ganar")
+	p.volver = Z.volver(p, D + H, "Ver todas", function() L.Ir(HOY) end)
 	Z.rueda(p, { pasar = function(d) p.bajaV.pasar(d) end }, { pasar = function(d) p.hojas[abierta].baja.pasar(d) end })
 end
 -- qué hace ese oro hoy, y si poner más sumaría
@@ -769,7 +788,6 @@ local function verGasto(h, R)
 	else h.suma:SetText(con .. (R.P.dinero < puso - 0.5 and " Tenés " .. G.Plata(R.P.dinero) .. "." or R.P.dinero <= puso and " Es todo el oro que tenés." or " Poner más oro hoy casi no suma.")) end
 end
 PARTES.fabricar.verGasto = verGasto
-local NUMERO = { "la tarjeta", "las dos", "las tres", "las cuatro" }
 local function refrescarAbierta(p)
 	local R = G.R
 	if not R then return end
@@ -782,15 +800,14 @@ local function refrescarAbierta(p)
 	h.t.d:SetText(#l > 0 and q.detalle and q.detalle(R) or q.d)
 	if q.suma and #l > 0 then contar(p, abierta, h.t.v, q.suma(R)) else h.t.v:SetText(q.valor and q.valor(R) or "") end -- vacía, sin total
 	if q.mostrar then q.mostrar(h, R, l) else
-		local van = h.baja.ajustar(#l, #h.f)
+		local van = h.baja.ajustar(#l, h.entran)
 		for k, f in ipairs(h.f) do
-			local e = l[van + k]
+			local e = h.baja.Cabe(k) and l[van + k] or nil
 			f:SetShown(e ~= nil)
 			if e then (q.ponerHoja or q.poner)(f, e, R, H) end
 		end
 		if q.abajo then q.verAbajo(h, R) end
 		h.nada(#l == 0, q.vacio(R))
 	end
-	p.volver:Poner("Volver a " .. NUMERO[#hoyHay(R)])
 end
 L.Pagina(ABIERTO, hacerAbierta, refrescarAbierta)

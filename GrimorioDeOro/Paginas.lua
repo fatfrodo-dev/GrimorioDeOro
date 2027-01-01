@@ -63,7 +63,7 @@ local function hacerInicio(p)
 	Z.titulo(p, D, "Para tener en cuenta")
 	p.leyendo = en(p, D, 58, 14, Z.SUAVE, "LEFT", H, 3)
 	p.avisos = {}
-	for k = 1, AVISOS do
+	for k = 1, AVISOS + 1 do -- el último entra solo mientras la lista corre
 		local f = renglon(p, k, D, 52 + (k - 1) * ALTO_AVISO, H, ALTO_AVISO - 1)
 		f.icono = Z.icono(f, 32, 6, 7)
 		f.t = en(f, 50, 7, 15, Z.VINO, "LEFT", H - 58)
@@ -72,6 +72,7 @@ local function hacerInicio(p)
 		p.avisos[k] = f
 	end
 	p.barra = Z.bajar(p, D + H + 4, 52, AVISOS * ALTO_AVISO - 1, function() L.Refrescar() end)
+	p.barra.Fluida(ALTO_AVISO, p.avisos)
 	Z.rueda(p, nil, p.barra)
 	Z.titulo(p, D, "Tus profesiones", 262, 16)
 	p.prof = {}
@@ -95,7 +96,7 @@ local function hacerInicio(p)
 	p.sinProf:SetText("Todavía no tenés. Se aprenden con un instructor, en cualquier ciudad: dos principales y todas las secundarias.")
 	p.xp = Z.experiencia(p, D, 466, H)
 	-- al llegar a la página, los aros se llenan uno detrás del otro
-	p:HookScript("OnShow", function() for k, f in ipairs(p.prof) do if f:IsShown() then f:Llenar((k - 1) * 0.12) end end end)
+	function p.AlLlegar(espera) for k, f in ipairs(p.prof) do if f:IsShown() then f:Llenar(espera + (k - 1) * 0.12) end end end
 end
 
 local EXPLICA = {
@@ -195,9 +196,9 @@ local function refrescarInicio(p)
 		if not e.ok and (e.naranja or not e.opcional) then A[#A + 1] = { icono = ICONO_DATO[e.n], t = e.t, d = e.n .. ": clic para ver cómo.", hacer = e.hacer, color = e.naranja and "B24A00" or "A01408" } end
 	end
 	for _, a in ipairs(G.Avisos and G.Avisos(R) or {}) do A[#A + 1] = a end
-	local desde = p.barra.ajustar(#A, #p.avisos)
+	local desde = p.barra.ajustar(#A, AVISOS)
 	for k, f in ipairs(p.avisos) do
-		local a = not G.error and A[desde + k]
+		local a = not G.error and p.barra.Cabe(k) and A[desde + k]
 		f:SetShown(a and true or false)
 		if a then
 			f.nombre, f.notas, f.hacer, f.ir = a.t, { a.largo or a.d, (a.hacer or a.ir) and "Clic para verlo." or nil }, a.hacer, a.ir
@@ -285,30 +286,19 @@ local function hacerBolsas(p)
 	p.franja = Z.franja(p, M, 48, H)
 	p.bajan = {} -- lo que se corre cuando arriba va un aviso
 	local function baja(f, x, y) p.bajan[#p.bajan + 1] = { f, x, y } return f end
-	local ancho = (H - 2 * 5) / 3
-	p.lugares = {}
-	for k, e in ipairs(LUGARES) do
-		local x = M + (k - 1) * (ancho + 5)
-		local b = baja(boton(p, x, 49, ancho, 26, e[1], nil, function()
-			mira, solo = e[2], nil
-			for _, l in ipairs(p.lados) do l.barra.n = 1 end
-			L.Refrescar()
-		end), x, 49)
-		if e[3] then
-			b.dib = b:CreateTexture(nil, "OVERLAY")
-			b.dib:SetTexture("Interface\\Icons\\" .. e[3])
-			b.dib:SetSize(17, 17)
-			b.dib:SetPoint("RIGHT", b, "CENTER", -26, 0)
-		end
-		Z.ayuda(b, e[1], e[4])
-		b.es = e[2]
-		p.lugares[k] = b
-	end
+	local T = {}
+	for k, e in ipairs(LUGARES) do T[k] = { e[1], e[4], e[3] } end
+	p.indice = baja(Z.indice(p, M, 48, H, 28, T, function(k)
+		mira, solo = LUGARES[k][2], nil
+		for _, l in ipairs(p.lados) do l.barra.n = 1 end
+		L.Refrescar()
+	end), M, 48)
+	p.lugares = p.indice.b
 	p.lados = {}
 	-- la lista: cada lugar puede ser una franja, un objeto o "y 5 más"
 	local q = { filas = {}, bandas = {}, mas = {}, datos = {}, n = FILAS }
 	p.lados[1] = q
-	for k = 1, FILAS do
+	for k = 1, FILAS + 1 do
 		local y = Y_LISTA + (k - 1) * ALTO_FILA
 		local f = baja(renglon(p, k, M, y, H, ALTO_FILA - 1), M, y)
 		f.icono = Z.icono(f, 23, 5, 3)
@@ -336,6 +326,7 @@ local function hacerBolsas(p)
 		q.mas[k] = b
 	end
 	q.barra = Z.bajar(p, M + H + 4, Y_LISTA, FILAS * ALTO_FILA, function() L.Refrescar() end)
+	q.barra.Fluida(ALTO_FILA, q.filas, q.bandas, q.mas)
 	q.nada = baja(en(p, M, Y_LISTA + 90, 14, Z.SUAVE, "CENTER", H), M, Y_LISTA + 90)
 	baja(q.barra.f, M + H + 4, Y_LISTA)
 
@@ -350,8 +341,8 @@ local function hacerBolsas(p)
 		f:SetPoint("TOPLEFT", D, -Y_CASILLAS)
 		f:SetSize(42, 42)
 		f.i = f:CreateTexture(nil, "ARTWORK")
-		f.i:SetPoint("TOPLEFT", 1.5, -1.5)
-		f.i:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+		f.i:SetPoint("TOPLEFT", 3, -3) -- adentro del marco: sus puntas son redondeadas
+		f.i:SetPoint("BOTTOMRIGHT", -3, 3)
 		f.i:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		f.b = Z.imagen(f, "Interface\\Buttons\\UI-Quickslot2", "OVERLAY", 0.17, 0.83, 0.17, 0.83)
 		f.b:SetAllPoints()
@@ -379,16 +370,17 @@ local function hacerBolsas(p)
 	local c = Z.marco(p, D, 442, H, 74, "FFEFB4", 0.55, "8A5A10")
 	p.caja = c
 	c.icono = Z.icono(c, 40, 11, 11)
-	c.n = en(c, 62, 8, 16, Z.VINO, "LEFT", H - 62 - 128)
+	c.n = en(c, 62, 8, 16, Z.VINO, "LEFT", H - 62 - 164)
 	c.d = en(c, 62, 30, 12, Z.TINTA, "LEFT", H - 74, 3)
 	c.r = {}
 	for i = 1, 5 do
 		c.r[i] = Z.etiqueta(c, 62, 50, 84, 18, 11)
 		c.r[i]:EnableMouse(false)
 	end
-	c.accion = cartel(c, H - 122, 8, 112, 20, 11)
-	c.accion:SetScript("OnClick", function() if c.o then G.Porque.Objeto(c.o.id, c.o.link) end end)
-	Z.ayuda(c.accion, "¿Por qué este consejo?", "Clic para ver los datos que usé, su fecha y qué tan confiables son.")
+	c.accion = Z.etiqueta(c, H - 158, 9, 120, 20, 12, nil, "RIGHT")
+	c.accion:EnableMouse(false)
+	c.porque = Z.pregunta(c, H - 31, 9, "¿Por qué este consejo?", function() if c.o then G.Porque.Objeto(c.o.id, c.o.link) end end)
+	c.porque:Mostrar(H - 31, "Clic para ver los datos que usé, su fecha y qué tan confiables son.")
 	function p.AlIrse()
 		solo = nil
 		wipe(entera)
@@ -548,7 +540,7 @@ local function refrescarBolsas(p)
 	acomodar(p, aviso and true or false)
 	p.franja:Refrescar()
 	p.titulo:SetText(solo and "Lo que sobró" or "Para vender")
-	for _, b in ipairs(p.lugares) do b:Estado(not solo and b.es == mira and "1C6B22" or nil) end
+	p.indice:Poner(not solo and (mira == "bolsas" and 2 or mira == "banco" and 3 or 1) or nil)
 	local por, atados, izq, der = {}, 0, p.lados[1], p.lados[2]
 	izq.datos, der.datos = {}, {}
 	for _, o in ipairs(G.R and G.R.items or {}) do
@@ -572,8 +564,8 @@ local function refrescarBolsas(p)
 
 	local T = renglonesDe(por, izq.n)
 	local desde = izq.barra.ajustar(#T, izq.n)
-	for k = 1, FILAS do
-		local e = k <= izq.n and T[desde + k] or nil
+	for k = 1, FILAS + 1 do
+		local e = izq.barra.Cabe(k) and T[desde + k] or nil
 		local f, b, m = izq.filas[k], izq.bandas[k], izq.mas[k]
 		f:SetShown(e ~= nil and e.o ~= nil)
 		b:SetShown(e ~= nil and e.banda ~= nil)
@@ -588,7 +580,7 @@ local function refrescarBolsas(p)
 			b.que, b.dice = a, DICE[a] .. (n > 0 and " No cuento " .. n .. (n == 1 and " que casi no se vende: " or " que casi no se venden: ") .. G.Plata(lentas) .. "." or "")
 		elseif e and e.mas then
 			m.cual = e.mas
-			m.t:SetText(entera[e.mas] and "ver menos" or "y " .. e.n .. " más")
+			m.t:SetText(Z.signo(entera[e.mas], 19) .. " " .. (entera[e.mas] and "Mostrar menos" or "Otros " .. e.n))
 		elseif e then
 			local o = e.o
 			f.o, f.id, f.link, f.notas = o, o.id, o.link, notas(o)
