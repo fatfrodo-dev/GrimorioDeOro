@@ -12,7 +12,7 @@ local caja, pantalla, marcha, antes, avisado, vistas, enMapa, retratados
 -- Lo que cambió en ESTA versión, por página. true: la página entera. Una lista: solo esas pantallas, por un pedazo de su nombre; con "$" al final, las que terminan ahí; con un número, a lo sumo esa cantidad de fotos.
 -- La portada de cada página va siempre. Además de las páginas: "Carteles" (comparar con el juego), "Mapa" y "Paso" (el cartel del paso terminado).
 -- Se rehace con cada versión, para que saque entre 30 y 70 fotos: pruebas/consejos/cambio.py dice qué falta. Si CAMBIO_DE no es la versión instalada, la corta no se fía y hace la completa.
-Ap.CAMBIO_DE = "0.19.0"
+Ap.CAMBIO_DE = "0.19.1"
 Ap.CAMBIO = {
 	["Inicio"] = {},
 	["Mi personaje"] = { "con luz$", "Más adelante$", { "Mi personaje, bajando", 1 }, ", por qué$", { ", hueco", 4 } },
@@ -407,6 +407,7 @@ local function ventana(n, abrir)
 	intentar(n, abrir)
 	-- aparecen de a poco: recién a los 0,3 s se puede decir si se abrió
 	dormir(0.3)
+	for _ = 1, 12 do if encima() then break end dormir(0.1) end -- con el juego cargado tarda más
 	if encima() then
 		local mal = pantalla.mal
 		if ver(n, nil, { igual = true }) then
@@ -659,6 +660,7 @@ PAGINA["Profesiones"] = function(p, n)
 							if h.lista:IsVisible() and G.Juego.HayAuctionator() then
 								intentar("lista para Auctionator", h.lista:GetScript("OnClick"), h.lista, "LeftButton")
 								dormir(0.3)
+								for _ = 1, 7 do if encima() then break end dormir(0.1) end
 								if encima() then ventana(r .. ", lista para Auctionator", function() end) end -- si no hay nada para la subasta, solo lo dice
 							end
 							ver(r .. ", esta receta", function() tocar(h.parte, "esta receta", function() return not G.PJ.listaToda end) end)
@@ -848,11 +850,11 @@ PAGINA["Mazmorras"] = function(p, n)
 		L.VerMazmorra(conPlano, nil, "mapa")
 		dormir(1)
 		local f = L.PaginaDe("Mazmorras").aMapa
+		for _ = 1, 3 do
+			intentar("acercar el plano", f:GetScript("OnMouseWheel"), f, 1)
+			dormir(0.1) -- dos giros en el mismo cuadro cuentan una vez; acá afuera, porque adentro de "ver" no se puede esperar
+		end
 		ver(n .. ", plano acercado", function()
-			for _ = 1, 3 do
-				f:GetScript("OnMouseWheel")(f, 1)
-				dormir(0.1) -- dos giros en el mismo cuadro cuentan una vez
-			end
 			if f.cerca < 1.5 then anotar("NO RESPONDE", "acercar el plano") end
 		end, { espera = 0.6, igual = true })
 	end

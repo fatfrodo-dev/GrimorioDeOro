@@ -1,4 +1,4 @@
-GRIMORIO DEL AVENTURERO, versión 0.19.0 (WoW Forever)
+GRIMORIO DEL AVENTURERO, versión 0.19.1 (WoW Forever)
 
 Abrir: botón del libro en el minimapa, o escribir /grimorio (o /gri). También con una tecla, que se elige en Opciones, arriba a la derecha.
 Pestañas: Inicio, Mi personaje (Equipo y Bolsas), Mazmorras (Mazmorras y Bandas), Profesiones, Hacer oro (con el Diario de oro) y Objetos. Las hojas de Mi personaje y de Mazmorras se cambian con la lengüeta de cuero del borde. Arriba a la derecha: Ayuda (Guía, Consejos y Sobre el libro) y Opciones

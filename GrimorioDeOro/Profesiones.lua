@@ -1482,7 +1482,7 @@ local function hacer(p)
 		f.borde = Z.marco(f, 0, 0, 86, 78, "FFF3D0", 0)
 		f.borde:EnableMouse(false)
 		Z.enMarco(f)
-		f.icono = Z.medallon(f, 24, 3, 38, "Frame")
+		f.icono = Z.medallon(f, 25.5, 2, 35, "Frame") -- el número termina donde empieza el nombre
 		f.n = en(f, 4, 45, 11, Z.TINTA, "CENTER", 78)
 		f.c = Z.etiqueta(f, 3, 57, 80, 16, 11, nil, "CENTER")
 		f.c:EnableMouse(false)

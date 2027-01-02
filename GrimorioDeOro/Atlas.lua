@@ -698,6 +698,7 @@ local function ponerCartel()
 		end
 		if listo then cartel:SetWidth(w0 + (listo - w0) * A.suave((t - 0.4) / 0.6)) end
 		cartel.t:SetAlpha(t < 0.4 and a0 + (BAJO - a0) * t / 0.4 or BAJO + (1 - BAJO) * (t - 0.4) / 0.6)
+		if t >= 1 then M.Dibujar() end -- con el ancho nuevo puede tapar un nombre
 	end, function(t) return t end)
 end
 
@@ -795,7 +796,10 @@ function M.Dibujar()
 			end
 		end
 		if n.f then n.f:SetShown(si) end
-		if not si and not (n.filo and A.Moviendo(n.filo)) then n.entra, n.a = nil, nil end
+		if not si then -- si estaba apareciendo o yéndose, se corta ahí: quedaba escrito en el lugar que ya no se ve
+			if n.filo then A.Cortar(n.filo) end
+			n.entra, n.a = nil, nil
+		end
 	end
 	if yo.x then yo:SetPoint("CENTER", eje, "CENTER", (yo.x - v.x) * s, -(yo.y - v.y) * s) end
 	dibujarMarcas()

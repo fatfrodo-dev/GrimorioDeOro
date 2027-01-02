@@ -128,12 +128,13 @@ local function laElegida()
 	end
 	return primera or T[1]
 end
--- acerca el mapa a lo elegido
+-- acerca el mapa a lo elegido; sin nada, a tu personaje
 local function mirar(e, ya)
 	if not e then
-		local id = K.Yo()
-		if id and G.AtlasDatos.ZONAS[id] then return M.IrAZona(id, ya) end
-		local x, y = M.Yo()
+		local id, a, b = K.Yo()
+		local x, y
+		if id then x, y = M.Lugar(id, a, b) end
+		if not x then x, y = M.Yo() end
 		if x then return M.Ir(x, y, 1.6, ya) end
 		return M.Ir(1480, 950, 0.178, ya)
 	end
@@ -444,7 +445,7 @@ local function hacer(p)
 		Z.sonar("sello")
 		if tema then tema, vino = nil, nil end
 		elegida = m
-		vistaDe = m -- queda donde la dejaste: el mapa no se mueve
+		vistaDe = "marcas" -- queda donde la dejaste: el mapa no se mueve
 		L.Refrescar()
 	end
 	-- antes de pasar la hoja la lámina se pliega; al volver, se abre otra vez
@@ -532,15 +533,18 @@ local function refrescar(p)
 		visto.ya = true
 	end
 	-- la vista se acomoda cuando cambia lo que se mira, no cada vez que algo se vuelve a escribir
-	local cosa = tema or ve and ve.clave or "nada"
+	-- tus marcas: la primera vez, donde está tu personaje; después, como la dejaste (pedido del 1/1/2027). Tocar una marca sí la mueve: eso lo hace "tocar"
+	local cosa = tema or "marcas"
 	if cosa ~= vistaDe then
-		local ya = vistaDe == nil or L.espera ~= nil
+		local primera = vistaDe == nil
+		local ya = primera or L.espera ~= nil
 		vistaDe = cosa
 		if tema and tema.recorrido then
 			local P = {}
 			for _, e in ipairs(T) do if e.ux then P[#P + 1] = { e.ux, e.uy } end end
 			M.Encuadrar(P, 1.6, ya)
-		else mirar(ve, ya) end
+		elseif tema then mirar(ve, ya)
+		elseif primera then mirar(nil, ya) end
 	end
 	-- quedó abierta la última vez: se despliega sola cuando la hoja se apoyó
 	if G.PJ.lamina and not F.Abierta() and not M.doblando and L.espera then

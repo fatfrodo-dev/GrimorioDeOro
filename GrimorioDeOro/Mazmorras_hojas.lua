@@ -66,7 +66,7 @@ end
 local function doblez(p, x, w, tocar)
 	local f = caja(p, x, 0, w, 29, "Button")
 	papel(f, w, 29)
-	f.signo = en(f, 8, 3, 17, "FFE0A0", "CENTER", 12)
+	f.signo = en(f, 3, 3, 17, "FFE0A0", "CENTER", 22) -- entero: si no entra, la letra se achica y quedan tres puntos
 	f.i = imagen(f, nil, "ARTWORK", 0.07, 0.93, 0.07, 0.93)
 	poner(f.i, 26, 4, 20, 20)
 	f.t = en(f, 54, 4, 14, CLARO, "LEFT", w - 64)

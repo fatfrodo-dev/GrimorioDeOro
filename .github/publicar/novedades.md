@@ -1,5 +1,11 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Arreglado en la 0.19.1**
+- Mis marcas se abre la primera vez donde está tu personaje, y después queda como la dejaste.
+- Al ir de un lugar a otro del mapa ya no quedan nombres del lugar anterior.
+- Mazmorras: se ven los signos + y − de los renglones que se abren.
+- Profesiones: el número del nivel ya no tapa el nombre.
+
 **Nuevo en la 0.19.0**
 - Un solo criterio en todo el libro: cada objeto se ve igual en todas las páginas, y cada pieza muestra cuánto mejora, con su número y su barra.
 - El mapa plegado ocupa toda la hoja, y se pliega más rápido.
