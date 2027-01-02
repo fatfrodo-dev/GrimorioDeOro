@@ -384,14 +384,8 @@ function J.Estados(todo)
 	local viejo = V.tsm and e > 3
 	E[4] = { n = "Ventas", ok = V.tsm and not viejo or nil, opcional = true,
 		t = viejo and "Sin cambios hace " .. e .. " días, abrí la aplicación de TSM" or V.tsm and "Al día, datos de TradeSkillMaster " .. (e == 0 and "de hoy" or e == 1 and "de ayer" or "de hace " .. e .. " días")
-			or "Del @VENTAS@. " .. (ts == "falta" and "Recomendado: TradeSkillMaster" or ts == "apagado" and "TradeSkillMaster está desactivado" or "Faltan los datos de la aplicación de TSM"),
-		hacer = hoja("Mantener las ventas al día", "Cuánto se vende cada objeto en todos los reinos. Es opcional: sin esto uso datos de referencia.", {
-			{ icono = "INV_Misc_Note_01", t = "1. Instalá la aplicación de TradeSkillMaster", d = "Desde tradeskillmaster.com. Si tenés una versión vieja, desinstalala antes." },
-			{ icono = "INV_Misc_GroupLooking", t = "2. Creá tu cuenta o entrá con la que tengas", d = "También podés entrar con Discord." },
-			{ icono = "INV_Misc_Map_01", t = "3. Elegí región y reino para Forever", d = "Lo pide por cada versión de WoW: las que no juegues, dejalas vacías." },
-			{ icono = "INV_BannerPVP_0" .. (G.esHorda and 1 or 2), t = "4. En Forever, elegí tu tipo de reino", d = "Normal, PvP o Roleplay. Con (A) si sos de la Alianza y (H) si sos de la Horda." },
-			{ icono = "INV_Misc_PocketWatch_01", t = "5. Esperá el tilde verde y dejala abierta", d = "Instala el add-on sola y baja los datos nuevos a tu PC." },
-			{ icono = "INV_Misc_Book_09", t = ts == "apagado" and "6. Activá el add-on" or "6. Entrá al juego, o escribí /reload", d = ts == "apagado" and "Está instalado pero apagado: botón AddOns, en la pantalla de personajes." or "Leo las ventas unos segundos después." } }) }
+			or "Del @VENTAS@. " .. (ts == "falta" and "Recomendado: TradeSkillMaster" or ts == "apagado" and "TradeSkillMaster está apagado" or "TSM perdió sus datos"),
+		hacer = function() G.Tsm.Abrir() end }
 	if todo then return E end
 	local V_ = {}
 	for k, e_ in ipairs(E) do if not e_.ok or k ~= 2 and k ~= 3 then V_[#V_ + 1] = e_ end end

@@ -8,6 +8,9 @@ El código y el libro se comparten con la licencia GPL-3.0 (archivo `LICENSE`): 
 | Habilidad de recetas y recolección | [SkillUp Forever](https://github.com/cjber/skillup-forever) | GPL-3.0 o posterior |
 | Rango de criaturas, posición y habilidades de jefes | [cMaNGOS classic-db](https://github.com/cmangos/classic-db) | GPL-3.0 |
 | Qué criaturas soltaron cada pieza (`Azar.lua`) | Forever Drop Tables contributors, [DropTables](https://github.com/valcheffnet/DropTables) | CC BY-SA 4.0, y ese archivo se comparte igual |
+| Nivel, retrato y habilidades de los jefes, y cuántos cuerpos se contaron | Data from [Efficient Games](https://efficient.games) ([EG Link](https://github.com/JIVESCORP/eg-link-output-wowf)), cambiada, y ForeverDB | CC BY 4.0 y GPL-3.0 |
+| Lo que faltaba de los jefes | [LibForeverLoot](https://github.com/Danpiel/LibForeverLoot), © 2026 Danpiel; [BigWigs_ForeverDungeons](https://github.com/stroexd/BigWigs_ForeverDungeons), © 2026 Stroe; [AtlasLoot-Forever-Spells](https://github.com/arroot11/AtlasLoot-Forever-Spells-), © 2026 arroot11 | MIT |
+| Algunas habilidades y un retrato de jefes | Aeternum (sus hechizos, CC BY-SA 4.0) y ForeverDungeonRoutes | GPL-3.0 |
 | Dónde salen las vetas, las plantas y los peces | [GatherLite](https://github.com/Wuild/GatherLite), de Wuild, y ForeverNodes, de Lvcid | MIT; el texto de cada una, en `LICENCIAS.txt` |
 | Lugar de cada zona y nombres en el mapa del libro (`Atlas_datos.lua`) | [OpenMap](https://www.curseforge.com/wow/addons/openmap), © 2026 OpenMap contributors. Los dibujos del mapa son propios | MIT; el texto, en `LICENCIAS.txt` |
 | Letra del mapa | IM Fell, © 2010 Igino Marini | SIL Open Font License 1.1; el texto, en `Arte/Fell-OFL.txt` |
@@ -15,9 +18,9 @@ El código y el libro se comparten con la licencia GPL-3.0 (archivo `LICENSE`): 
 | Recetas | [LibForeverProfessions](https://github.com/Danpiel/LibForeverProfessions), © 2026 Danpiel | MIT |
 | Parte de las recetas, a través de LibForeverProfessions | Data from [Efficient Games](https://efficient.games), cambiada | CC BY 4.0 |
 | Jefes y partes de las mazmorras | [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings), © 2026 AllTheThings WoW Addon | MIT |
-| Peso de cada número del equipo | [WoWSims Forever](https://github.com/wowsims/forever), © 2022 wowsims team | MIT |
+| Números de las piezas de equipo y peso de cada uno | [WoWSims Forever](https://github.com/wowsims/forever), © 2022 wowsims team | MIT |
 | Ventas por día y precios de referencia | Pricing data from [TradeSkillMaster](https://tradeskillmaster.com) | Sus condiciones de uso. No es parte de la GPL |
-| Números de las piezas de equipo | [wow-forever-items](https://github.com/momopr0/wow-forever-items) | Sin licencia publicada |
+| Algunas piezas de equipo que no están en WoWSims | [wow-forever-items](https://github.com/momopr0/wow-forever-items) | Sin licencia publicada |
 
 El orden de importancia del equipo mientras se sube de nivel sigue las guías de Warcraft Tavern e Icy Veins.
 

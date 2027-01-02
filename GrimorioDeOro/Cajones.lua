@@ -205,7 +205,10 @@ end
 local function hacer(p, k, x, y, w, alto)
 	local f = renglon(p, k, x, y, w, alto)
 	f.icono = Z.icono(f, 32, 5, 8)
-	f.n = en(f, 46, 4, 13, Z.TINTA, "LEFT", w - 150)
+	f.haz = en(f, 46, 5, 14, Z.VINO, "LEFT", 90)
+	f.n = en(f, 90, 6, 13, Z.TINTA, "LEFT", w - 150)
+	f.a = en(f, w - 136, 25, 11, Z.SUAVE, "RIGHT", 130)
+	f.ancho = w
 	f.d = en(f, 46, 25, 11, Z.SUAVE, "LEFT", w - 168)
 	f.v = en(f, w - 100, 3, 14, Z.VERDE, "RIGHT", 94)
 	f.c = Z.etiqueta(f, w - 114, 24, 108, 15, 11, nil, "RIGHT")
@@ -217,11 +220,17 @@ end
 local function poner(f, e)
 	f.e, f.id, f.link = e, e.id, e.o.link
 	f.icono:SetTexture(e.o.icono)
-	Z.nombre(f.n, e.n .. " × " .. G.Con(e.o.nombre, e.id), 13)
+	local parte = e.entrega > 0 and e.entrega < e.n
+	local nombre = G.Con(e.o.nombre, e.id):gsub("^Cajón arrebatado: ", "Cajón: ")
+	L.VerboOro(f, e.entrega > 0 and "Entregá" or e.vende and "Vendé" or "Guardá", parte and e.entrega or e.n, nombre, 46, 5, f.ancho - 104)
 	Z.calidad(f.n, e.id, e.o.calidad)
 	f.v:SetText("+" .. e.favor .. (e.n > 1 and " cada uno" or " Favor"))
 	f.d:SetText(e.motivo)
+	-- el verbo ya dice qué hacer: la etiqueta va solo cuando agrega el orden o que se reparten
+	f.c:SetShown(e.puesto ~= nil or parte)
 	f.c:Poner(cartel(e))
+	local llena = not (e.puesto or parte) and e.lote and (e.lote.cuesta or 0) > 0
+	f.a:SetText(llena and "Llenarlo |cff8F1A0A" .. G.Plata(e.lote.cuesta) .. "|r" or "")
 	f.notas = { "Cada uno, lleno, da " .. e.favor .. " de Favor del mercader" .. (e.paga and " y " .. G.Plata(e.paga) or "") .. "." }
 end
 local ABAJO = 84

@@ -1,5 +1,18 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Nuevo en la 0.20.0**
+- Las seis ciudades por dentro: acercate con la rueda y se abren en el mapa, con el camino por las calles hasta donde vas.
+- "Fabrica para vender" tiene su boleta: tocá una receta y ves qué tenés, qué comprás, cuánto gastás y cuánto te queda. Una sola lista lleva todo a Auctionator.
+- Mazmorras: todos los jefes tienen su retrato.
+- Los carteles de cada pieza muestran de un vistazo cuánto mejora y qué cambia.
+- Las ventas al día con TradeSkillMaster, paso a paso: tocá "Ventas", al pie del libro.
+
+**Arreglado en la 0.20.0**
+- Los consejos de equipo usan números nuevos, hechos para Forever.
+- Las cuentas de fabricar tienen en cuenta lo que se vende en paquetes y los materiales que ya tenés.
+
+Esta versión pesa más para bajar (unos 61 MB) por los dibujos de las ciudades. Trae archivos nuevos: cerrá el juego antes de actualizar.
+
 **Arreglado en la 0.19.1**
 - Mis marcas se abre la primera vez donde está tu personaje, y después queda como la dejaste.
 - Al ir de un lugar a otro del mapa ya no quedan nombres del lugar anterior.

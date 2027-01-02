@@ -621,6 +621,19 @@ function G.MuyArriba(m, nivel)
 	local a = m.camino
 	return not m.tuya and a and a.tipo == "Misión" and (a.nivel or 0) > (nivel or G.R.P.nivel) + 5 or false
 end
+-- De una misión que te queda grande: lo mejor que podés conseguir hoy para ese mismo espacio, y dónde. sirve: el filtro de la lista
+function G.HoyPodes(m, sirve)
+	if not G.MuyArriba(m) then return end
+	local y
+	for _, o in ipairs(G.R.equipo.por[m.ranura] or {}) do
+		if o.p.id ~= m.p.id and not o.efecto and not o.casi and not o.luego and (o.tuya or (o.facil or 0) >= 0.5) and not G.MuyArriba(o) and (not sirve or sirve(o)) and (not y or o.suma > y.suma) then y = o end
+	end
+	if not y then return end
+	local a = y.camino or {}
+	local zona = a.maz and a.maz.nombre or a.d and (a.d:match("^(.-), nivel ") or a.d:match("^([^%d]-)%.")) or nil
+	local donde = y.tuya and "en tus bolsas o el banco" or a.tipo == "Subasta" and "en la subasta" or a.tipo == "Fabricar" and (a.t:find("^La podés fabricar") and "la fabricás vos" or "se fabrica") or zona and "en " .. zona or ""
+	return y, donde
+end
 function G.QuePuedas(L, nivel)
 	if L[1] and G.MuyArriba(L[1], nivel) then
 		for k = 2, #L do

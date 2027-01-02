@@ -32,8 +32,7 @@ local function hacer()
 	f.icono = Z.icono(f, 34, 16, 60)
 	f.b = Z.sombra(en(f, 62, 56, 13, CLARO, "LEFT", TEXTO, 2))
 	f.c = Z.sombra(en(f, 62, 88, 12, ROJO, "LEFT", TEXTO, 2))
-	f.mapa = Z.boton(f, 14, 0, 84, 24, "Mapa", nil, function() if f.lugar then G.VerEnMapa(f.lugar) end end, 12)
-	Z.ayuda(f.mapa, "Ver en el mapa", "Marca el lugar. Este cartel sigue acá.")
+	f.mapa = Z.botonIr(f, 14, 0)
 	f.ruta = Z.boton(f, 106, 0, 100, 24, "Ver la ruta", nil, function()
 		L.Abrir()
 		L.VerProfesion(f.oficio, 3)
@@ -136,8 +135,8 @@ function acomodar(f, D)
 		y = y + f.s:GetStringHeight() + 8
 		f.bs:SetPoint("TOPLEFT", 214, -y)
 	end
-	f.mapa:SetShown(D.lugar ~= nil)
-	f.mapa:SetPoint("TOPLEFT", 14, -y)
+	f.mapa.y = y + 3 -- al medio de los otros dos, que son más altos
+	f.mapa:Llevar(D.lugar)
 	f.ruta:SetPoint("TOPLEFT", D.lugar and 106 or 14, -y)
 	f:SetHeight(y + 36)
 end

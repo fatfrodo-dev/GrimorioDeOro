@@ -9,6 +9,7 @@ for _, z in ipairs({ "Orgrimmar", "Entrañas", "Cima del Trueno", "Sala de las L
 for _, z in pairs(G.ZonaRecoleccion) do if z[3] ~= "" then AJENAS[z[3] == "A" and "horda" or "alianza"][z[5]] = true end end
 local function ajena(z) return AJENAS[G.esHorda and "horda" or "alianza"][z] end
 G.ZonaAjena = ajena
+function G.ZonaPropia(z) return AJENAS[G.esHorda and "alianza" or "horda"][z] end
 -- de qué facción son los vendedores de cada lugar: desde honorable cobran un 10% menos. Solo donde casi todos son de la misma.
 G.FamaDeZona = { ["Ciudad de Ventormenta"] = 72, ["Bosque de Elwynn"] = 72, ["Páramos de Poniente"] = 72, ["Montañas Crestagrana"] = 72, ["Bosque del Ocaso"] = 72, ["Forjaz"] = 47, ["Dun Morogh"] = 47, ["Loch Modan"] = 47,
 	["Darnassus"] = 69, ["Teldrassil"] = 69, ["Costa Oscura"] = 69, ["Vallefresno"] = 69, ["Orgrimmar"] = 76, ["Durotar"] = 76, ["Cima del Trueno"] = 81, ["Mulgore"] = 81, ["Entrañas"] = 68, ["Claros de Tirisfal"] = 68 }

@@ -12,12 +12,12 @@ local caja, pantalla, marcha, antes, avisado, vistas, enMapa, retratados
 -- Lo que cambió en ESTA versión, por página. true: la página entera. Una lista: solo esas pantallas, por un pedazo de su nombre; con "$" al final, las que terminan ahí; con un número, a lo sumo esa cantidad de fotos.
 -- La portada de cada página va siempre. Además de las páginas: "Carteles" (comparar con el juego), "Mapa" y "Paso" (el cartel del paso terminado).
 -- Se rehace con cada versión, para que saque entre 30 y 70 fotos: pruebas/consejos/cambio.py dice qué falta. Si CAMBIO_DE no es la versión instalada, la corta no se fía y hace la completa.
-Ap.CAMBIO_DE = "0.19.1"
+Ap.CAMBIO_DE = "0.20.0"
 Ap.CAMBIO = {
 	["Inicio"] = {},
 	["Mi personaje"] = { "con luz$", "Más adelante$", { "Mi personaje, bajando", 1 }, ", por qué$", { ", hueco", 4 } },
 	["Mazmorras"] = { "lista$", "bandas$", { ", resumen", 3 }, { ", botin", 3 }, { ", modelo", 1 }, { ", mapa", 1 }, { ", misiones", 1 } },
-	["Hacer oro"] = { { ", por qué", 3 } },
+	["Hacer oro"] = { { ", por qué", 2 }, "fabricar$", ", boleta" },
 	["Bolsas y banco"] = { ", por qué Subasta$" },
 	["Profesiones"] = { "parte 2$", "parte 3$", { ", parte 2, Instructor", 2 }, { ", parte 2, Se compran", 2 }, { ", parte 3, ", 4 } },
 	["Objetos"] = { { ", ficha de", 6 }, { ", receta de", 3 } },
@@ -25,6 +25,7 @@ Ap.CAMBIO = {
 	["Opciones"] = {},
 	["Lo que viene"] = {},
 	["Guía"] = {},
+	["Info"] = {},
 	["Carteles"] = true,
 	["Mapa"] = true,
 	["Paso"] = true,
@@ -582,7 +583,14 @@ PAGINA["Hacer oro"] = function(p, n)
 	porQue(p.vender[1], "vender")
 	for _, c in ipairs(L.OrdenDeOro) do if L.PartesDeOro[c].hay == nil or G.R and L.PartesDeOro[c].hay(G.R) then
 		ver(n .. ", " .. c, function() L.VerOro(c) end, { espera = 0.6 })
-		porQue(L.PaginaDe("Oro abierto").hojas[c].f[1], c)
+		local hoja = L.PaginaDe("Oro abierto").hojas[c]
+		porQue((hoja.f or hoja.lista and hoja.lista.f or {})[1], c)
+		local r = c == "fabricar" and G.R and G.R.fabricar and G.R.fabricar[1]
+		if r and r.r then -- con una boleta desplegada
+			ver(n .. ", boleta", function() L.Boleta.abierta = r.r.rid L.Refrescar() end, { espera = 1 })
+			L.Boleta.abierta = nil
+			L.Refrescar()
+		end
 	end end
 	L.Ir(n)
 	dormir(1)
@@ -1000,6 +1008,16 @@ local function recorrido(corta)
 		ver("Mapa, lámina abierta, el mundo", function() M.Ir(1480, 950, 0.178, true) end, quieta)
 		ver("Mapa, lámina abierta, bien cerca", function() local x, y = M.Lugar(1437, 49.9, 39.4) M.Ir(x, y, 3.2, true) end, quieta)
 		F.Poner(false, nil, true)
+		for id, c in pairs(G.Ciudades.D) do -- las ciudades por dentro; una, con la lámina abierta
+			local i = C_Map.GetMapInfo(id)
+			local nombre = i and i.name or id
+			if not corta or id < 1456 then ver("Mapa, ciudad " .. nombre, function() M.IrACiudad(id, c.barrios[1][1], c.barrios[1][2], true) end, quieta) end
+			if id == 1453 then
+				ver("Mapa, ciudad, el camino", function() G.VerEnMapa({ quien = "Gelman Petramano", zona = nombre, mapa = id, x = 59.2, y = 37.8 }) end, { espera = 5, igual = true })
+				if c.p < 1 then anotar("NO RESPONDE", "abrir " .. nombre .. " por dentro") end
+				ver("Mapa, ciudad, a medio pintar", function() M.Ir(c.cx, c.cy, 2, true) M.IrACiudad(id, 59, 38) end, { espera = 1.1, igual = true, sinPasar = true })
+			end
+		end
 		G.PJ.lamina = abierta
 		G.Mapa.MisMarcas()
 		-- el mapa del juego, y la vuelta al libro
@@ -1021,6 +1039,11 @@ local function recorrido(corta)
 		end
 		L.Abrir()
 		dormir(0.5)
+	end
+	do -- el tutorial de TSM, hoja por hoja
+		local v, hojas = G.Tsm.Hojas()
+		for k, h in ipairs(hojas) do if not corta or k <= 3 then ver("TSM, " .. h[1], h[2], { espera = 0.8, igual = true, sinPasar = true }) end end
+		v:Hide()
 	end
 	if not corta or Ap.CAMBIO["Paso"] then ver("Cartel de paso terminado", function()
 		G.Pasos.Mostrar({ oficio = "Herrería", t = "Herrería: 125", a = "Terminaste este paso.", icono = "Interface\\Icons\\Trade_BlackSmithing", b = "Seguí con Leotardos de hierro verdes, hasta 145", c = "Te falta la receta: la enseña un instructor.", falta = true, lugar = { quien = "Prueba", zona = "Los Humedales", x = 8.1, y = 58.4 } })
@@ -1126,6 +1149,7 @@ local function terminar(porque)
 	G.Tooltip.siempre = nil
 	G.Tutorial.Ocultar()
 	G.DB.tutorialVisto = antes.tutorial
+	G.DB.tsmVisto, G.DB.tsmNo = antes.tsm[1], antes.tsm[2]
 	for _, f in ipairs(Z.DIALOGOS) do if f ~= Ap.cartel and f:IsVisible() then f:Hide() end end
 	if antes.idioma ~= G.Idioma.Cual() then G.Idioma.Poner(antes.idioma) end
 	for _, k in ipairs(GUARDA) do
@@ -1194,7 +1218,7 @@ function Ap.Empezar(corta)
 	G.DB.autoprueba = caja
 	avisado, vistas, retratados = {}, {}, { cartel = {} }
 	soloEstas = nil
-	antes = { idioma = G.Idioma.Cual(), pagina = L.Actual(), diario = G.DB.diario, escala = G.DB.escala or 1, lugar = G.DB.lugar, tutorial = G.DB.tutorialVisto, pj = {}, paginas = {} }
+	antes = { idioma = G.Idioma.Cual(), pagina = L.Actual(), diario = G.DB.diario, escala = G.DB.escala or 1, lugar = G.DB.lugar, tutorial = G.DB.tutorialVisto, tsm = { G.DB.tsmVisto, G.DB.tsmNo }, pj = {}, paginas = {} }
 	for _, k in ipairs(GUARDA) do antes.pj[k] = type(G.PJ[k]) == "table" and copiar(G.PJ[k]) or G.PJ[k] end
 	for _, n in ipairs(L.ORDEN) do antes.paginas[n] = sueltas(L.PaginaDe(n)) end
 	G.DB.diario = copiar(antes.diario)

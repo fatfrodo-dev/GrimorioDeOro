@@ -33,13 +33,13 @@ function X.Ajena(m) return CIUDAD[m.en] and G.ZonaAjena(m.en) and CIUDAD[m.en] o
 -- la entrada está en tierra de la otra facción: se avisa, y no cambia el orden (28/12/2026). Muchos van igual
 function X.Lejana(m) return G.ZonaAjena(m.en) and (G.esHorda and "la Alianza" or "la Horda") or nil end
 -- "Queda en Los Baldíos, territorio de la Horda"
-function X.Queda(m) return "Queda en " .. m.en .. (X.Lejana(m) and ", territorio de " .. X.Lejana(m) or "") end
+function X.Queda(m) return "Queda en " .. m.en .. (X.Lejana(m) and ", territorio de " .. X.Lejana(m) or G.ZonaPropia(m.en) and ", tu territorio" or "") end
 local function leerJefes(m)
 	if m.jefes then return m.jefes end
 	m.jefes, m.deQuien = {}, {}
 	for k, s in ipairs(m.j) do
 		local c = partir(s, ";")
-		local j = { k = k, maz = m, nombre = c[1], ids = numeros(c[2]), rango = tonumber(c[3]) or 1, nivel = tonumber(c[4]) or 0, encuentro = tonumber(c[5]) or 0, retrato = tonumber(c[7]), parte = c[8] ~= "" and c[8] or nil, raro = c[9] == "1", sueltas = numeros(c[11]), recetas = numeros(c[12]), foto = c[13] ~= "" and c[13] or nil, hechizos = {} }
+		local j = { k = k, maz = m, nombre = c[1], ids = numeros(c[2]), rango = tonumber(c[3]) or 1, nivel = tonumber(c[4]) or 0, encuentro = tonumber(c[5]) or 0, retrato = tonumber(c[7]), parte = c[8] ~= "" and c[8] or nil, raro = c[9] == "1", sueltas = numeros(c[11]), recetas = numeros(c[12]), foto = c[13] ~= "" and c[13] or nil, hechizos = {}, forever = c[15] == "F" }
 		local p, x, y = c[6]:match("^(%d+),([%d%.]+),([%d%.]+)$")
 		if p then j.piso, j.x, j.y = tonumber(p), tonumber(x) / 100, tonumber(y) / 100 end
 		for h in (c[14] .. "~"):gmatch("(.-)~") do
@@ -55,6 +55,18 @@ X.Jefes = leerJefes
 
 -- ---- el botín: de cada mazmorra, { id, jefe (nada si lo suelta cualquiera), quien, por (de cada 100; 0 si no se sabe), receta }
 local botin
+-- lo que contaron los jugadores en WoW Forever: cuántas veces salió esa pieza de ese jefe. Solo donde no hay otro dato, así una pieza dice lo mismo en todo el libro.
+-- Con 20 cuerpos o más ya es un porcentaje; con menos se dice tal cual, "Salió 3 de 8".
+local BASTAN = 20
+local function contadas(b)
+	if not b.jefe or b.por > 0 then return end
+	local pct, n = 0, 0
+	for _, quien in ipairs(b.jefe.ids) do
+		local p, c = (" " .. (G.MazBotin[quien] or "")):match(" " .. b.id .. ":([%d%.]+):(%d+)")
+		if c and tonumber(c) > n then pct, n = tonumber(p), tonumber(c) end
+	end
+	if n >= BASTAN then b.por = pct elseif n > 0 then b.salio = { math.max(1, math.floor(pct * n / 100 + 0.5)), n } end
+end
 local function armarBotin()
 	botin = {}
 	local comun = G.BotinComun or ""
@@ -89,6 +101,7 @@ local function armarBotin()
 		for _, b in ipairs(botin[m]) do if b.jefe then de[b.id] = true end end
 		for k = #botin[m], 1, -1 do if not botin[m][k].jefe and de[botin[m][k].id] then table.remove(botin[m], k) end end
 		for _, b in ipairs(botin[m]) do
+			contadas(b)
 			b.comun = b.jefe and comun:find(" " .. b.id .. " ", 1, true) and true or nil -- también lo sueltan muchas criaturas de otros lugares
 			if b.jefe and not jefePor[b.id] then jefePor[b.id] = b.jefe end
 		end
@@ -509,6 +522,10 @@ function X.DelDia()
 		end
 	end
 	local T, rinde = X.PorConveniencia(M)
+	-- primero una a la que se llega sin cruzar territorio de la otra facción; si la que más conviene queda allá, va como opción (pedido del 1/1/2027)
+	if T[1] and X.Lejana(T[1]) then
+		for k = 2, #T do if not X.Lejana(T[k]) then return T[k], rinde > 0 and 1 or 2, T[1] end end
+	end
 	if T[1] then return T[1], rinde > 0 and 1 or 2 end
 	return prox, prox and 3 or nil
 end

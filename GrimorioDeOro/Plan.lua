@@ -167,6 +167,118 @@ local function repartir(X, oro)
 	return mejor
 end
 G.RepartirOro = repartir -- para probarla sola
+-- lo que guardás de cada cosa, y para qué: no se toca, y la boleta lo dice ("20 para tu Alquimia")
+local function guardado(R)
+	local T = {}
+	for _, o in ipairs(R.items) do
+		if not o.var and not T[o.id] then
+			if (o.plan or 0) > 0 then
+				local p = o.mot and o.mot.p or o.para
+				T[o.id] = { o.plan, (p or "") ~= "" and "tu " .. p or "tus profesiones" }
+			elseif (o.guarda or 0) > 0 then T[o.id] = { o.guarda, "una misión" }
+			elseif (o.aparto or 0) > 0 then T[o.id] = { o.aparto, "abrir cerraduras" } end
+		end
+	end
+	return T
+end
+-- de a cuántas lo vende el vendedor, si hoy es de quien más conviene comprarlo
+local function paquete(q)
+	return q.vb > 0 and q.ra >= q.vb - 1e-9 and (G.DB.pila and G.DB.pila[q.id] or G.Pila[q.id]) or 1
+end
+local function enPaquetes(falta, q) -- cuántas hay que comprar para que alcance
+	local p = paquete(q)
+	return math.ceil(math.ceil(falta - 1e-6) / p) * p
+end
+local function suyo(q) return math.min(q.op, q.ra > 0 and q.ra or q.op) end -- lo que vale lo tuyo: lo que te darían, y nunca más que volver a comprarlo
+-- cuánto cobrás por cada vez que la hacés, vendiendo todo. El depósito va aparte: vuelve si se vende.
+local function cobra(r) return r.ver == "Al vendedor" and r.npc or r.sale * (1 - G.Motor.COMISION) end
+G.CobraPor = cobra
+-- La boleta: E en orden, cada una con n. Lo tuyo se reparte en ese orden (lo que usa una receta ya no cuenta para la siguiente); primero lo que sale entero de las bolsas.
+local function boletas(R, E, libre, guarda)
+	local queda, bolsas = setmetatable({}, { __index = function(_, i) return libre(i) end }), {}
+	for _, o in ipairs(R.items) do if not o.var then bolsas[o.id] = (bolsas[o.id] or 0) + o.bolsas end end
+	for _, e in ipairs(E) do
+		e.mats = {}
+		for k, m in ipairs(e.r.M) do e.mats[k] = { q = m[1], por = m[2], pide = e.n * m[2], tuyas = 0, banco = 0, guarda = guarda[m[1].id], usa = {} } end
+	end
+	for vuelta = 1, 2 do
+		for _, e in ipairs(E) do
+			local n = vuelta == 1 and math.min(e.mio, e.n) or e.n - math.min(e.mio, e.n)
+			for _, x in ipairs(n > 0 and e.mats or {}) do
+				local antes = {}
+				for i, v in pairs(queda) do antes[i] = v end
+				antes[x.q.id] = queda[x.q.id]
+				x.tuyas = x.tuyas + math.floor(R.cubrir(queda, x.q.id, n * x.por) + 1e-6)
+				for i in pairs(queda) do
+					local va = (antes[i] or libre(i)) - queda[i]
+					if va > 1e-6 then x.usa[i] = (x.usa[i] or 0) + va end
+				end
+			end
+		end
+	end
+	for _, e in ipairs(E) do
+		e.gasto, e.propio = 0, 0
+		for _, x in ipairs(e.mats) do
+			-- primero lo de las bolsas; lo demás hay que ir a buscarlo al banco
+			for i, n in pairs(x.usa) do
+				local b = math.min(bolsas[i] or 0, n)
+				bolsas[i], x.banco = (bolsas[i] or 0) - b, x.banco + math.ceil(n - b - 1e-6)
+			end
+			x.falta = math.max(0, x.pide - x.tuyas)
+			x.pila = paquete(x.q)
+			x.compra = x.falta > 0 and enPaquetes(x.falta, x.q) or 0
+			x.cuesta = x.compra * x.q.ra
+			e.gasto, e.propio = e.gasto + x.cuesta, e.propio + x.tuyas * suyo(x.q)
+		end
+		e.cobra = e.n * cobra(e.r)
+		e.gana = e.cobra - e.gasto
+	end
+	return E
+end
+-- Cuántas querés hacer vos, cambiadas con + y −. Duran hasta cerrar el juego o volver a calcular.
+G.Cuantas = {}
+-- El plan que ya se pasó a Auctionator queda quieto hasta que lo fabricás: si no, comprar los materiales cambiaría el consejo.
+local function planFijo(R)
+	local p = G.PJ.plan
+	if not p then return end
+	if time() - p.hora > 86400 then G.PJ.plan = nil return end
+	local por, E = {}, {}
+	for _, r in ipairs(R.C) do por[r.rid] = r end
+	for k, x in ipairs(p.L) do
+		local r = por[x.rid]
+		if r and x.n > 0 then E[#E + 1] = { r = r, n = x.n, mio = 0, compra = x.n, sale = r.ver == "Al vendedor" and 3 or G.Ventas.Salida(r.sr, r.rot, r.q and r.q.mias), k = k, fijo = true } end
+	end
+	if #E == 0 then G.PJ.plan = nil return end
+	local function libre(i) return math.max(0, R.hay(i) - (p.guarda[i] or 0)) end
+	return boletas(R, E, libre, guardado(R))
+end
+function G.FijarPlan()
+	local L, guarda = {}, {}
+	for _, e in ipairs(G.R.fabricar) do
+		if e.n > 0 then
+			L[#L + 1] = { rid = e.r.rid, n = e.n }
+			for _, x in ipairs(e.mats) do guarda[x.q.id] = math.max(0, G.R.hay(x.q.id) - (G.R.libre[x.q.id] or 0)) end
+		end
+	end
+	if #L > 0 then G.PJ.plan = { hora = time(), L = L, guarda = guarda } end
+	G.Pedir(0.05)
+end
+function G.SoltarPlan()
+	G.PJ.plan, G.Cuantas = nil, {}
+	G.Pedir(0.05)
+end
+-- cada una que fabricás se descuenta del plan
+function G.HiceUna(rid)
+	local p = G.PJ.plan
+	for k, x in ipairs(p and p.L or {}) do
+		if x.rid == rid then
+			x.n = x.n - 1
+			if x.n <= 0 then table.remove(p.L, k) end
+			if #p.L == 0 then G.PJ.plan = nil end
+			return G.Pedir()
+		end
+	end
+end
 local function fabricar(R)
 	local tope, L = math.max(0, math.min(G.AJUSTES.oro, R.P.dinero)), {}
 	-- lo que el libro te dice de vender: si una receta lo usa, se descuenta de ahí, así no te digo las dos cosas del mismo objeto
@@ -178,105 +290,201 @@ local function fabricar(R)
 			v.L[#v.L + 1], v.n = o, v.n + o.libre
 		end
 	end
-	-- lo tuyo se reparte en orden: el material que gasta una receta ya no cuenta para la siguiente
-	-- la mena que se funde sale de la misma cuenta: si va para barras, no se publica
-	local queda = setmetatable({}, { __index = function(_, i) return R.libre[i] or 0 end })
-	-- saca los materiales de n veces la receta (o lo que haya). Devuelve si alcanzó
-	local function sacar(de, r, n)
-		local alcanza = true
-		for _, m in ipairs(r.M) do if R.cubrir(de, m[1].id, n * m[2]) < n * m[2] - 1e-6 then alcanza = false end end
-		return alcanza
-	end
-	local function prueba() return setmetatable({}, { __index = queda }) end
-	local function salio(antes) -- lo que se fue de "queda", por objeto
-		local t = {}
-		for i, v in pairs(antes) do if queda[i] < v - 1e-6 then t[#t + 1] = { i, math.ceil(v - queda[i] - 1e-6) } end end
-		table.sort(t, function(a, b) return a[1] < b[1] end)
-		return t
-	end
-	local function foto(r)
-		local t = {}
-		for _, m in ipairs(r.M) do t[m[1].id] = queda[m[1].id] end
-		for _, i in ipairs({ 2770, 2771, 2772, 2775, 2776, 3858, 2840, 3576 }) do t[i] = queda[i] end -- las menas y las dos barras del bronce
-		return t
-	end
-	-- lo que casi no se vende, después de todo lo demás
-	local orden = {}
-	for vuelta = 1, 2 do
-		for _, r in ipairs(R.mejores) do
-			r.seVende = r.ver == "Al vendedor" and 3 or G.Ventas.Salida(r.sr, r.rot, r.q and r.q.mias)
-			-- "probá con una" no vale la pena si gasta materiales tuyos que se venden rápido: lo seguro gana
-			local pierde = false
-			if r.seVende == 1 then for _, m in ipairs(r.M) do pierde = pierde or venta[m[1].id] and venta[m[1].id].rapido end end
-			if (r.seVende == 1) == (vuelta == 2) and not pierde then orden[#orden + 1] = r end
+	local function libre(i) return R.libre[i] or 0 end
+	local todo, minima = true, G.AJUSTES.minima
+	local E = planFijo(R)
+	R.fijo = E ~= nil
+	R.oro, R.conMas, R.completo = G.AJUSTES.oro, nil, nil
+	if not E then
+		E = {}
+		-- lo tuyo se reparte en orden: el material que gasta una receta ya no cuenta para la siguiente
+		-- la mena que se funde sale de la misma cuenta: si va para barras, no se publica
+		local queda = setmetatable({}, { __index = function(_, i) return libre(i) end })
+		-- saca los materiales de n veces la receta (o lo que haya). Devuelve si alcanzó
+		local function sacar(de, r, n)
+			local alcanza = true
+			for _, m in ipairs(r.M) do if R.cubrir(de, m[1].id, n * m[2]) < n * m[2] - 1e-6 then alcanza = false end end
+			return alcanza
+		end
+		local function prueba(de) return setmetatable({}, { __index = de or queda }) end
+		-- lo que casi no se vende, después de todo lo demás
+		local orden = {}
+		for vuelta = 1, 2 do
+			for _, r in ipairs(R.mejores) do
+				r.seVende = r.ver == "Al vendedor" and 3 or G.Ventas.Salida(r.sr, r.rot, r.q and r.q.mias)
+				-- "probá con una" no vale la pena si gasta materiales tuyos que se venden rápido: lo seguro gana
+				local pierde = false
+				if r.seVende == 1 then for _, m in ipairs(r.M) do pierde = pierde or venta[m[1].id] and venta[m[1].id].rapido end end
+				if (r.seVende == 1) == (vuelta == 2) and not pierde then orden[#orden + 1] = r end
+			end
+		end
+		-- 1. Con lo que ya tenés, sin gastar. No mira el oro que pusiste: por eso ese número no cambia lo que te digo de vender.
+		for k, r in ipairs(orden) do
+			local lo, hi = 0, r.seVende == 1 and math.min(1, r.nA) or r.nA -- cuántas veces alcanza con lo que queda; lo que casi no sale se prueba con una
+			while lo < hi do
+				local c = math.ceil((lo + hi) / 2)
+				if sacar(prueba(), r, c) then lo = c else hi = c - 1 end
+			end
+			local mio = lo * r.go >= minima and lo or 0 -- si así deja menos que tu mínimo, no se sugiere
+			if mio > 0 then sacar(queda, r, mio) end
+			E[k] = { r = r, mio = mio, sale = r.seVende, k = k }
+		end
+		-- 2. Comprando lo que falta: cuántas de cada una, con el oro que pusiste
+		local seguras, dudosas = {}, {}
+		for _, e in ipairs(E) do
+			local r = e.r
+			local max = math.max(0, r.comprar - e.mio)
+			if r.seVende == 1 then max = e.mio > 0 and 0 or math.min(1, max) end
+			local menos = e.mio > 0 and 1 or math.max(1, math.ceil(minima / math.max(r.gb, 1e-6) - 1e-9)) -- menos que esto no llega a tu mínimo
+			e.limite = e.mio + max
+			if max >= menos and r.cost > 0 then
+				local x, ya = { e = e, cost = r.ch, gb = r.gb, op = {}, menos = menos, max = max }, {}
+				for p = 8, 1, -1 do -- de más a menos, sin repetir
+					local q = math.max(menos, math.ceil(max * p / 8))
+					if not ya[q] then ya[q], x.op[#x.op + 1] = true, q end
+				end
+				if not ya[menos] then x.op[#x.op + 1] = menos end
+				local T = r.seVende == 1 and dudosas or seguras
+				T[#T + 1] = x
+			end
+		end
+		-- La cuenta exacta: descuenta lo tuyo que sobró, va en paquetes enteros y nunca se pasa. La mochila dice con qué empezar; lo que sobra se completa de a una, por lo que más rinde.
+		local function probar(oro, sinMochila)
+			local st, n, gasta, gana, completo = prueba(), {}, 0, 0, true
+			local deja = 0 -- lo que se suma a la vista: lo que cobrás, menos lo que gastás y lo que dejás de vender suelto
+			local falta = {}
+			local function sumar(x, k) -- k más de esta receta, si entran
+				if k <= 0 then return false end
+				local de, mas, ahorra, f = prueba(st), 0, 0, falta[x.e] or {}
+				local nuevo = {}
+				for j, m in ipairs(x.e.r.M) do
+					local u = math.floor(R.cubrir(de, m[1].id, k * m[2]) + 1e-6)
+					nuevo[j] = (f[j] or 0) + k * m[2] - u
+					mas = mas + (enPaquetes(nuevo[j], m[1]) - enPaquetes(f[j] or 0, m[1])) * m[1].ra
+					ahorra = ahorra + u * suyo(m[1])
+				end
+				if gasta + mas > oro + 1e-9 then return false end
+				for i, v in pairs(de) do st[i] = v end
+				falta[x.e], n[x.e], gasta = nuevo, (n[x.e] or 0) + k, gasta + mas
+				gana = gana + k * math.max(x.e.r.net, x.e.r.npc) - mas - ahorra
+				if x.e.sale ~= 1 then deja = deja + k * cobra(x.e.r) - mas end
+				return true
+			end
+			local r, F = sinMochila and {} or repartir(seguras, oro), {}
+			for k, x in ipairs(seguras) do
+				F[k] = x
+				if r[k] and not sumar(x, r[k]) then for _ = 1, r[k] >= x.menos and r[k] or 0 do if not sumar(x, n[x.e] and 1 or x.menos) then break end end end
+			end
+			G.Motor.ordenar(F, function(a, b)
+				local p, q = a.gb / math.max(a.cost, 1e-6), b.gb / math.max(b.cost, 1e-6)
+				return p > q
+			end)
+			for _, x in ipairs(F) do
+				while (n[x.e] or 0) < x.max and sumar(x, n[x.e] and 1 or x.menos) do end
+				if (n[x.e] or 0) < x.max then completo = false end
+				if limite and coroutine.running() then pausa() end
+			end
+			-- lo que se sabe que se vende va primero; con lo que sobra, una de cada una de las dudosas
+			local seguro = gana
+			for _, x in ipairs(dudosas) do if not sumar(x, 1) then completo = false end end
+			for i, v in pairs(st) do
+				local w = venta[i]
+				local x = w and math.min(w.n, math.ceil(queda[i] - v - 1e-6)) or 0
+				if x > 0 then
+					local s = 0
+					for _, o in ipairs(w.L) do s = s + o.val end
+					deja = deja - s * x / w.n
+				end
+			end
+			return n, seguro, gasta, completo, deja
+		end
+		-- dos formas de empezar: con la mochila, o directo por lo que más rinde. Queda la que deja más
+		local function comprar(oro)
+			local a, b = { probar(oro) }, { probar(oro, true) }
+			if b[2] > a[2] + 1e-9 then a = b end
+			return unpack(a, 1, 5)
+		end
+		local n, gana, deja, _
+		n, gana, _, todo, deja = comprar(tope)
+		for _, e in ipairs(E) do
+			e.compra = n[e] or 0
+			e.n = e.mio + e.compra
+		end
+		-- ¿sumaría poner más oro? Se hace la misma cuenta con todo el que tenés, y después con la cantidad que se va a mostrar
+		R.completo = todo and #E > 0
+		if not todo and R.P.dinero > tope + 0.005 then
+			local _, g2, pone = comprar(R.P.dinero)
+			if g2 - gana >= minima then
+				-- redonda y para arriba, sin pasar de lo que tenés
+				pone = math.min(R.P.dinero, pone >= 100 and math.ceil(pone / 100 - 1e-9) * 100 or math.ceil(pone - 1e-9))
+				local _, _, _, _, d3 = comprar(pone)
+				if pone > tope and d3 - deja >= minima then R.conMas = { oro = pone, gana = d3 - deja } end
+			end
+		end
+		local guarda = guardado(R)
+		local function gasto()
+			local s = 0
+			for _, e in ipairs(boletas(R, E, libre, guarda)) do s = s + e.gasto end
+			return s
+		end
+		-- lo que cambiaste vos con + y −, mientras entre en el oro
+		local toco = false
+		for _, e in ipairs(E) do
+			local q = G.Cuantas[e.r.rid]
+			if q and e.n > 0 then e.antes, e.n, toco = e.n, math.max(1, math.min(q, e.limite)), true end
+		end
+		local va = gasto()
+		if toco and va > tope + 1e-9 then
+			for _, e in ipairs(E) do e.n = e.antes or e.n end
+			G.Cuantas = {}
+			va = gasto()
+		end
+		-- por qué ese número, y si entra una más
+		local function porque()
+			local va = gasto()
+			for _, e in ipairs(E) do
+				if e.n > 0 then
+					e.n = e.n + 1
+					local pasa = gasto() > math.max(tope, va) + 1e-9
+					e.n = e.n - 1
+					e.mas = not pasa and e.n < e.limite
+					e.porque = e.limite == 1 and e.sale == 1 and "casi no se vende" or e.n >= e.limite and (e.r.comprar <= e.mio and e.r.cap > e.n and "es lo que sale de tus bolsas" or "más ya cuesta venderlas") or pasa and (tope > 0 and "todo lo que te alcanza" or "sale de tus bolsas") or "podés hacer más"
+				end
+			end
+			gasto()
+		end
+		porque()
+		-- con + y −: la cuenta al instante; lo demás del libro se pone al día enseguida
+		function R.Cambiar(e, n)
+			e.n = math.max(1, math.min(e.limite, n))
+			G.Cuantas[e.r.rid] = e.n
+			porque()
+			R.gana = 0
+			for _, f in ipairs(E) do if f.n > 0 and f.cartel ~= G.Ventas.CARTEL[1] then R.gana = R.gana + f.gana end end
+			G.Libro.Refrescar(true)
+			G.Pedir(0.8)
 		end
 	end
-	-- 1. Con lo que ya tenés, sin gastar. No mira el oro que pusiste: por eso ese número no cambia lo que te digo de vender.
-	local minima, E = G.AJUSTES.minima, {}
-	for k, r in ipairs(orden) do
-		local lo, hi = 0, r.seVende == 1 and math.min(1, r.nA) or r.nA -- cuántas veces alcanza con lo que queda; lo que casi no sale se prueba con una
-		while lo < hi do
-			local c = math.ceil((lo + hi) / 2)
-			if sacar(prueba(), r, c) then lo = c else hi = c - 1 end
-		end
-		local mio = lo * r.go >= minima and lo or 0 -- si así deja menos que tu mínimo, no se sugiere
-		local e = { r = r, mio = mio, compra = 0, usa = {}, gana = mio * r.go, deja = 0, sale = r.seVende, k = k }
-		if mio > 0 then
-			local antes = foto(r)
-			sacar(queda, r, mio)
-			e.usa = salio(antes)
-			for _, s in ipairs(e.usa) do
-				local v, x = venta[s[1]], s[2]
+	-- lo que se usa de lo tuyo sale de lo que te digo de vender
+	for _, e in ipairs(E) do
+		e.deja = 0
+		for _, m in ipairs(e.mats) do
+			for i, x in pairs(m.usa) do
+				local v = venta[i]
+				x = math.ceil(x - 1e-6)
 				for _, o in ipairs(v and v.L or {}) do
 					local y = math.min(x, o.libre)
 					if y > 0 then
 						local va = o.val * y / o.libre
 						o.val, o.sort, o.libre = o.val - va, o.sort - va, o.libre - y
 						o.fabrica = o.fabrica or {}
-						o.fabrica[#o.fabrica + 1] = { n = y, r = r }
-						e.gana, x, v.n, e.deja = e.gana + va, x - y, v.n - y, e.deja + va
+						local f = o.fabrica[#o.fabrica]
+						if f and f.r == e.r then f.n = f.n + y else o.fabrica[#o.fabrica + 1] = { n = y, r = e.r } end
+						x, v.n, e.deja = x - y, v.n - y, e.deja + va
 					end
 				end
 			end
 		end
-		E[k] = e
-	end
-	-- 2. Comprando los materiales: cuántas de cada una, con el oro que pusiste
-	local seguras, dudosas = {}, {}
-	for _, e in ipairs(E) do
-		local r = e.r
-		local max = math.max(0, r.comprar - e.mio)
-		if r.seVende == 1 then max = e.mio > 0 and 0 or math.min(1, max) end
-		local menos = e.mio > 0 and 1 or math.max(1, math.ceil(minima / math.max(r.gb, 1e-6) - 1e-9)) -- menos que esto no llega a tu mínimo
-		if max >= menos and r.cost > 0 then
-			local x, ya = { e = e, cost = r.cost, gb = r.gb, op = {} }, {}
-			for p = 8, 1, -1 do -- de más a menos, sin repetir
-				local q = math.max(menos, math.ceil(max * p / 8))
-				if not ya[q] then ya[q], x.op[#x.op + 1] = true, q end
-			end
-			if not ya[menos] then x.op[#x.op + 1] = menos end
-			local T = r.seVende == 1 and dudosas or seguras
-			T[#T + 1] = x
-		end
-	end
-	-- lo que se sabe que se vende va primero; con lo que sobra, una de cada una de las dudosas
-	local function comprar(oro)
-		local r, gasta, todo = repartir(seguras, oro), 0, true
-		local n = {}
-		for k, x in ipairs(seguras) do n[x.e], gasta, todo = r[k], gasta + r[k] * x.cost, todo and r[k] == x.op[1] end
-		local resto = oro - gasta
-		for _, x in ipairs(dudosas) do
-			if x.cost <= resto then n[x.e], gasta, resto = 1, gasta + x.cost, resto - x.cost else todo = false end
-		end
-		return n, r.gana, gasta, todo
-	end
-	local n, gana, gastado, todo = comprar(tope)
-	for _, e in ipairs(E) do
-		local r = e.r
-		e.compra = n[e] or 0
-		e.n, e.gasto, e.gana = e.mio + e.compra, e.compra * r.cost, e.gana + e.compra * r.gb
-		-- de lo que se compra, algo ya lo tenés: arriba te digo de venderlo
-		for _, m in ipairs(e.compra > 0 and r.M or {}) do if venta[m[1].id] and venta[m[1].id].n > 0 then e.tenes = true end end
 	end
 	-- primero lo que se hace, por lo que deja; lo que no entra solo completa la lista, hasta cuatro
 	G.Motor.ordenar(E, function(a, b)
@@ -290,17 +498,6 @@ local function fabricar(R)
 		if e.n > 0 or k <= 4 then
 			e.cartel = e.n == 0 and (not hubo and "Te falta oro" or "Ya no entra") or e.r.ver == "Al vendedor" and "Al vendedor" or G.Ventas.CARTEL[e.sale]
 			L[#L + 1] = e
-		end
-	end
-	-- ¿sumaría poner más oro? Se hace la misma cuenta con todo el que tenés, y después con la cantidad que se va a mostrar
-	R.oro, R.conMas, R.completo = G.AJUSTES.oro, nil, todo and #E > 0
-	if not todo and R.P.dinero > tope + 0.005 then
-		local _, g2, pone = comprar(R.P.dinero)
-		if g2 - gana >= minima then
-			-- redonda y para arriba, sin pasar de lo que tenés
-			pone = math.min(R.P.dinero, pone >= 100 and math.ceil(pone / 100 - 1e-9) * 100 or math.ceil(pone - 1e-9))
-			local _, g3 = comprar(pone)
-			if pone > tope and g3 - gana >= minima then R.conMas = { oro = pone, gana = g3 - gana } end
 		end
 	end
 	-- el consejo de cada material, con lo que se lleva la receta

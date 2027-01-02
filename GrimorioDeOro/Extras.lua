@@ -715,6 +715,7 @@ local function crearLista(prof, F)
 			G.Libro.Ventana():Hide()
 			vuelveElLibro = true
 		end
+		return true
 	else G.Decir("Auctionator no aceptó la lista: " .. tostring(e)) end
 end
 E.PasarLista = crearLista
@@ -743,7 +744,7 @@ local function paraComprar(faltan, aprender)
 	return F
 end
 function G.HayParaAuctionator(faltan, aprender) return #paraComprar(faltan, aprender) > 0 end
-function G.ListaAuctionator(prof, faltan, aprender, toda, seguir)
+function G.ListaAuctionator(prof, faltan, aprender, toda, seguir, alPasar) -- alPasar: qué hacer cuando la lista ya quedó en Auctionator
 	local a = Auctionator and Auctionator.API and Auctionator.API.v1
 	if not (a and a.CreateShoppingList and a.ConvertToSearchString) then return G.Decir("No encuentro Auctionator.") end
 	if not seguir then sinLlevar = {} end
@@ -772,19 +773,36 @@ function G.ListaAuctionator(prof, faltan, aprender, toda, seguir)
 			tono = mejorNPC and va and "8F1A0A" or nil, va = va, quitar = "Clic para no llevarlo a la lista.", poner = "Clic para llevarlo a la lista.", marca = function()
 				sinLlevar[x.nombre] = va
 				Z.sonar(va and "soltar" or "boton")
-				G.ListaAuctionator(prof, faltan, aprender, toda, true)
+				G.ListaAuctionator(prof, faltan, aprender, toda, true, alPasar)
 			end }
 	end
 	-- con el oro que tenés
 	local t = "Subasta: desde " .. G.Plata(subasta) .. (npc > 0 and ". Vendedores: " .. G.Plata(npc) or "") .. ". " .. (subasta + npc > G.R.P.dinero and "Hoy no te alcanza. " or "")
 		.. (sin > 0 and "Falta el precio de " .. sin .. ". " or "") .. "Si llevás muchos, el precio va subiendo." .. (toda and " Para la ruta entera pueden sobrarte." or "")
 	local D = { t = "Lista de compras: " .. prof, d = t, filas = filas, nada = #van == 0, boton = #van == 0 and "Nada seleccionado" or "Pasar " .. (#van == 1 and "1 compra" or #van .. " compras") .. " a Auctionator", no = "Cancelar",
-		alTocar = function() crearLista(prof, van) end }
+		alTocar = function() if crearLista(prof, van) and alPasar then alPasar() end end }
 	if seguir and hoja and hoja:IsShown() then
 		hoja.datos = D
 		return hoja:Refrescar()
 	end
 	return E.Hoja(D)
+end
+
+-- de a cuántas vende cada cosa un vendedor: si el juego dice otra cosa que mis datos, vale la del juego
+function E.Pilas()
+	for k = 1, visible(GetMerchantNumItems()) or 0 do
+		local id, n = visible(GetMerchantItemID and GetMerchantItemID(k)), nil
+		if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+			local i = C_MerchantFrame.GetItemInfo(k)
+			n = i and visible(i.stackCount)
+		elseif GetMerchantItemInfo then n = visible((select(4, GetMerchantItemInfo(k)))) end
+		if type(id) == "number" and type(n) == "number" and n >= 1 and G.Base.obj[id] then
+			if n ~= (G.Pila[id] or 1) then
+				G.DB.pila = G.DB.pila or {}
+				G.DB.pila[id] = n
+			elseif G.DB.pila then G.DB.pila[id] = nil end
+		end
+	end
 end
 
 -- ---- recompensas de misión: cuál elegir y por qué
@@ -1009,7 +1027,7 @@ end
 E.AVISOS = {
 	TRAINER_SHOW = function() C_Timer.After(0.5, leerEntrenador) end,
 	TRAINER_UPDATE = function() C_Timer.After(0.2, leerEntrenador) end,
-	MERCHANT_SHOW = function() C_Timer.After(0.2, E.BotonVender) end,
+	MERCHANT_SHOW = function() C_Timer.After(0.2, function() E.BotonVender() E.Pilas() end) end,
 	MERCHANT_CLOSED = function() if hoja and hoja.datos and hoja.datos.no == "No" then hoja:Hide() end end,
 	BAG_UPDATE_DELAYED = function() if vender and vender:IsVisible() then C_Timer.After(1, E.BotonVender) end end,
 	QUEST_COMPLETE = function()

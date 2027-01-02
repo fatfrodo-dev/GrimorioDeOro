@@ -1,4 +1,4 @@
--- Abalorios, reliquias y otras piezas que valen por su efecto, no por sus números. Lo arma un programa. Datos: wow-forever-items y ForeverDB.
+-- Abalorios, reliquias y otras piezas que valen por su efecto, no por sus números. Lo arma un programa. Números: WoWSims Forever (MIT). De dónde sale: ForeverDB y, lo de antes, wow-forever-items.
 local _, G = ...
 do local t = G.Piezas
 t[#t + 1]="833;Piedra de vida;13;0;51;4;0;0;0;E;;;d|Coloso de Zora|Kalimdor|63|63|68;1;56"
@@ -21,13 +21,13 @@ t[#t + 1]="10720;Proyector redomático gnómico;13;0;0;1;0;0;0;E;;;c|Ingeniería
 t[#t + 1]="10725;Gallo de batalla gnómico;13;0;0;1;0;0;0;P;;;c|Ingeniería|250;1;46"
 t[#t + 1]="10727;Escopeta dragón goblin;13;0;0;1;0;0;0;P;;;c|Ingeniería|260;1;48"
 t[#t + 1]="11122;Zanahoria pinchada en un palo;13;0;40;2;0;0;0;P;;;m|Gahz'rilla|Zul'Farrak|40;1;50"
-t[#t + 1]="11905;Bumerán de Linken;13;0;47;2;0;0;0;P;;;m|Ir solo es peligroso|Cráter de Un'Goro|47;1;56"
+t[#t + 1]="11905;Bumerán de Linken;13;0;47;2;0;0;0.5;P;;;m|Ir solo es peligroso|Cráter de Un'Goro|47;1;56"
 t[#t + 1]="13143;Marca del Señor de los dragones;11;0;56;4;0;0;0;P;;;d|Señor supremo Vermiothalak|Cumbre de Roca Negra|60|60|2;1;61"
 t[#t + 1]="13171;Mechero de Smokey;13;0;55;2;0;0;0;P;;;m|El gran Ezra Grimm|Stratholme|55;1;61"
 t[#t + 1]="13209;Sello del Alba;13;0;55;3;0;0;0;P;;;m|El agente activo|Stratholme|55;1;61"
 t[#t + 1]="13515;Descargas de relámpagos de Ramstein;13;0;55;3;0;0;0;P;;;d|Ramstein el Empachador||61|61|14;1;60"
 t[#t + 1]="13965;Amplitud de Puño Negro;13;0;55;3;0;0;0;P;;;m|Muerte al general Drakkisath|Cumbre de Roca Negra|55~m|¡Por la Horda!|Cumbre de Roca Negra|55;1;63"
-t[#t + 1]="13968;Ojo de la bestia;13;0;55;3;0;0;0;P;;;m|Muerte al general Drakkisath|Cumbre de Roca Negra|55~m|¡Por la Horda!|Cumbre de Roca Negra|55;1;63"
+t[#t + 1]="13968;Ojo de la bestia;13;0;55;3;0;0;0;P;;PRIEST SHAMAN MAGE WARLOCK DRUID;m|Muerte al general Drakkisath|Cumbre de Roca Negra|55~m|¡Por la Horda!|Cumbre de Roca Negra|55;1;63"
 t[#t + 1]="14022;Llamador de campesino Barov;13;0;52;3;0;0;0;P;;;m|El último de los Barov|Tierras de la Peste del Oeste|52;1;62"
 t[#t + 1]="14023;Llamador de campesino Barov;13;0;52;3;0;0;0;P;;;m|El último de los Barov|Tierras de la Peste del Oeste|52;1;62"
 t[#t + 1]="15867;Talismán prismático;13;0;55;2;0;0;0;P;;;m|Urok Aullasino|Cumbre de Roca Negra|55;1;60"
@@ -65,7 +65,7 @@ t[#t + 1]="19812;Runa del Alba;13;0;55;3;0;0;0;P;;;m|El agente activo|Stratholme
 t[#t + 1]="19948;Distintivo de héroe Zandalar;13;0;58;4;0;0;0;P;;;m|El corazón de Hakkar|Zul'Gurub|58;1;68"
 t[#t + 1]="19949;Medallón de héroe Zandalar;13;0;58;4;0;0;0;P;;;m|El corazón de Hakkar|Zul'Gurub|58;1;68"
 t[#t + 1]="19950;Talismán de héroe Zandalar;13;0;58;4;0;0;0;P;;;m|El corazón de Hakkar|Zul'Gurub|58;1;68"
-t[#t + 1]="20130;Frasco de diamante;13;0;50;3;0;0;0;P;;;m|Plumas vudú|Guerrero|50;1;52"
+t[#t + 1]="20130;Frasco de diamante;13;0;50;3;0;0;0;P;;WARRIOR;m|Plumas vudú|Guerrero|50;1;52"
 t[#t + 1]="20636;Cristal de hibernación;13;0;60;4;0;0;0;P;;;d|Ysondre|Reinos del Este|63|63|17;1;71"
 t[#t + 1]="21180;Golpe de tierra;13;0;60;4;0;0;0;P;;;m|Equipamiento de Campeón|Silithus|60;1;66"
 t[#t + 1]="21181;Gracia de la Tierra;13;0;60;3;0;0;0;P;;;m|Equipamiento de Veterano|Silithus|60;1;66"

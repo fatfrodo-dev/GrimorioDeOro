@@ -1390,29 +1390,54 @@ local function hacerLibro()
 	Z.ayuda(x, "Cerrar", "También con Escape.")
 
 	-- en la piedra de abajo, como en el registro de misiones: qué tan al día está todo, y el botón de cerrar
-	libro.estado = sombra(texto(libro, 12, "C8B080", "LEFT", 760))
-	libro.estado:SetPoint("LEFT", libro, "BOTTOMLEFT", 26, 18)
-	-- un clic en el pie resuelve lo primero que falte; si no falta nada, muestra Inicio
-	local pie = CreateFrame("Button", nil, libro)
-	pie:SetPoint("LEFT", libro, "BOTTOMLEFT", 22, 18)
-	pie:SetSize(640, 22)
-	Z.luz(pie, true, 0.5)
-	pie:SetScript("OnClick", function()
-		for _, e in ipairs(G.Juego.Estados()) do if not e.ok and not e.opcional then return e.hacer() end end
-		L.Ir("Inicio")
-	end)
-	pie:SetScript("OnEnter", function(self)
-		local falta
-		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		G.CT("Datos del libro")
-		for _, e in ipairs(G.Juego.Estados()) do
-			falta = falta or not e.ok and not e.opcional
-			G.CL(e.n .. ": " .. e.t, e.ok and 0.4 or 1, e.ok and 0.9 or e.naranja and 0.6 or e.opcional and 0.88 or 0.4, 0.35)
+	-- cada dato se toca por su cuenta y muestra cómo ponerlo al día
+	libro.estado = {}
+	for k = 1, 4 do
+		local b = CreateFrame("Button", nil, libro)
+		b:SetHeight(21)
+		b.t = sombra(texto(b, 12, "C8B080", "LEFT"))
+		b.t:SetPoint("LEFT", 7, 0)
+		b.filo = {}
+		for j, q in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+			local i = imagen(b, "Interface\\Buttons\\WHITE8X8", "HIGHLIGHT")
+			i:SetVertexColor(Z.hex("C79A3E"))
+			i:SetPoint(q[1])
+			i:SetPoint(q[2])
+			if j < 3 then i:SetHeight(1) else i:SetWidth(1) end
 		end
-		G.CL(falta and "Clic para ver cómo actualizar lo que falta." or "Todo lo necesario está al día.", 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	pie:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		Z.luz(b, true, 0.5)
+		b:SetScript("OnClick", function(self)
+			Z.sonar("boton")
+			GameTooltip:Hide()
+			self.e.hacer()
+		end)
+		b:SetScript("OnEnter", function(self)
+			local e = self.e
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			G.CT(e.n)
+			G.CL(e.t, e.ok and 0.4 or 1, e.ok and 0.9 or e.naranja and 0.6 or e.opcional and 0.88 or 0.4, 0.35, true)
+			G.CL(e.ok and "Clic para ver cómo se mantiene al día." or "Clic para ver cómo ponerlo al día.", 0.6, 0.9, 0.6, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		b:Hide()
+		libro.estado[k] = b
+	end
+	function libro.estado:Poner(T, E)
+		local x = 19
+		for k, b in ipairs(self) do
+			b:SetShown(T ~= nil and T[k] ~= nil)
+			if T and T[k] then
+				b.e = E[k]
+				b.t:SetText(T[k])
+				local w = math.ceil(b.t:GetUnboundedStringWidth()) + 14
+				b:SetWidth(w)
+				b:ClearAllPoints()
+				b:SetPoint("LEFT", libro, "BOTTOMLEFT", x, 18)
+				x = x + w + 6
+			end
+		end
+	end
 	local cerrar = Z.boton(libro, ANCHO - 142, ALTO - 30, 108, 22, "Cerrar", nil, function() libro:Hide() end, 12)
 	cerrar:SetFrameLevel(libro:GetFrameLevel() + 12)
 	G.Marcas.HacerPie(libro, ANCHO - 172, ALTO - 19)
@@ -1542,6 +1567,7 @@ local function hacerLibro()
 		if primera then ponerGuarda() end
 		if not guarda.puesta then L.Estrenar(actual, 0.1) end
 		if G.Tutorial then G.Tutorial.AlAbrir() end
+		G.Tsm.AlAbrir()
 		invitar()
 		-- las demás páginas se arman de a una, sin apuro, para que al pasar varias hojas ya tengan lo suyo
 		local function armar()
@@ -1606,8 +1632,8 @@ local function fondo(o, hondo)
 	end
 	for _, h in ipairs({ o:GetChildren() }) do
 		if h:IsShown() and h:GetTop() then
-			-- los marcos que ocupan toda la página son solo un grupo: cuenta lo que tienen adentro
-			if h:GetHeight() > HH * 0.9 then if hondo < 3 then bajo = math.max(bajo, fondo(h, hondo + 1)) end
+			-- los marcos que ocupan toda la página, o que no tienen alto, son solo un grupo: cuenta lo que tienen adentro
+			if h:GetHeight() > HH * 0.9 or h:GetHeight() < 2 then if hondo < 3 then bajo = math.max(bajo, fondo(h, hondo + 1)) end
 			else bajo = math.max(bajo, hoja:GetTop() - h:GetTop() + h:GetHeight()) end
 		end
 	end
@@ -1638,9 +1664,19 @@ local function adornar(p)
 			if t.esAdorno and t ~= q.adorno and t:IsShown() and hoja:GetTop() - t:GetTop() + t:GetHeight() > b - 2 then si = false end
 		end
 		if si and yaAdornado(q, q == p and p.der or nil, 1) then si = false end
+		-- mientras una boleta se abre o se cierra, todo se corre: el adorno espera
+		if lado == 2 and L.Boleta and L.Boleta.Moviendo() then si = false end
 		q.adorno:SetShown(si)
 		if si then q.adorno:Ubicar((lado == 1 and Z.MARGEN or Z.DERECHA) + Z.HOJA / 2, b + 16) end
 	end
+end
+-- la boleta ya se apoyó: el adorno aparece donde va
+function L.Adornar()
+	local p = paginas[actual]
+	if not p or not L.Abierto() then return end
+	probar(actual, adornar, p)
+	local a = p.der and p.der.adorno
+	if a and a:IsShown() then A.Ir(a, 0.2, function(t) a:Apagar(t) end, A.suave) end
 end
 -- seco: lo pidió la rueda, el buscador o el juego, no un clic. Ahí nada aparece de a poco.
 function L.Refrescar(seco)
@@ -1670,7 +1706,7 @@ function L.Refrescar(seco)
 	probar(actual, adornar, p)
 	if not pase then ponerCanto(cuantoVa(actual)) end
 	if antes then entintar(antes, p) end
-	libro.estado:SetText(G.R and Z.estado() or "")
+	if G.R then libro.estado:Poner(Z.estado()) else libro.estado:Poner() end
 	if G.Tutorial then G.Tutorial.Datos() end
 end
 -- más arriba que cualquier hoja en pleno pase
