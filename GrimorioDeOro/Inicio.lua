@@ -52,6 +52,7 @@ local AVISOS = {
 		G.Pedir(1)
 		C_Timer.After(8, function()
 			if not G.Ventas.tsm then pcall(G.Ventas.DeTSM) end
+			C_Timer.After(5, function() G.Ventas.probado = true end) -- desde acá, si no hay datos de TSM es que faltan
 			G.Pedir()
 		end)
 		if G.Autoprueba then C_Timer.After(3, G.Autoprueba.Confirmar) end

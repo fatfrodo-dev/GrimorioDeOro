@@ -62,23 +62,67 @@ local RAYA = "|TInterface\\AddOns\\GrimorioDeOro\\Arte\\RayaFina.tga:4:180:0:0:2
 local LIBRO = "|TInterface\\Icons\\INV_Misc_Book_09:18:18:0:0:64:64:5:59:5:59|t "
 local SUAVE = "|cffdecaa0"
 
--- Con Shift: lo que suma, lo que resta y contra qué pieza tuya se compara
+-- ---- el cartel de una pieza: la barra contra la que llevás, lo que gana, lo que pierde y un solo aviso. El mismo en el libro y en las bolsas
+local ARTE = "|TInterface\\AddOns\\GrimorioDeOro\\Arte\\"
+local ANCHO = 130 -- lo que mide la barra entera: la mejor de las dos
+local CORTO = { dps = "daño/s", pro = "efecto", ap = "P. de ataque", rap = "P. a distancia", sp = "P. con hechizos", sd = "Daño de hechizos", sar = "D. Arcano", sfu = "D. de Fuego", sfr = "D. de Escarcha", ssa = "D. Sagrado", sna = "D. de Naturaleza", sso = "D. de Sombras", mp5 = "Maná cada 5 s", barm = "Armadura extra" }
+local RELOJ, CANDADO, LLAMA = "|TInterface\\Icons\\INV_Misc_PocketWatch_01:15:15:0:0:64:64:5:59:5:59|t ", ARTE .. "Candado.tga:15:15|t ", "|TInterface\\GossipFrame\\AvailableQuestIcon:15:15|t "
+T.ICONOS = { reloj = RELOJ, candado = CANDADO, ojo = LLAMA }
+local function tramo(w, color) return w > 0 and ARTE .. "Medida.tga:12:" .. w .. ":0:0:16:16:0:16:0:16:" .. color .. "|t" or "" end
+-- de la tuya a la nueva: marrón lo que se queda, verde lo que agrega, rojo lo que se pierde
+function T.Barra(base, suma)
+	local tope = math.max(base, base + suma, 0.01)
+	local queda = math.floor(ANCHO * math.max(0, math.min(base, base + suma)) / tope + 0.5)
+	return tramo(queda, "199:140:80") .. tramo(ANCHO - queda, suma >= 0 and "104:214:64" or "214:70:52")
+end
+-- con la comparación del juego al lado, los números ya están ahí
+local function juegoCompara()
+	return IsModifiedClick and IsModifiedClick("COMPAREITEMS") or C_CVar.GetCVar("alwaysCompareItems") == "1"
+end
+-- q: { m = la mejora, C = G.Cambios, aviso = { ícono, texto } }
+function T.Pintar(tooltip, q)
+	local m, C = q.m, q.C or {}
+	tooltip:AddLine(RAYA)
+	if not m.efecto then
+		local base, rinde = G.Contra(m)
+		local t, color = G.CuantoDe(m), "7CFF6A"
+		if m.suma < -0.5 then
+			if rinde and rinde > -G.CASI then t, color = "Casi igual", "D8D0C0" else t, color = rinde and "-" .. math.floor(math.min(1, -rinde) * 100 + 0.5) .. "%" or "Te resta", "FF6A5A" end
+		elseif m.suma <= 0.5 then t, color = base > 0 and "Casi igual" or "No te suma", "D8D0C0"
+		elseif not rinde then t = G.SinTuya(m)
+		elseif t == "Casi igual" then color = "D8D0C0" end
+		if base > 0 or m.suma > 0.5 then t = T.Barra(base, m.suma) .. "  |cff" .. color .. G.T(t) .. "|r" else t = "|cff" .. color .. G.T(t) .. "|r" end
+		tooltip:AddLine(t)
+	end
+	local solo = not m.vacio and juegoCompara()
+	for _, sube in ipairs({ true, false }) do
+		local L = {}
+		for _, c in ipairs(C) do
+			if c.sube == sube and not (solo and c.n ~= "pro") and #L < 6 then L[#L + 1] = ARTE .. "Signos.tga:10:10:0:0:64:32:" .. (sube and "0:32:0:32:92:255:74" or "32:64:0:32:255:106:90") .. "|t " .. G.T(c.t:sub(2):match("^%S+") .. " " .. (CORTO[c.n] or G.NombreNumero[c.n] or c.n)) end
+		end
+		for k = 1, #L, 3 do tooltip:AddLine(table.concat(L, "   ", k, math.min(#L, k + 2)), sube and 0.36 or 1, sube and 1 or 0.42, sube and 0.29 or 0.35) end
+	end
+	if q.aviso then tooltip:AddLine((T.ICONOS[q.aviso[1]] or "") .. G.T(q.aviso[2]), 1, 0.82, 0.3, true) end
+end
+-- el cartel de una pieza del libro: lo del juego y, debajo, lo nuestro
+function T.Pieza(f, id, q)
+	T.de, T.hecho = { f = f, id = id, q = q }, nil
+	GameTooltip:SetItemByID(id)
+	if not T.hecho and T.de then T.Pintar(GameTooltip, q) end
+end
+function T.Soltar() T.de = nil end
+-- en las bolsas, con Mayús
 function T.Comparar(tooltip, id, link, lineas)
 	local suma, r, pieza, st, _, nota, _, no = G.ValorPieza(id, link, lineas)
 	if not suma then return end
 	local e = G.R.equipo
 	local antes = e.puesto[r]
 	if antes and antes.id == id and G.Juego.Variante(antes.link) == G.Juego.Variante(link) then return end
-	tooltip:AddLine(" ")
-	linea(tooltip, antes and antes.nombre and "En lugar de " .. antes.nombre or "Al equiparlo (espacio libre: " .. (G.NombreRanura[r] or "") .. ")", 1, 0.82, 0, true)
-	local L = G.Cambios(st, antes and antes.st, e.rama.peso)
-	for k = 1, math.min(8, #L) do
-		local c = L[k]
-		if c.sube then linea(tooltip, "Suma  " .. c.t:sub(2) .. (c.tope and " (ya llegaste al tope)" or ""), 0.3, 1, 0.35) else linea(tooltip, "Resta  " .. c.t:sub(2), 1, 0.4, 0.35) end
-	end
-	if #L == 0 then linea(tooltip, "No cambia nada.", 0.8, 0.8, 0.8) end
-	if no then linea(tooltip, no .. ".", 0.8, 0.8, 0.8, true) elseif antes and antes.id and #L > 0 and G.EsCasi({ suma = suma, ranura = r, p = pieza }, e) then linea(tooltip, G.PorQueCasi(suma, L, e.rama.nombre), 0.8, 0.8, 0.8, true) elseif suma > 0.5 then linea(tooltip, G.FraseDe({ suma = suma, vacio = not (antes and antes.id), ranura = r, p = pieza }, "la que llevás") .. ". Para " .. e.rama.nombre .. ".", 0.3, 1, 0.35) elseif suma < -0.5 then linea(tooltip, "Para " .. e.rama.nombre .. " es peor que lo que llevás.", 1, 0.4, 0.35) else linea(tooltip, "Para " .. e.rama.nombre .. " es casi lo mismo.", 0.8, 0.8, 0.8) end
-	if nota then linea(tooltip, nota, 0.9, 0.9, 0.9, true) end
+	local m, L = { suma = suma, ranura = r, p = pieza, vacio = not (antes and antes.id) }, G.Cambios(st, antes and antes.st, e.rama.peso)
+	local tope
+	for _, c in ipairs(L) do if c.tope then tope = tope or "Ya llegaste al tope de " .. G.NombreNumero[c.n] .. ": casi no te suma" end end
+	local nivel = math.max(pieza.req or 0, 0)
+	T.Pintar(tooltip, { m = m, C = L, aviso = no and { "ojo", no } or nivel > (G.Juego.visible(UnitLevel("player")) or 60) and { "candado", "Desde el nivel " .. nivel } or nota and { "ojo", (nota:gsub("%.$", "")) } or tope and { "ojo", tope } or nil })
 end
 
 local function agregar(tooltip, data)
@@ -86,6 +130,11 @@ local function agregar(tooltip, data)
 	local visible = G.Juego.visible
 	local id = data and visible(data.id)
 	if not id then return end
+	local d = tooltip == GameTooltip and T.de
+	if d and d.id == id and (not tooltip.GetOwner or tooltip:GetOwner() == d.f) then
+		T.hecho = true
+		return T.Pintar(tooltip, d.q)
+	end
 	local link = visible(data.hyperlink)
 	local mayus = T.siempre or IsShiftKeyDown()
 	local c = not G.DB.sinConsejo and T.Consejo(id, link)

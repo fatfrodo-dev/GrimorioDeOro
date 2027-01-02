@@ -105,7 +105,10 @@ local function claro(f, x, y, tam, h, al, w, lineas, titulo) return sombra(en(f,
 
 -- ---- la cara de un jefe: la dibuja el juego con el número de su aspecto. Si no lo sabe, el dibujo del diario; si tampoco hay, uno cualquiera.
 local function cara(t, j)
-	t:SetTexCoord(0, 1, 0, 1)
+	if j.retrato then -- si el juego no conoce ese aspecto, que no quede la cara del que estaba antes
+		t:SetTexture(EJ .. "EJ-BOSS-Default")
+		t:SetTexCoord(0, 1, 0, 1)
+	end
 	if j.retrato and SetPortraitTextureFromCreatureDisplayID and pcall(SetPortraitTextureFromCreatureDisplayID, t, j.retrato) then return end
 	t:SetTexture(EJ .. "EJ-BOSS-" .. (j.foto or "Default"))
 	t:SetTexCoord(0.25, 0.75, 0, 1) -- esos dibujos miden 128 por 64, con la cabeza al medio
@@ -127,11 +130,12 @@ local function retrato(p, x, y, e)
 		cara(self.cara, j)
 		for _, t in ipairs(self.b) do t:SetTexture(OBJETIVO .. MARCO[j.rango]) end
 		self.cal:SetShown(j.rango == 3)
-		self.n:SetText(j.rango == 3 and "" or j.nivel == 0 and "?" or j.nivel)
+		self.n:SetText(j.rango == 3 and "" or (j.nivel or 0) == 0 and "" or j.nivel) -- lo que no se sabe no ocupa lugar
 	end
 	return f
 end
-local RANGO = { [0] = "", [1] = "Élite", [2] = "Raro de élite", [3] = "Jefe de banda", [4] = "Raro" }
+local RANGO = { [0] = "", [1] = "", -- élite son casi todos, y ya lo dice el marco de dragón
+	 [2] = "Raro de élite", [3] = "Jefe de banda", [4] = "Raro" }
 local function comoEs(j)
 	local t = RANGO[j.rango]
 	if j.parte then t = t .. (t ~= "" and ". " or "") .. j.parte end
@@ -391,7 +395,7 @@ local function alfileres(f, lado, tocar)
 		b:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			G.CT(self.jefe.nombre)
-			G.CL(comoEs(self.jefe) .. " Clic: verlo.", 1, 1, 1, true)
+			G.CL((comoEs(self.jefe) .. " Clic: verlo."):gsub("^ ", ""), 1, 1, 1, true)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1084,6 +1088,7 @@ local function vineta(g, x, w, tam)
 	end
 	return v
 end
+local DE_DONDE = { "Los hechizos que tenía en WoW Classic: en WoW Forever puede cambiar algo.", "Los hechizos que usa en WoW Forever, vistos en peleas de jugadores." }
 local function hacerResumen(p)
 	local g = grupo(p)
 	p.gResumen = g
@@ -1097,7 +1102,7 @@ local function hacerResumen(p)
 	end
 	for k = 1, 3 do p.sC[k] = vineta(g, D + 20, H - 24, 13) end
 	p.sPie = Z.pregunta(g, D + H - 21, 66, "De dónde sale")
-	p.sPie:Mostrar(D + H - 21, "Armado con los hechizos que tenía en WoW Classic. En WoW Forever puede cambiar algo. Los consejos son generales.")
+	p.sPie:Mostrar(D + H - 21, DE_DONDE[1])
 end
 local function alChat(id)
 	local link = C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(id)
@@ -1128,7 +1133,7 @@ local function hacerHabilidades(p)
 	end
 	p.bHechizos = Z.bajar(g, D + H + 4, 144, 328, function() L.Refrescar() end)
 	p.hPie = Z.pregunta(g, D + H - 21, 66, "De dónde sale")
-	p.hPie:Mostrar(D + H - 21, "Son los hechizos que tenía en WoW Classic: en WoW Forever puede cambiar algo. El nombre y el texto los da el juego.")
+	p.hPie:Mostrar(D + H - 21, DE_DONDE[1])
 end
 local AX, AY, AW, AH = 65, 4, 300, 330 -- el arco adentro de la hoja
 local function hacerModelo(p)
@@ -1530,7 +1535,8 @@ local function refrescarJefes(p)
 			f.t:SetWidth(f.t.ancho)
 			f.t:SetText(j.nombre)
 			f.t:SetTextColor(Z.hex(si and "FFFFFF" or CLARO))
-			f.d:SetText(comoEs(j) .. (j.raro and (j.rango ~= 2 and j.rango ~= 4) and " No siempre está." or ""))
+			f.d:SetText((comoEs(j) .. (j.raro and (j.rango ~= 2 and j.rango ~= 4) and " No siempre está." or "")):gsub("^ ", ""), nil)
+			f.t:SetPoint("TOPLEFT", 80, f.d:GetText() and f.d:GetText() ~= "" and -9 or -18) -- solo, el nombre va al medio de la placa
 			f.m:SetShown(n > 0)
 			if n > 0 then f.m:Poner(n == 1 and "1 mejora" or n .. " mejoras", "2F8A36") end
 		end
@@ -1616,7 +1622,7 @@ local function refrescarBotin(p)
 			local como = o.p and comoSeUsa(o.p) or o.b.receta and "Receta" or ""
 			local cualquiera = o.b.quien == "Varios enemigos"
 			local de = conJefe and "" or cualquiera and ". Lo sueltan varios enemigos" or ". Lo suelta " .. G.Quien(o.b.quien)
-			f.q:SetText(o.b.por > 0 and "Sale " .. (o.b.por < 1 and "menos de 1" or math.floor(o.b.por + 0.5)) .. " de cada 100" or conJefe and "Sin datos" or "")
+			f.q:SetText(o.b.por > 0 and "Sale " .. (o.b.por < 1 and "menos de 1" or math.floor(o.b.por + 0.5)) .. " de cada 100" or o.b.salio and "Salió " .. o.b.salio[1] .. " de " .. o.b.salio[2] or "")
 			f.d.ancho = f.q:GetText() ~= "" and H - 185 or H - 70
 			f.d:SetWidth(f.d.ancho)
 			f.d:SetText(not conJefe and strlenutf8(como .. de) > 40 and como .. ". " .. o.b.quien or como .. de)
@@ -1885,6 +1891,7 @@ local function refrescar(p, bandas)
 	p.gBotin:SetShown(h == "botin")
 	p.gResumen:SetShown(h == "resumen" and V.j ~= nil)
 	p.gHabilidades:SetShown(h == "habilidades")
+	for _, pie in ipairs({ p.sPie, p.hPie }) do pie:Mostrar(D + H - 21, DE_DONDE[V.j and V.j.forever and 2 or 1]) end
 	p.gModelo:SetShown(h == "modelo")
 	p.gMapa:SetShown(h == "mapa")
 	p.gMisiones:SetShown(h == "misiones")

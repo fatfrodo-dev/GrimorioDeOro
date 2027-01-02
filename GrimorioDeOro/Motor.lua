@@ -5,6 +5,7 @@ local M = {}
 G.Motor = M
 
 local COMISION, TRAMOS, INF, IMPOSIBLE, CASTIGO = 0.05, 20, 99999, 1000000, 500
+M.COMISION = COMISION
 local POCA = 1 -- en platas: ganar menos que esto en la subasta son cobres, y no llena la lista
 M.ORDEN_FICHA = { "Primeros auxilios", "Cocina", "Alquimia", "Encantamiento", "Herrería", "Ingeniería", "Peletería", "Sastrería", "Minería", "Herboristería", "Desuello", "Pesca" }
 local ORDEN_CATALOGO = { "Alquimia", "Encantamiento", "Herrería", "Ingeniería", "Peletería", "Sastrería", "Cocina", "Primeros auxilios", "Minería" }
@@ -560,7 +561,6 @@ function M.Calcular(b, x)
 		r.net = r.sale * (1 - COMISION) - 0.6 * r.npc * (r.sr > 0 and min(2, (1 - r.sr) / r.sr) or 1)
 		local function si(f) return r.cost ~= 0 and S(f) or 0 end
 		local function parte(n, p) return min(1, p.tn / (n * 12)) end
-		r.cp = si(function(n, p) return n * p.cp end)
 		r.use = r.cost > 0 and (r.sabida or r.src ~= "D")
 		r.rec = r.eq > 0 and r.npc or N(r.rot) >= 200 and r.sr >= 0.2 and max(r.npc, 0.8 * r.net) or r.npc
 		r.subasta = r.rec > r.npc -- de dónde sale lo que se recupera: la subasta o un vendedor
@@ -979,27 +979,27 @@ function M.Calcular(b, x)
 		local sinOro = r.cost == 0 or max(r.sale, NP) == 0
 		r.co, r.ko = 0, #r.M > 0 and huge or 0
 		for _, m in ipairs(r.M) do
-			if r.cost ~= 0 then r.co = r.co + m[2] * (m[1].own >= m[2] and m[1].op or m[1].cp) end
+			if r.cost ~= 0 then r.co = r.co + m[2] * (m[1].own >= m[2] and min(m[1].op, m[1].ra) or m[1].ra) end
 			r.ko = min(r.ko, floor(m[1].own / m[2]))
 		end
-		r.gb = sinOro and 0 or max(r.net, NP) - r.cp
+		r.gb = sinOro and 0 or max(r.net, NP) - r.ch -- lo que se compra para hoy se paga al precio de hoy
 		r.go = sinOro and 0 or max(r.net, NP) - r.co
 		local mg = aj.margen * ((r.sr >= 0.2 or NP >= r.net) and 1 or 2)
-		local GG, CC = r.ko > 0 and r.go or r.gb, r.ko > 0 and r.co or r.cp
+		local GG, CC = r.ko > 0 and r.go or r.gb, r.ko > 0 and r.co or r.ch
 		if r.cost == 0 then r.ver = "Falta un precio"
 		elseif max(r.sale, NP) == 0 then r.ver = "Nadie la vende"
-		elseif GG <= 0 then r.ver = r.q and r.qty * r.q.H * (1 - COMISION) - r.cp > 0 and "Precio inflado" or "No da oro"
+		elseif GG <= 0 then r.ver = r.q and r.qty * r.q.H * (1 - COMISION) - r.ch > 0 and "Precio inflado" or "No da oro"
 		elseif GG < mg * CC then r.ver = "Gana muy poco"
 		elseif NP >= r.net then r.ver = "Al vendedor"
 		elseif not r.rot then r.ver = "Sin dato de venta"
 		elseif RO < 1 or (r.sr > 0 and r.sr < 0.1) then r.ver = "Se vende poco"
 		else r.ver = "Fabricar" end
-		-- lo que se vende en un día, menos las que ya tenés para vender
+		-- hasta 1 de cada 10 que se venden por día en una casa de subastas (es lo que cuenta TSM), menos las que ya tenés para vender
 		local ya = libre[r.id] or 0
-		r.cap = r.cd > 0 and 1 or NP >= r.net and 100 or r.rot and max(ya > 0 and 0 or 1, min(100, floor(ya > 0 and (0.05 * RO - ya) / max(1, r.qty) or 0.05 * RO))) or 0
+		r.cap = r.cd > 0 and 1 or NP >= r.net and 100 or r.rot and max(ya > 0 and 0 or 1, min(100, floor((0.1 * RO - ya) / max(1, r.qty)))) or 0
 		local da = r.ver == "Fabricar" or r.ver == "Al vendedor"
 		r.nA = da and min(r.cap, r.ko) or 0
-		r.comprar = da and r.gb > 0 and r.gb >= mg * r.cp and min(r.cap, 20) or 0 -- cuántas, como mucho, comprando los materiales
+		r.comprar = da and r.gb > 0 and r.gb >= mg * r.ch and r.cap or 0 -- cuántas, como mucho, comprando los materiales
 		r.nB = max(0, r.comprar - r.nA)
 		r.tot = r.nA * r.go + r.nB * r.gb
 		r.score = r.sabida and r.tot > 0 and r.tot >= aj.minima and r.tot * (NP >= r.net and 1 or r.sr > 0 and min(1, 2 * r.sr) or 0.5) + r.fila / 1000000 or -1

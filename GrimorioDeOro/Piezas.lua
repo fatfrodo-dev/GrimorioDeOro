@@ -425,6 +425,7 @@ local function boton(p, x, y, ancho, alto, t, h, alTocar, tam)
 end
 Z.boton = boton
 -- El botón que lleva a un lugar: al mapa o a la página de esa mazmorra. Solo él lleva, no el renglón entero.
+-- "Mapa" es igual en todo el libro: mismo tamaño y mismo sitio, y al lado la chinche si es un punto exacto (pedido del 1/1/2027).
 function Z.botonIr(p, x, y)
 	local b = boton(p, x, y, 78, 19, "", nil, function(self)
 		if type(self.jefe) == "function" then self.jefe() elseif self.jefe then G.AbrirJefe(self.jefe) elseif self.lugar then G.VerEnMapa(self.lugar) end
@@ -442,10 +443,10 @@ function Z.botonIr(p, x, y)
 		-- el remolino azul es el que usa el propio juego para las mazmorras
 		if jefe and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon") then self.i:SetAtlas("Dungeon", false)
 		else
-			self.i:SetTexture("Interface\\Icons\\" .. (jefe and "INV_Misc_Bone_Skull_02" or "INV_Misc_Map_01"))
+			self.i:SetTexture("Interface\\Icons\\INV_Misc_Bone_Skull_02")
 			self.i:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		end
-		self.i:SetSize(jefe and 15 or 13, jefe and 15 or 13)
+		self.i:SetSize(15, 15)
 		-- un lugar exacto lleva al lado su sello, para dejarlo marcado sin abrir el mapa. Los dos ocupan lo mismo que el botón solo
 		local sella = lugar and lugar.x and not (jefe or todo or lugar.zonas or lugar.territorios)
 		if sella and not self.sello then
@@ -454,17 +455,16 @@ function Z.botonIr(p, x, y)
 			self.sello:SetPoint("LEFT", self, "RIGHT", 1, 0)
 		end
 		if self.sello then self.sello:Llevar(sella and lugar or nil) end
-		local ancho = jefe and 92 or sella and 53 or 78 -- crece hacia la izquierda: lo de al lado no se mueve
+		local ancho = jefe and 92 or 53 -- crece hacia la izquierda: lo de al lado no se mueve
 		self:SetWidth(ancho)
 		self:ClearAllPoints()
-		self:SetPoint("TOPLEFT", x + 78 - ancho - (sella and 25 or 0), -(self.y or y))
+		self:SetPoint("TOPLEFT", x + 78 - ancho - (jefe and 0 or 25), -(self.y or y))
 		local w = math.ceil(self.t:GetUnboundedStringWidth())
 		self.t:ClearAllPoints()
 		self.t:SetWidth(w + 2)
 		self.t.ancho = w + 2
-		-- al lado del sello no hace falta el dibujito: el sello ya dice que es un lugar
-		self.i:SetShown(not sella)
-		self.corre = sella and 0 or 8 -- el lugar del ícono, también con el botón apretado
+		self.i:SetShown(jefe ~= nil)
+		self.corre = jefe and 8 or 0 -- el lugar del ícono, también con el botón apretado
 		self.t:SetPoint("CENTER", self.corre, 0.5)
 		self.i:ClearAllPoints()
 		self.i:SetPoint("RIGHT", self.t, "LEFT", -2, 0)
@@ -708,6 +708,10 @@ function Z.adorno(p, medio, y)
 		t:SetVertexColor(0.62, 0.42, 0.2)
 	end
 	t.esAdorno = true
+	function t:Apagar(v)
+		self:SetAlpha(v)
+		for _, l in ipairs(lados) do l:SetAlpha(v) end
+	end
 	local mostrar = t.SetShown
 	function t:SetShown(si)
 		mostrar(self, si)
@@ -731,6 +735,12 @@ function Z.caja(p, x, y, ancho, rotulo)
 	f.a:SetText(rotulo)
 	f.v = en(f, 8, 21, 14, TINTA, "LEFT", ancho - 14)
 	return f
+end
+-- lo que dice el libro debajo de un cartel: lo que es un dato, en crema; lo que se puede hacer, en el verde con que lo escribe el juego
+function Z.notas(N)
+	for _, l in ipairs(N or {}) do
+		if l:find("^Clic") then G.CL(l, 0.6, 0.9, 0.6, true) else G.CL(l, 0.95, 0.89, 0.76, true) end
+	end
 end
 -- renglón que se ilumina al pasar el mouse
 local function renglon(p, k, x, y, ancho, alto)
@@ -817,13 +827,18 @@ local function renglon(p, k, x, y, ancho, alto)
 	f:SetScript("OnEnter", function(self)
 		brillar(1, 0.08)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if self.pieza and self.id then
+			G.Tooltip.Pieza(self, self.id, self.pieza)
+			return GameTooltip:Show()
+		end
 		if self.link then GameTooltip:SetHyperlink(self.link) elseif self.id and self.id > 0 then GameTooltip:SetItemByID(self.id) elseif self.hechizo then GameTooltip:SetSpellByID(self.hechizo) elseif self.nombre then G.CT(self.nombre) else return end
-		for _, l in ipairs(self.notas or {}) do G.CL(l, 0.6, 0.9, 0.6, true) end
+		Z.notas(self.notas)
 		if self.porque then G.CL("Clic derecho: ¿por qué este consejo?", 0.6, 0.9, 0.6, true) end
 		GameTooltip:Show()
 	end)
 	f:SetScript("OnLeave", function(self)
 		brillar(0, 0.2)
+		G.Tooltip.Soltar()
 		GameTooltip:Hide()
 	end)
 	-- con clic derecho muestra en qué se basa el consejo
@@ -876,7 +891,7 @@ function Z.tarjeta(p, x, y, cual, t, detalle, h)
 	f.t:SetText(t)
 	f.d = sombra(en(b, 44, 22, 11, "FFF0C8", "LEFT", 290))
 	f.d:SetText(detalle)
-	f.v = sombra(en(b, HOJA - 118, 11, 14, "FFFFFF", "RIGHT", 108))
+	f.v = sombra(en(b, HOJA - 200, 11, 14, "FFFFFF", "RIGHT", 190))
 	return f
 end
 
@@ -1554,9 +1569,9 @@ function Z.aviso()
 end
 -- en una línea, al pie: en verde lo que está al día, en ámbar lo que conviene mejorar y en rojo lo que falta
 function Z.estado()
-	local t = {}
-	for k, e in ipairs(G.Juego.Estados()) do t[k] = "|cff" .. (e.ok and "8FD46A" or e.naranja and "FF9A3C" or e.opcional and "FFE04A" or "FF6A5A") .. e.n .. ":|r " .. (e.t:find("^Auctionator") and e.t or e.t:gsub("^%u", string.lower)):gsub("TradeSkillMaster", "TSM") end
-	return table.concat(t, "     ")
+	local t, E = {}, G.Juego.Estados()
+	for k, e in ipairs(E) do t[k] = "|cff" .. (e.ok and "8FD46A" or e.naranja and "FF9A3C" or e.opcional and "FFE04A" or "FF6A5A") .. e.n .. ":|r " .. (e.t:find("^Auctionator") and e.t or e.t:gsub("^%u", string.lower)):gsub("TradeSkillMaster", "TSM") end
+	return t, E
 end
 -- Un dato que el libro necesita: en verde si está al día, en rojo si falta algo, y con un clic te lleva a hacerlo.
 function Z.dato(p, x, y, ancho, alto, tam, claro)

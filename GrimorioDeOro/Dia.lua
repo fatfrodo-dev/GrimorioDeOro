@@ -51,7 +51,7 @@ local function fabricado(hechizo)
 		for _, r in ipairs(G.Base.rec) do recetas[r.rid] = r end
 	end
 	local q, r = recetas[hechizo], nil
-	if q then r = hoy() end
+	if q then r = hoy() G.HiceUna(hechizo) end
 	if not r then return end
 	r.hecho = r.hecho or {}
 	r.hecho[hechizo] = (r.hecho[hechizo] or 0) + math.max(1, q.qty or 1)

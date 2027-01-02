@@ -221,7 +221,7 @@ local function hacerFaltan(p)
 		f.d = en(f, 44, 20, 11, Z.SUAVE, "LEFT", 402, 2)
 		f.pide = en(f, H - 130, 9, 11, Z.SUAVE, "RIGHT", 60)
 		f:SetScript("OnClick", function(self) L.VerReceta(self.r) end)
-		f.s = Z.sellar(f, H - 20, 20, 30)
+		f.s = Z.botonIr(f, H - 82, 30)
 		g.f[k] = f
 	end
 	g.hojas = Z.bajar(g, D + H + 4, 48, 452, function() L.Refrescar() end)
@@ -354,11 +354,9 @@ function refrescarFaltan(g, p)
 			f.icono:SetTexture(Z.iconoReceta(r))
 			f.p:SetText(precio > 0 and G.Plata(precio) or "")
 			f.c:SetShown(not q.maestro) -- el título ya dice que la enseña un instructor
-			-- el sello, a la derecha de todo; sin lugar conocido no hay nada que marcar, y al instructor se lo marca en su placa
+			-- el botón al mapa, abajo a la derecha; sin lugar conocido no hay nada que marcar, y al instructor se lo marca en su placa
 			f.s:Llevar(not q.maestro and G.Marcas.Receta(r) or nil)
-			local sello = f.s:IsShown() and 38 or 0
-			f.s:ClearAllPoints()
-			f.s:SetPoint("CENTER", f, "TOPLEFT", H - 20, -(alto - 1) / 2)
+			local sello = 0
 			f.c:SetPoint("TOPLEFT", H - 112 - sello, -3)
 			f.p:SetPoint("TOPLEFT", (q.maestro and H - 104 or 234) - sello, q.maestro and -8 or -4)
 			-- el nombre usa todo lo que deja libre el precio
@@ -371,9 +369,9 @@ function refrescarFaltan(g, p)
 			f.n:SetWidth(f.n.ancho)
 			Z.mejor(f.n, r.es, (r.es:gsub("^Encantar ", ""):gsub("^%l", string.upper)), (r.es:gsub(" %(pide %d+%)$", ""))) -- "Encantar capa: …" sin la primera palabra si no entra; el número que pide ya está en el renglón
 			f.d:SetShown(not q.maestro)
-			f.d.ancho = 402 - sello
+			f.d.ancho = f.s:IsShown() and 312 or 402
 			f.d:SetWidth(f.d.ancho)
-			Z.mejor(f.d, por, (por:gsub("%.? Suele tener una sola.*$", ".")))
+			Z.mejor(f.d, por, (por:gsub("%.? Suele tener una sola.*$", ".")), (por:gsub(" %(%d[%d%., ]*%)", ""))) -- las coordenadas ya las muestra el mapa
 			f.c:Poner(modo, MODO[modo][1])
 		end
 	end
@@ -558,7 +556,7 @@ local function hacerRuta(p)
 				b:SetScript("OnEnter", function(self)
 					GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 					if self.id then GameTooltip:SetItemByID(self.id) else G.CT("Los demás materiales") end
-					for _, t in ipairs(self.notas) do G.CL(t, 0.6, 0.9, 0.6, true) end
+					Z.notas(self.notas)
 					GameTooltip:Show()
 				end)
 				b:SetScript("OnLeave", function() GameTooltip:Hide() end)

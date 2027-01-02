@@ -881,9 +881,9 @@ local function ficha(p)
 	end
 	h.t1:SetText(tengo and fundir and "Tenés mena para lo que falta: fundila primero." or tengo and "Tenés todo para hacer " .. (puede > 1 and "hasta " .. puede or "uno") .. "." or faltaPlata and "Te faltan materiales por " .. G.Plata(faltaPlata) .. "." or (R.dias and "Te faltan materiales, y alguno hoy no está a la venta." or "Te faltan materiales, y de alguno no tengo el precio."))
 	-- ¿comprar los materiales o comprarlo hecho?
-	local hecho, porUno = q and q.F or 0, r.cost > 0 and r.cost / r.qty or 0
+	local hecho, porUno = q and q.F or 0, r.ch > 0 and r.ch / r.qty or 0
 	local s
-	if hecho <= 0 then s = r.cost > 0 and (R.dias and "Hoy nadie lo vende fabricado." or "No tengo el precio de comprarlo fabricado.") .. " Los materiales cuestan " .. G.Plata(r.cost) .. "." or "Hoy no puedo calcularlo: falta el precio de algún material."
+	if hecho <= 0 then s = r.ch > 0 and (R.dias and "Hoy nadie lo vende fabricado." or "No tengo el precio de comprarlo fabricado.") .. " Los materiales cuestan " .. G.Plata(r.ch) .. "." or "Hoy no puedo calcularlo: falta el precio de algún material."
 	elseif porUno <= 0 then s = "Fabricado cuesta " .. G.Plata(hecho) .. "; no tengo el precio de los materiales."
 	elseif math.abs(porUno - hecho) < 0.05 * hecho then s = "Cuesta casi lo mismo comprarlo fabricado (" .. G.Plata(hecho) .. ") que comprar los materiales (" .. G.Plata(porUno) .. ")."
 	elseif porUno < hecho then s = "Para tu uso, comprá los materiales: cuestan " .. G.Plata(porUno) .. " y fabricado, " .. G.Plata(hecho) .. "."
@@ -891,8 +891,8 @@ local function ficha(p)
 	local pieza = id > 0 and G.Pieza(id)
 	local ligado = pieza and pieza.liga == "P"
 	if ligado then
-		s = "Se liga a tu personaje al fabricarlo: no se puede comprar ni vender en la subasta." .. (r.cost > 0 and " Los materiales cuestan " .. G.Plata(r.cost) .. "." or "")
-	elseif r.cost > 0 and math.max(r.sale, r.npc) > 0 then 
+		s = "Se liga a tu personaje al fabricarlo: no se puede comprar ni vender en la subasta." .. (r.ch > 0 and " Los materiales cuestan " .. G.Plata(r.ch) .. "." or "")
+	elseif r.ch > 0 and math.max(r.sale, r.npc) > 0 then 
 		local da = r.ko > 0 and r.go or r.gb -- con los materiales que ya tenés, la cuenta es otra
 		local yo = r.ko > 0 and " Para vender, con tus materiales," or " Para vender,"
 		s = s .. yo .. (math.abs(da) < 0.01 and " no ganás ni perdés." or (da >= 0 and " te quedan " or " perdés ") .. G.Plata(math.abs(da)) .. " cada vez.")

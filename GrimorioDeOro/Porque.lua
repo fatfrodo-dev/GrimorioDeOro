@@ -98,9 +98,11 @@ end
 function Q.Fabricar(e)
 	local r, L = e and e.r, {}
 	if not r then return end -- los pasos de cambiar de rango no llevan materiales
-	for _, m in ipairs(r.M) do
-		local tuyo = m[1].own >= m[2]
-		L[#L + 1] = { id = m[1].id, icono = C_Item.GetItemIconByID(m[1].id), t = m[2] .. " × " .. m[1].nombre, d = tuyo and "Usás los tuyos: calculo lo que te darían al venderlos." or (m[1].L == "Vendedor NPC" and "Te lo vende un vendedor" or m[1].L) .. ". Es lo más barato hoy.", val = G.Plata(m[2] * (tuyo and m[1].op or m[1].cp)) }
+	for k, m in ipairs(r.M) do
+		local x, q = e.mats and e.n > 0 and e.mats[k], m[1]
+		local tuyo = x and x.compra <= 0 or not x and q.own >= m[2]
+		local de = q.L == "Comprá en subasta" and "En la subasta" or q.vb > 0 and q.ra >= q.vb - 1e-9 and "Te lo vende un vendedor" or q.ra >= q.F and q.F > 0 and "En la subasta" or "Haciéndolo vos"
+		L[#L + 1] = { id = q.id, icono = C_Item.GetItemIconByID(q.id), t = m[2] .. " × " .. q.nombre, d = tuyo and "Usás los tuyos: calculo lo que te darían al venderlos." or de .. ". Es lo más barato hoy.", val = G.Plata(m[2] * (tuyo and math.min(q.op, q.ra) or q.ra)) }
 	end
 	local npc = r.npc >= r.net
 	if npc then L[#L + 1] = { icono = "INV_Misc_Bag_10_Blue", t = "Un vendedor te paga", d = "Siempre, sin límite de cantidad.", val = G.Plata(r.npc) }

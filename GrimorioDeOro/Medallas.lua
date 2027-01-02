@@ -321,7 +321,7 @@ function Z.instructor(p, x, y, ancho, alto)
 		if not (self.notas and #self.notas > 0) then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		G.CT(self.n:GetText())
-		for _, t in ipairs(self.notas) do G.CL(t, 1, 1, 1, true) end
+		Z.notas(self.notas)
 		GameTooltip:Show()
 	end)
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)

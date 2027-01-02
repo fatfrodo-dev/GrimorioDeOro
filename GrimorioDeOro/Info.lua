@@ -9,11 +9,11 @@ local I = "Interface\\Icons\\"
 G.PROBADO = "1.60.1" -- la versión del juego con la que se probó este libro: cambiarla después de probarlo con otra
 local FECHA = "2 de enero de 2027" -- la de esta versión: cambiarla con cada una
 local NUEVO = {
-	"Cada pieza muestra cuánto mejora, con su número y su barra.",
-	"El mapa plegado ocupa toda la hoja y se pliega más rápido.",
-	"Las hojas, las listas y las ventanas se mueven con suavidad.",
-	"De la 0.18.0: un mapa pintado a mano, adentro del libro.",
-	"De la 0.18.0: el Diario compara mis precios con lo que cobraste.",
+	"Las seis ciudades por dentro del mapa, con el camino por las calles.",
+	"Fabricá para vender con su boleta: qué tenés y qué te falta comprar.",
+	"Todos los jefes de mazmorra, con su retrato y lo que sueltan.",
+	"Los consejos de equipo, con números nuevos hechos para Forever.",
+	"Cómo poner las ventas al día, paso a paso: tocá \"Ventas\", al pie.",
 }
 -- {ícono, título, texto, alto}. Lo que suelen avisar otros add-ons (sin relación con Blizzard, marcas, sin garantía) y las normas de uso de marcas de Blizzard.
 local AVISOS = {
@@ -51,10 +51,10 @@ local function hacer(p)
 	for _, f in ipairs({
 		{ "Tus datos", "Tu personaje, tus bolsas, tu banco y tus ventas." },
 		{ "Precios", "Auctionator, de plusmouse y borjamacare." },
-		{ "Recetas, objetos y misiones", "ForeverDB, SkillUp Forever, LibForeverProfessions y wow-forever-items." },
+		{ "Recetas, objetos y misiones", "ForeverDB, SkillUp Forever y LibForeverProfessions." },
 		{ "Vetas, plantas y peces", "GatherLite, ForeverNodes y ForeverDB." },
-		{ "Qué equipo es mejor", "WoWSims, Warcraft Tavern e Icy Veins." },
-		{ "Jefes de mazmorra", "AllTheThings, Drop Tables y cmangos." },
+		{ "Qué equipo es mejor", "WoWSims, Icy Veins y Warcraft Tavern." },
+		{ "Jefes de mazmorra", "Efficient Games, AllTheThings y otros." },
 		{ "Qué se vende más", "TradeSkillMaster, de Sapu94 (@VENTAS@)." },
 		{ "Dibujos y mapa", "Lorc (game-icons.net, CC BY 3.0) y OpenMap." },
 	}) do

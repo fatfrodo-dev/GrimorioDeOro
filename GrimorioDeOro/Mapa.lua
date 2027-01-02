@@ -133,6 +133,7 @@ local function mirar(e, ya)
 	if not e then
 		local id, a, b = K.Yo()
 		local x, y
+		if id and G.Ciudades.D[id] then return M.IrACiudad(id, a, b, ya) end
 		if id then x, y = M.Lugar(id, a, b) end
 		if not x then x, y = M.Yo() end
 		if x then return M.Ir(x, y, 1.6, ya) end
@@ -140,6 +141,15 @@ local function mirar(e, ya)
 	end
 	if e.zona then return M.IrAZona(e.mapa, ya) end
 	if not e.ux then return end
+	local c = G.Ciudades.D[e.mapa]
+	if c then -- adentro de una ciudad: se entra. Al llegar a la página, primero se la ve de afuera y se abre cuando la hoja se apoyó
+		if not ya or not G.Animar.Prendido() then return M.IrACiudad(e.mapa, e.x, e.y, ya) end
+		M.Ir(c.cx, c.cy, 2, true)
+		local de = tema
+		return C_Timer.After((L.espera or 0) + 0.25, function()
+			if tema == de and L.Abierto() and L.Actual() == PAGINA and M.Quieto() and not M.doblando and M.v.s <= 2.01 then M.IrACiudad(e.mapa, e.x, e.y) end
+		end)
+	end
 	-- vos y ese lugar juntos, si están cerca
 	local x, y = M.Yo()
 	if x and math.sqrt((x - e.ux) ^ 2 + (y - e.uy) ^ 2) < 230 then return M.Encuadrar({ { x, y }, { e.ux, e.uy } }, 1.75, ya) end
@@ -508,7 +518,7 @@ local function refrescar(p)
 	local C_, por = {}, {}
 	for _, e in ipairs(T) do
 		if e.ux and not e.repetida then
-			local m = { x = e.ux, y = e.uy, n = e.n, tipo = e.tipo, ancho = e.ancho, hecha = e.hecha, clave = e.clave, elegida = e == T.ve, nueva = not tema and visto.ya and not visto[e.clave] or nil }
+			local m = { x = e.ux, y = e.uy, mapa = e.mapa, nombre = e.t, n = e.n, tipo = e.tipo, ancho = e.ancho, hecha = e.hecha, clave = e.clave, elegida = e == T.ve, nueva = not tema and visto.ya and not visto[e.clave] or nil }
 			m.alTocar = function() tocar(e) end
 			m.alApuntar = function(si) for _, q in ipairs(listas) do for _, f in ipairs(q.f) do if f.e and f:IsVisible() and (f.e == e or f.e.cruz == e.clave) then f.Brillar(si and 1 or 0, si and 0.12 or 0.25) end end end end
 			m.cartel = function(juntas)
@@ -527,7 +537,7 @@ local function refrescar(p)
 	end
 	local ve = T.ve
 	M.deQuien = ve and ve.mapa
-	M.Marcas(C_, ve and ve.ux and not ve.hecha and not cruzaElMar(ve) and not (tema and tema.recorrido) and { clave = ve.cruz or ve.clave } or nil, tema and tema.recorrido ~= nil)
+	M.Marcas(C_, ve and ve.ux and not ve.hecha and (not cruzaElMar(ve) or G.Ciudades.D[ve.mapa]) and not (tema and tema.recorrido) and { clave = ve.cruz or ve.clave, puerta = cruzaElMar(ve) } or nil, tema and tema.recorrido ~= nil)
 	if not tema then
 		for _, e in ipairs(T) do visto[e.clave] = true end
 		visto.ya = true

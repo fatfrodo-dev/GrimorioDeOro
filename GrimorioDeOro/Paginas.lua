@@ -36,8 +36,8 @@ local function hacerInicio(p)
 	m.aire = Z.aire(m)
 	m.aire:Medir(3, 3, H - 6, 262)
 	-- abajo, un poco de sombra: las etiquetas se leen también sobre un dibujo claro
-	local sombra = Z.poner(Z.imagen(m, "Interface\\Buttons\\WHITE8X8", "BORDER"), 3, 195, H - 6, 70)
-	sombra:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.7), CreateColor(0, 0, 0, 0))
+	m.sombra = Z.poner(Z.imagen(m, "Interface\\Buttons\\WHITE8X8", "BORDER"), 3, 195, H - 6, 70)
+	m.sombra:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.7), CreateColor(0, 0, 0, 0))
 	local function letra(...) return Z.sombra(en(m.g, ...)) end
 	m.t = letra(20, 16, 14, "FFD860", "LEFT", H - 40)
 	m.n = letra(20, 37, 26, "FFFFFF", "LEFT", H - 40, nil, true)
@@ -57,6 +57,12 @@ local function hacerInicio(p)
 		GameTooltip:Show()
 	end)
 	m.b = boton(m.g, H - 118, 228, 100, 26, "Entrar", nil, entrar, 13)
+	-- la otra opción, cuando la que más conviene queda en territorio ajeno
+	local o = CreateFrame("Frame", nil, p)
+	Z.poner(o, M, 484, H, 26)
+	o.t = en(o, 2, 5, 14, Z.TINTA, "LEFT", H - 84)
+	o.b = boton(o, H - 78, 3, 78, 19, "Entrar", nil, function() L.VerMazmorra(o.maz, nil, "resumen") end, 12)
+	m.otra = o
 	p.maz = m
 
 	-- página derecha
@@ -69,6 +75,15 @@ local function hacerInicio(p)
 		f.t = en(f, 50, 7, 15, Z.VINO, "LEFT", H - 58)
 		f.d = en(f, 50, 26, 12, Z.TINTA, "LEFT", H - 58)
 		f:SetScript("OnClick", function(self) if self.hacer then self.hacer() elseif self.ir then L.Ir(self.ir) end end)
+		-- lo que se ofrece y se puede rechazar: "Ahora no", y no vuelve
+		f.no = CreateFrame("Button", nil, f)
+		Z.poner(f.no, H - 74, 13, 68, 20)
+		f.no.t = en(f.no, 0, 3, 12, Z.VINO, "RIGHT", 66)
+		f.no.t:SetText("Ahora no")
+		f.no.r = Z.raya(f.no, Z.VINO, 14, 18, 52)
+		f.no.r:SetAlpha(1)
+		Z.luz(f.no, true, 0.6)
+		f.no:SetScript("OnClick", function() Z.sonar("boton") f.alNo() end)
 		p.avisos[k] = f
 	end
 	p.barra = Z.bajar(p, D + H + 4, 52, AVISOS * ALTO_AVISO - 1, function() L.Refrescar() end)
@@ -86,7 +101,7 @@ local function hacerInicio(p)
 		f:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			G.CT(self.nombre)
-			for j, t in ipairs(self.notas) do G.CL(t, j == #self.notas and 0.6 or 1, j == #self.notas and 0.9 or 1, j == #self.notas and 0.6 or 1, true) end
+			Z.notas(self.notas)
 			GameTooltip:Show()
 		end)
 		f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -141,9 +156,23 @@ end
 local function refrescarDelDia(m)
 	local X = G.Mazmorras
 	-- mientras se rehace la cuenta queda la de antes
-	if X.Preparar(function() if L.Actual() == "Inicio" then L.Refrescar(true) end end) then m.maz, m.motivo = X.DelDia() end -- "que" es del cartelito de la lámina
+	if X.Preparar(function() if L.Actual() == "Inicio" then L.Refrescar(true) end end) then m.maz, m.motivo, m.otra.maz = X.DelDia() end -- "que" es del cartelito de la lámina
 	local maz, que = m.maz, m.motivo
 	m:SetShown(maz ~= nil)
+	local otra = maz and m.otra.maz
+	m.otra:SetShown(otra ~= nil)
+	local sube = otra and 30 or 0
+	if m.sube ~= sube then
+		m.sube = sube
+		m:Medir(H, 268 - sube)
+		m.aire:Medir(3, 3, H - 6, 262 - sube)
+		Z.poner(m.sombra, 3, 195 - sube, H - 6, 70)
+		m.b:SetPoint("TOPLEFT", H - 118, -(228 - sube))
+	end
+	if otra then
+		local n = "También: |cff" .. Z.VINO .. otra.nombre .. "|r"
+		Z.mejor(m.otra.t, n .. ", territorio de " .. X.Lejana(otra), n)
+	end
 	if not maz then return end
 	local W = X.Visita(maz)
 	m.van = paraQue(W)
@@ -155,7 +184,7 @@ local function refrescarDelDia(m)
 	for _, r in ipairs(X.Consejos(W)) do if r[1]:find("^Empezá") then e = r[1] end end
 	-- el territorio de la otra facción se avisa siempre; no cambia cuál te conviene
 	local rival, niveles = X.Lejana(maz), maz.niv[1] .. " a " .. maz.niv[2] .. "."
-	if e then Z.mejor(m.d, e .. (rival and ". Queda en territorio de " .. rival .. "." or ", que es de tu nivel."))
+	if e then Z.mejor(m.d, e .. (rival and ". Queda en territorio de " .. rival .. "." or G.ZonaPropia(maz.en) and ". Queda en " .. maz.en .. ", tu territorio." or ", que es de tu nivel."))
 	else Z.mejor(m.d, X.Queda(maz) .. ". Es para niveles " .. niveles, X.Queda(maz) .. ". Niveles " .. niveles, X.Queda(maz) .. ".") end
 	local n, t, c = X.Cuantas(maz), #W.tomar, #W.curso
 	local C = {}
@@ -171,7 +200,7 @@ local function refrescarDelDia(m)
 			f.t.ancho = C[k][3] - 12
 			f:Poner(C[k][1], C[k][2])
 			f:ClearAllPoints()
-			f:SetPoint("TOPLEFT", x, -231)
+			f:SetPoint("TOPLEFT", x, -(231 - sube))
 			x = x + C[k][3] + 6
 		end
 	end
@@ -195,6 +224,8 @@ local function refrescarInicio(p)
 	for _, e in ipairs(G.Juego.Estados()) do
 		if not e.ok and (e.naranja or not e.opcional) then A[#A + 1] = { icono = ICONO_DATO[e.n], t = e.t, d = e.n .. ": clic para ver cómo.", hacer = e.hacer, color = e.naranja and "B24A00" or "A01408" } end
 	end
+	local tsm = G.Tsm.Aviso()
+	if tsm then table.insert(A, 1, tsm) end
 	for _, a in ipairs(G.Avisos and G.Avisos(R) or {}) do A[#A + 1] = a end
 	local desde = p.barra.ajustar(#A, AVISOS)
 	for k, f in ipairs(p.avisos) do
@@ -204,6 +235,12 @@ local function refrescarInicio(p)
 			f.nombre, f.notas, f.hacer, f.ir = a.t, { a.largo or a.d, (a.hacer or a.ir) and "Clic para verlo." or nil }, a.hacer, a.ir
 			f.icono:SetTexture("Interface\\Icons\\" .. a.icono)
 			f.t:SetTextColor(Z.hex(a.color or Z.VINO))
+			f.alNo = a.no
+			f.no:SetShown(a.no ~= nil)
+			for _, t in ipairs({ f.t, f.d }) do
+				t.ancho = H - 58 - (a.no and 76 or 0)
+				t:SetWidth(t.ancho)
+			end
 			Z.nombre(f.t, a.t, 15)
 			Z.mejor(f.d, a.d, a.d:match("^.-[^%d]%.%f[%s]") or a.d)
 		end
@@ -357,7 +394,7 @@ local function hacerBolsas(p)
 			p.caja:Mostrar(self.o)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			if self.o.link then GameTooltip:SetHyperlink(self.o.link) else GameTooltip:SetItemByID(self.o.id) end
-			for _, l in ipairs(notas(self.o)) do G.CL(l, 0.6, 0.9, 0.6, true) end
+			Z.notas(notas(self.o))
 			GameTooltip:Show()
 		end)
 		f:SetScript("OnLeave", function() GameTooltip:Hide() end)

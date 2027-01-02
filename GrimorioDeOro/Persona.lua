@@ -260,6 +260,26 @@ local function hacer(p)
 		f.c:EnableMouse(false)
 		-- solo una indicación: el arma es la que es, y aprender a usarla cuesta poco
 		f.sabe = en(f, H - 212, 28, 11, "8A5A00", "RIGHT", 122)
+		-- una misión que te queda grande: cuál podés conseguir hoy. Se toca
+		f.ayuda = en(f, 106, 22, 12, Z.SUAVE, "LEFT", 140)
+		f.hoy = CreateFrame("Button", nil, f)
+		Z.poner(f.hoy, 102, 34, H - 106 - 92, 15)
+		f.hoy.t = en(f.hoy, 4, 1, 12, Z.TINTA, "LEFT", H - 106 - 96)
+		Z.luz(f.hoy, true, 0.5)
+		f.hoy:SetScript("OnClick", function(self)
+			Z.sonar("elegir")
+			L.VerObjeto(self.m.p.id)
+		end)
+		f.hoy:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			local v = G.R.equipo.puesto[self.m.ranura]
+			G.Tooltip.Pieza(self, self.m.p.id, { m = self.m, C = G.Cambios(self.m.p.st, v and v.st, G.R.equipo.rama.peso) })
+			GameTooltip:Show()
+		end)
+		f.hoy:SetScript("OnLeave", function()
+			G.Tooltip.Soltar()
+			GameTooltip:Hide()
+		end)
 		f:SetScript("OnClick", tocada)
 		f:Explicar(function(self) G.Porque.Pieza(self.mejora) end)
 		p.m[k] = f
@@ -494,9 +514,8 @@ local function refrescar(p)
 			local sube = not m.efecto and aca ~= "Casi igual"
 			f.cuanto, f.sube, f.rinde = aca, sube, rinde
 			-- los números, al pasar el cursor: lo que ganás en verde y lo que perdés en rojo
-			local C, cambios = G.Cambios(x.st, v and v.st, E.rama.peso), {}
+			local C = G.Cambios(x.st, v and v.st, E.rama.peso)
 			for j = #C, 1, -1 do if C[j].n == "rap" and x.st.ap then table.remove(C, j) end end
-			for _, d in ipairs(C) do cambios[#cambios + 1] = "|cff" .. (d.sube and "5CFF4A" or "FF6A5A") .. d.t .. "|r" end
 			local noSabe = not m.efecto and G.NoSabeUsar(x)
 			local a = camino(m)
 			local espera, corta = G.Espera(m)
@@ -573,6 +592,19 @@ local function refrescar(p)
 					if nivel then x0 = x0 + math.ceil(f.d:GetUnboundedStringWidth()) + 4 end
 				else Z.mejor(f.d, antes .. sale .. (falta and ". " .. falta or ""), antes .. a.t .. (falta and ". " .. falta or ""), antes .. sale, antes .. a.t, antes .. (a.t:gsub("^(Lo vende %S+) .+", "%1"):gsub("de jugador contra jugador", "JcJ"))) end
 				local fin = 106 + libre
+				-- con algo para hoy, el renglón se aprieta y entra una línea más
+				local hoy, donde
+				if not p.ranura and que ~= 4 then hoy, donde = G.HoyPodes(m, function(o) return camino(o) and (que ~= 2 or o.tuya or o.paga) end) end
+				f.hoy:SetShown(hoy ~= nil)
+				local sube_ = hoy and 8 or 0
+				f.n:SetPoint("TOPLEFT", 106, hoy and -1 or -6)
+				if hoy and select(2, f.n:GetFont()) > 14 then Z.nombre(f.n, G.Con(x.nombre, x.id), 14, false, 14, 13) end
+				f.d:SetPoint("TOPLEFT", 106, -28 + sube_)
+				if hoy then
+					f.hoy.m = hoy
+					local n = "Hoy: |cff" .. (Z.CALIDAD[hoy.p.calidad] or Z.TINTA) .. G.Con(hoy.p.nombre, hoy.p.id) .. "|r"
+					Z.mejor(f.hoy.t, n .. (donde ~= "" and ", " .. donde or ""), n)
+				end
 				-- si las dos no entran con una letra que se lea, queda escrita la misión y el lugar es solo su dibujo
 				local a1, a2 = P[1] and f.placas[1]:Mide(P[1][2]), P[2] and f.placas[2]:Mide(P[2][2])
 				local entra = fin - x0 - 6
@@ -580,26 +612,33 @@ local function refrescar(p)
 				for j, b in ipairs(f.placas) do
 					local q = P[j]
 					if q then
-						Z.poner(b, x0, 27, 100, 16)
+						Z.poner(b, x0, 27 - sube_, 100, 16)
 						x0 = x0 + b:Poner(q[1], q[2], sobra == j and 20 or sobra == 2 and entra - 20 or P[j + 1] and entra * a1 / (a1 + a2) or fin - x0, q[3]) + 6
 					else b:Hide() end
 				end
+				f.ayuda:SetShown(#P > 0 and G.MuyArriba(m) and fin - x0 > 64)
+				if f.ayuda:IsShown() then
+					Z.poner(f.ayuda, x0 + 2, 29 - sube_, fin - x0 - 2, 14)
+					f.ayuda.ancho = fin - x0 - 2
+					Z.mejor(f.ayuda, "Nivel difícil, pedí ayuda", "Pedí ayuda")
+				end
 			end
-			f.notas = { m.efecto and "Se compara con " .. (v and v.link and v.nombre or "el espacio vacío") .. "." or G.FraseDe(m, v and v.nombre or "la que llevás") .. "." }
-			if #cambios > 0 and not m.efecto then table.insert(f.notas, 1, table.concat(cambios, "  ")) end
-			if det and det ~= "" then f.notas[#f.notas + 1] = det end
-			if espera then f.notas[#f.notas + 1] = espera end
-			if mejor then f.notas[#f.notas + 1] = "Acá: " .. aca:lower() .. ". En " .. G.NombreRanura[mejor.ranura]:lower() .. ": " .. G.CuantoDe(mejor):lower() .. "." end
-			local arriba = not p.ranura and que ~= 4 and F[lugar - 1]
-			if arriba and arriba.tuya and not m.tuya and m.suma > 1.2 * arriba.suma then f.notas[#f.notas + 1] = "Mejora más que la de arriba, pero esa ya la tenés: por eso va primero." end
-			for _, d in ipairs(C) do if d.tope then f.notas[#f.notas + 1] = "Ya llegaste al tope de " .. G.NombreNumero[d.n] .. ": casi no te suma." end end
-			for j, c2 in ipairs(m.caminos) do if j <= 4 then f.notas[#f.notas + 1] = (j == 1 and "Te recomiendo: " or "También: ") .. c2.t .. (c2.precio and " a " .. G.Plata(c2.precio) or "") .. "." end end
-			if G.Efecto[x.id] then f.notas[#f.notas + 1] = "Efecto: " .. G.Efecto[x.id]
-			elseif x.st.pro then f.notas[#f.notas + 1] = "Ya conté su efecto especial en el daño."
-			elseif x.efecto == 1 then f.notas[#f.notas + 1] = "Tiene además un efecto especial que no puedo medir: puede ser mejor de lo que parece." end
-			local aviso = (m.pega or noSabe) and G.AvisoHabilidad(x)
-			if aviso then f.notas[#f.notas + 1] = aviso end
-			f.notas[#f.notas + 1] = "Clic para ver todo sobre este objeto."
+			-- al apuntarla: la barra, lo que cambia y un solo aviso, el que más importa
+			local arriba, aviso = not p.ranura and que ~= 4 and F[lugar - 1], nil
+			local _, _, viene = G.Espera(m)
+			if m.luego then aviso = { "candado", "Desde el nivel " .. G.NivelDe(m) }
+			elseif noSabe then aviso = { "candado", "No sabés usarla: te la enseña un maestro de armas" }
+			elseif viene then aviso = { "reloj", viene.p.nombre .. ", en " .. niveles(G.NivelDe(viene) - R.P.nivel) .. ", es mucho mejor" }
+			elseif mejor then aviso = { "ojo", "Rinde más en " .. G.NombreRanura[mejor.ranura]:lower() .. ": " .. G.CuantoDe(mejor):lower() }
+			elseif G.MuyArriba(m) then aviso = { "ojo", "Su misión es difícil para tu nivel: pedí ayuda" }
+			elseif arriba and arriba.tuya and not m.tuya and m.suma > 1.2 * arriba.suma then aviso = { "ojo", "La de arriba va primero porque ya la tenés" }
+			elseif m.efecto then aviso = { "ojo", "Vale por su efecto especial, que no se puede medir" }
+			else
+				for _, d in ipairs(C) do if d.tope and not aviso then aviso = { "ojo", "Ya llegaste al tope de " .. G.NombreNumero[d.n] .. ": casi no te suma" } end end
+				if not aviso and x.efecto == 1 and not x.st.pro then aviso = { "ojo", "Tiene un efecto que no puedo medir: puede ser mejor" } end
+				if not aviso and m.pega and G.AvisoHabilidad(x) then aviso = { "ojo", (G.AvisoHabilidad(x):gsub("%.$", "")) } end
+			end
+			f.pieza = { m = m, C = C, aviso = aviso }
 		end
 	end
 	-- el orden de importancia, para que se entienda con qué se decidió

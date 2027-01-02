@@ -55,6 +55,7 @@ local PASOS = {
 		{ "icono", I .. "INV_Feather_01", "En tinta roja: lo corregí con tus ventas. Tocalo y ves tus recibos." } } },
 	{ p = "Hacer oro", abre = "fabricar", z = DER, t = "Fabricar para vender", d = "Solo muestro lo que deja más que vender los materiales.", s = {
 		{ "icono", I .. "INV_Misc_Coin_02", "Escribí cuánto querés gastar. Para empezar, 1 o 2 de oro alcanzan." },
+		{ "icono", I .. "Trade_BlackSmithing", "Tocá una receta: qué tenés, qué comprar y cuánto te queda." },
 		{ "boton", "Mi meta", "Recetas que se pagan solas: elegí una y llevo la cuenta de tus ventas." } } },
 	{ p = "Hacer oro", abre = "ofertas", z = DER, t = "Ofertas, a prueba", d = "Anoto cada oferta que veo y miro si después el precio subió. No gastás nada.", s = {
 		{ "borde", { I .. "INV_Ore_Copper_01", "2F8A36" }, "Acerté: comprándola, ganabas." },

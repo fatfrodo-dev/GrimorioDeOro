@@ -1,7 +1,7 @@
 -- El mapa pintado del libro: los dos continentes en un solo dibujo, a varios tamaños, con rueda, viajes, lápiz que pasa a tinta, nombres y marcas.
 -- Vive en la hoja derecha y nunca toca el mapa del juego. Las medidas del dibujo ("u") están en Atlas_datos.lua; las de la hoja, en píxeles del libro.
 local _, G = ...
-local L, Z, A, P = G.Libro, G.Piezas_, G.Animar, G.AtlasDatos
+local L, Z, A, P, CI = G.Libro, G.Piezas_, G.Animar, G.AtlasDatos, G.Ciudades
 local M = {}
 G.Atlas = M
 local ARTE = Z.ARTE .. "Mapa\\"
@@ -58,7 +58,7 @@ local function mundo(id, x, y)
 end
 -- x, y: de 0 a 100 en su mapa. Devuelve u, o nada si ese lugar no está en el dibujo
 function M.Lugar(id, x, y)
-	local U = P.ZONAS[id]
+	local U = P.ZONAS[id] or CI.D[id] and CI.D[id].u
 	if U then return U[1] + U[3] * x / 100, U[2] + U[4] * y / 100 end
 	local c, n, o = mundo(id, x / 100, y / 100)
 	if not c then return end
@@ -74,6 +74,11 @@ function M.Lugar(id, x, y)
 end
 -- la zona que hay en ese punto del dibujo, y dónde cae en ella: { mapa, x, y }
 function M.Zona(ux, uy)
+	local c = CI.Toda()
+	if c then
+		local x, y = CI.DeU(c, ux, uy)
+		if x >= 0 and x <= 100 and y >= 0 and y <= 100 then return { mapa = c.id, x = x, y = y } end
+	end
 	local ref = ux > 1480 and 1437 or 1413
 	local R, cont = REF[ref], (C_Map.GetMapInfo(ref) or {}).parentMapID
 	local ok, a, b, c, d = pcall(C_Map.GetMapRectOnMap, ref, cont or 0)
@@ -262,6 +267,7 @@ local CLASE = {
 	zona = { 0.5, 0.6, 1.95, 2.3 },
 	ciudad = { 0.95, 1.1, 9, 10 },
 	pueblo = { 1.3, 1.5, 9, 10 },
+	barrio = { 0, 0, 90, 99 },
 }
 local nombres = {}
 local function escribir(clase, t, x, y, tam, baja)
@@ -279,10 +285,11 @@ local function armar(n) -- la primera vez que se ve
 	local w = math.ceil(n.t_:GetStringWidth())
 	n.f:SetSize(w + 10, n.tam + 6)
 	n.ancho = w
+	if n.clase == "barrio" then n.t_:SetTextColor(Z.hex(MARRON)) end
 	if n.clase ~= "mar" and n.clase ~= "continente" then -- el papel, apenas más limpio detrás de la letra
 		local s = n.f:CreateTexture(nil, "BACKGROUND")
 		s:SetTexture(ARTE .. "Gota.tga")
-		s:SetVertexColor(222 / 255, 199 / 255, 148 / 255, 0.62)
+		if n.clase == "barrio" then s:SetVertexColor(238 / 255, 217 / 255, 168 / 255, 0.85) else s:SetVertexColor(222 / 255, 199 / 255, 148 / 255, 0.62) end
 		s:SetPoint("CENTER")
 		s:SetSize(w + n.tam * 1.8, n.tam * 2)
 	end
@@ -309,7 +316,7 @@ local function armar(n) -- la primera vez que se ve
 	n.f:SetScript("OnClick", function(_, tecla)
 		if tecla == "RightButton" then return M.Salir() end
 		Z.sonar("elegir")
-		if n.mapa then M.IrAZona(n.mapa) else M.Ir(n.ix, n.iy, 0.62) end
+		if n.ciu then M.IrACiudad(n.ciu) elseif n.mapa then M.IrAZona(n.mapa) else M.Ir(n.ix, n.iy, 0.62) end
 	end)
 end
 local function hacerNombres()
@@ -324,8 +331,25 @@ local function hacerNombres()
 	for _, q in ipairs(P.CIUDADES) do
 		local n = escribir("ciudad", de(q[1]), q[2], q[3], 15, 1)
 		if n then
-			n.mapa = ciudad[q[1]] and q[1] or nil
+			n.ciu, n.mapa = q[1], q[1]
 			puestos[#puestos + 1] = n
+		end
+	end
+	-- los barrios, solo con la ciudad abierta: el que pisaría a otro espera a que te acerques
+	local medida = letra(letras, 14, MARRON)
+	medida:Hide()
+	for id, c in pairs(CI.D) do
+		local ya = {}
+		for _, b in ipairs(c.barrios) do
+			local x, y = CI.AU(c, b[1], b[2])
+			medida:SetText(b[3])
+			local n = { clase = "barrio", t = b[3], x = x, y = y, tam = 14, de = c, w = medida:GetStringWidth() + 8 }
+			for _, o in ipairs(ya) do
+				local cabe = math.min((n.w + o.w) / 2 / math.max(0.01, math.abs(n.x - o.x)), 19 / math.max(0.01, math.abs(n.y - o.y)))
+				if (o.cabe or 0) <= cabe then n.cabe = math.max(n.cabe or 0, cabe) end
+			end
+			ya[#ya + 1] = n
+			nombres[#nombres + 1] = n
 		end
 	end
 	-- los pueblos: van entrando por orden, y el que pisaría a otro nombre no se escribe
@@ -427,7 +451,7 @@ local function hacerMarca(k)
 		if tecla == "RightButton" then return M.Salir() end
 		if self.junta > 1 then -- un montón: se acerca hasta que se separan
 			Z.sonar("elegir")
-			return M.Ir(m.x, m.y, math.min(CERCA, math.max(v.s * 2, 0.95)))
+			return M.Ir(m.x, m.y, math.max(v.s * 2, 0.95))
 		end
 		if m.alTocar then m.alTocar() end
 	end)
@@ -505,7 +529,7 @@ local function ponerYo()
 	local m, x, y = K.Yo()
 	local ux, uy
 	if m then ux, uy = M.Lugar(m, x, y) end
-	yo.x, yo.y = ux, uy
+	yo.x, yo.y, yo.mapa = ux, uy, m
 	yo:SetShown(ux ~= nil)
 	if not ux then return end
 	yo:ClearAllPoints()
@@ -517,6 +541,19 @@ end
 function M.Yo() if yo and yo.x then return yo.x, yo.y end end
 
 -- una línea de puntos entre dos lugares, solo por donde se ve. k: hasta qué parte llegó
+local function punto(n, x, y, g)
+	n = n + 1
+	local t = puntos[n]
+	if not t then
+		t = quieta(Z.imagen(capa, ARTE .. "Punto.tga", "BACKGROUND"))
+		t:SetVertexColor(Z.hex("A5190D"))
+		puntos[n] = t
+	end
+	t:SetSize(math.max(0.5, g), math.max(0.5, g))
+	t:SetPoint("CENTER", eje, "CENTER", x, -y)
+	t:Show()
+	return n
+end
 local function lineaDe(n, x1, y1, x2, y2, r1, r2, k)
 	local dx, dy = x2 - x1, y2 - y1
 	local l = math.sqrt(dx * dx + dy * dy)
@@ -535,19 +572,78 @@ local function lineaDe(n, x1, y1, x2, y2, r1, r2, k)
 	for j = math.max(0, math.ceil((a - r1) / PASO)), math.floor((b - r1) / PASO) do
 		local d = r1 + j * PASO
 		if d > fin or n >= 260 then break end
-		n = n + 1
-		local t = puntos[n]
-		if not t then
-			t = quieta(Z.imagen(capa, ARTE .. "Punto.tga", "BACKGROUND"))
-			t:SetVertexColor(Z.hex("A5190D"))
-			puntos[n] = t
-		end
-		local g = 4.6 * math.min(1, (fin - d) / 14 + (k >= 1 and 1 or 0)) -- el último todavía se está apoyando
-		t:SetSize(math.max(0.5, g), math.max(0.5, g))
-		t:SetPoint("CENTER", eje, "CENTER", x1 + dx * d, -(y1 + dy * d))
-		t:Show()
+		n = punto(n, x1 + dx * d, y1 + dy * d, 4.6 * math.min(1, (fin - d) / 14 + (k >= 1 and 1 or 0))) -- el último todavía se está apoyando
 	end
 	return n
+end
+-- Por las calles: P, los puntos del camino en píxeles. Las mismas medidas que la línea de arriba
+local function lineaPor(n, P_, r1, r2, k)
+	local total = 0
+	for j = 2, #P_ do total = total + math.sqrt((P_[j][1] - P_[j - 1][1]) ^ 2 + (P_[j][2] - P_[j - 1][2]) ^ 2) end
+	local fin, toca, va = r1 + (total - r1 - r2) * k, r1, 0
+	local a0, a1, b0, b1 = ven[1] - RX, ven[3] - RX, ven[2] - RY, ven[4] - RY
+	for j = 2, #P_ do
+		local p, q = P_[j - 1], P_[j]
+		local dx, dy = q[1] - p[1], q[2] - p[2]
+		local l = math.sqrt(dx * dx + dy * dy)
+		while toca <= va + l and l > 0 do
+			if toca > fin or n >= 260 then return n end
+			local x, y = p[1] + dx * (toca - va) / l, p[2] + dy * (toca - va) / l
+			if x > a0 and x < a1 and y > b0 and y < b1 then n = punto(n, x, y, 4.6 * math.min(1, (fin - toca) / 14 + (k >= 1 and 1 or 0))) end
+			toca = toca + 9.5
+		end
+		va = va + l
+	end
+	return n
+end
+-- De a hasta b ({ x, y en u, mapa }): adentro de una ciudad abierta se va por las calles; hasta su puerta, derecho
+local function enCiudad(a)
+	local c = CI.D[a.mapa or 0]
+	return c and c.p > 0 and c
+end
+local function tramo(n, a, b, r1, r2, k)
+	local function px(x, y) return (x - v.x) * v.s, (y - v.y) * v.s end
+	local ca, cb = enCiudad(a), enCiudad(b)
+	local function calles(c, x1, y1, x2, y2, r, q)
+		local R = CI.Camino(c, x1, y1, x2, y2)
+		c.lista = R ~= nil or c.lista
+		if not R or c.q <= 0 then return end
+		local T = {}
+		for j, p in ipairs(R) do T[j] = { px(CI.AU(c, p[1], p[2])) } end
+		n = lineaPor(n, T, r, q, c.q)
+	end
+	local ax, ay, bx, by = a.x, a.y, b.x, b.y
+	if ca and ca == cb then
+		local x1, y1 = CI.DeU(ca, ax, ay)
+		local x2, y2 = CI.DeU(ca, bx, by)
+		calles(ca, x1, y1, x2, y2, r1, r2)
+		return n
+	end
+	if ca then
+		local x, y = CI.DeU(ca, ax, ay)
+		calles(ca, x, y, ca.e[1], ca.e[2], r1, 0)
+		ax, ay, r1 = ca.ex, ca.ey, 0
+	end
+	if cb then
+		local x, y = CI.DeU(cb, bx, by)
+		calles(cb, cb.e[1], cb.e[2], x, y, 0, r2)
+		bx, by, r2 = cb.ex, cb.ey, 0
+	end
+	-- lo de afuera llega hasta el borde de lo pintado: nunca cruza la ciudad por encima
+	local function borde(c, fx, fy)
+		local t = 0
+		for _, e in ipairs({ { fx, c.ex, c.x0, c.x1 }, { fy, c.ey, c.y0, c.y1 } }) do
+			local d = e[2] - e[1]
+			if e[1] < e[3] then t = math.max(t, (e[3] - e[1]) / d) elseif e[1] > e[4] then t = math.max(t, (e[4] - e[1]) / d) end
+		end
+		return fx + (c.ex - fx) * t, fy + (c.ey - fy) * t
+	end
+	local ix, iy = ax, ay
+	if ca then ax, ay = borde(ca, bx, by) end
+	if cb then bx, by = borde(cb, ix, iy) end
+	local x1, y1 = px(ax, ay)
+	local x2, y2 = px(bx, by)
+	return lineaDe(n, x1, y1, x2, y2, r1, r2, k)
 end
 -- lo de afuera del paño plegado recién aparece cuando la lámina terminó de abrirse
 local function asoma(x, y)
@@ -609,13 +705,44 @@ local function dibujarMarcas()
 			f.cuantas:SetAlpha(paso(cerca, 0.9, 1))
 		end
 	end
+	-- adentro de una ciudad, la elegida lleva su nombre escrito
+	local dice
+	for k = 1, usadas do
+		local m, c = marcas[k].m, enCiudad(marcas[k].m)
+		if c and m.elegida and m.nombre and marcas[k]:IsShown() and junto[k] == 1 then
+			dice = true
+			if capa.quien.t ~= m.nombre then
+				capa.quien.t = m.nombre
+				capa.quien.l:SetText(m.nombre)
+				capa.quien:SetSize(capa.quien.l:GetStringWidth() + 34, 34)
+			end
+			local arriba = Y[k] - 30 > ven[2] - RY + 12
+			local w = capa.quien.l:GetStringWidth() / 2 + 6
+			capa.quien:SetPoint("CENTER", eje, "CENTER", math.max(ven[1] - RX + w, math.min(ven[3] - RX - w, X[k])), -(Y[k] + (arriba and -27 or 27)))
+			capa.quien:SetAlpha(paso(c.p, 0.75, 1))
+		end
+	end
+	capa.quien:SetShown(dice == true)
 	local n = 0
-	if camino and yo.x then
+	if camino and camino.puerta then -- estás del otro lado del mar: solo se dibuja de la puerta de la ciudad para adentro
+		for j = 1, usadas do
+			local m = marcas[j].m
+			local c = m.clave == camino.clave and enCiudad(m)
+			if c then n = tramo(n, { x = c.ex, y = c.ey, mapa = c.id }, m, 4, 17, 1) end
+		end
+	elseif camino and yo.x then
 		local k
 		for j = 1, usadas do if marcas[j].m.clave == camino.clave then k = j end end
-		if k then n = lineaDe(n, (yo.x - v.x) * v.s, (yo.y - v.y) * v.s, X[k], Y[k], 16, 17, camino.k) end
+		if k then
+			local m = marcas[k].m
+			if enCiudad(yo) or enCiudad(m) then n = tramo(n, yo, m, 16, 17, camino.k)
+			else n = lineaDe(n, (yo.x - v.x) * v.s, (yo.y - v.y) * v.s, X[k], Y[k], 16, 17, camino.k) end
+		end
 	end
-	if ruta then for k = 2, usadas do if (marcas[k - 1].m.x > 1480) == (marcas[k].m.x > 1480) then n = lineaDe(n, X[k - 1], Y[k - 1], X[k], Y[k], 17, 17, 1) end end end -- de un continente al otro se va en barco: no hay línea que seguir
+	if ruta then for k = 2, usadas do if (marcas[k - 1].m.x > 1480) == (marcas[k].m.x > 1480) then
+		local a, b = marcas[k - 1].m, marcas[k].m
+		if enCiudad(a) or enCiudad(b) then n = tramo(n, a, b, 17, 17, 1) else n = lineaDe(n, X[k - 1], Y[k - 1], X[k], Y[k], 17, 17, 1) end
+	end end end -- de un continente al otro se va en barco: no hay línea que seguir
 	for k = n + 1, #puntos do puntos[k]:Hide() end
 end
 
@@ -656,6 +783,8 @@ local function queSeVe()
 	if v.s < 0.3 then return "Azeroth" end
 	local function de(id) local i = C_Map.GetMapInfo(id) return i and i.name or "" end
 	if v.s < 0.8 then return de(x > 1480 and 1415 or 1414) end
+	local c = CI.Toda()
+	if c then return de(c.id), c.id end
 	-- entre dos zonas que se pisan, la de lo que elegiste
 	local U = P.ZONAS[M.deQuien or 0]
 	if U and x > U[1] and x < U[1] + U[3] and y > U[2] and y < U[2] + U[4] then return de(M.deQuien), M.deQuien end
@@ -727,18 +856,39 @@ local function asomarNombre(n, ve, a, c)
 end
 
 -- ---- la vista
+function M.Debajo(q) -- la ciudad que entra en la vista
+	local W, H = (ven[3] - ven[1]) / 2 / q.s, (ven[4] - ven[2]) / 2 / q.s
+	return CI.Cerca(q.x + ((ven[1] + ven[3]) / 2 - RX) / q.s, q.y + ((ven[2] + ven[4]) / 2 - RY) / q.s, W + 20, H + 20)
+end
 local function tope(q) -- que el dibujo no se vaya de la ventana; si entra entero, queda al medio
-	q.s = math.min(CERCA, math.max(LEJOS, q.s))
+	-- solo arriba de una ciudad se puede bajar más
+	local c = q.s > CERCA and M.Debajo(q)
+	q.s = math.min(c and CI.Tope(c, ven[3] - ven[1]) or CERCA, math.max(LEJOS, q.s))
 	for _, e in ipairs({ { "x", RX - ven[1], ven[3] - RX, MW }, { "y", RY - ven[2], ven[4] - RY, MH } }) do
 		local a, b = e[2] / q.s, e[3] / q.s
 		q[e[1]] = e[4] <= a + b and e[4] / 2 + (a - b) / 2 or math.min(e[4] - b, math.max(a, q[e[1]]))
+	end
+	if c and q.s > CERCA then -- y cuanto más cerca, menos se sale de lo pintado
+		local t = paso(q.s, CERCA, CERCA + 0.5 * (CI.Tope(c, ven[3] - ven[1]) - CERCA)) * 2 - 1
+		for _, e in ipairs({ { "x", RX - ven[1], ven[3] - RX, c.x0, c.x1 }, { "y", RY - ven[2], ven[4] - RY, c.y0, c.y1 } }) do
+			local a, b = e[4] + e[2] / q.s * t, e[5] - e[3] / q.s * t
+			q[e[1]] = a > b and (a + b) / 2 or math.min(b, math.max(a, q[e[1]]))
+		end
 	end
 	return q
 end
 -- un nombre que quedaría detrás de una marca se corre para arriba o para abajo, hasta que se lee
 local function correr(x, y, n, s)
+	if n.de and yo.x then -- un barrio no se escribe encima tuyo
+		local dy = y - (yo.y - v.y) * s
+		if math.abs((yo.x - v.x) * s - x) < n.ancho / 2 + 10 and math.abs(dy) < 20 then y = y + (dy < 0 and -20 or 20) - dy end
+	end
 	for k = 1, usadas do
 		local m = marcas[k].m
+		if m.elegida and m.nombre and capa.quien:IsShown() then -- el nombre escrito sobre su cruz
+			local cy = (m.y - v.y) * s - 27
+			if y < cy + 17 and y > cy - 20 and math.abs((m.x - v.x) * s - x) < n.ancho / 2 + capa.quien.l:GetStringWidth() / 2 + 6 then y = cy - 20 end
+		end
 		if (marcas[k].t or 0) < 0.5 then
 			local cruz = m.tipo == "cruz"
 			local dy = y - (m.y - v.y) * s
@@ -777,10 +927,13 @@ function M.Dibujar()
 	pon("lapiz_este", z, este)
 	pon("tinta", z, true)
 	for _, f in pairs(niveles) do if f.piezas and f:IsShown() then traer(f) end end
-	local alfa = {}
+	local alfa, dentro = {}, nil
+	for _, c in pairs(CI.D) do if c.p > 0 then dentro = c end end
 	for c, q in pairs(CLASE) do alfa[c] = math.min(q[2] > 0 and paso(s, q[1], q[2]) or 1, 1 - paso(s, q[3], q[4])) end
 	for _, n in ipairs(nombres) do
 		local a, si = alfa[n.clase], false
+		if n.de then a = paso(n.de.p, 0.6, 1)
+		elseif dentro and n.x > dentro.x0 - 12 and n.x < dentro.x1 + 12 and n.y > dentro.y0 - 12 and n.y < dentro.y1 + 12 then a = a * (1 - paso(dentro.p, 0, 0.35)) end
 		if n.cabe then a = a * paso(s, n.cabe, n.cabe * 1.12) end
 		if a > 0.03 or n.entra ~= nil and n.b > 0.02 then
 			local x, y = (n.x - v.x) * s, (n.y - v.y) * s + (n.baja and n.baja * (11 + 4.5 * s) or 0)
@@ -809,8 +962,10 @@ end
 -- ---- moverse
 local function rueda(k, px, py)
 	viaje = nil
-	meta = math.min(math.log(CERCA), math.max(math.log(LEJOS), (meta or math.log(v.s)) + k))
-	ancla = { px, py, v.x + px / v.s, v.y + py / v.s }
+	local ux, uy = v.x + px / v.s, v.y + py / v.s
+	local c = CI.Cerca(ux, uy, 20, 20) or v.s > CERCA and M.Debajo(v)
+	meta = math.min(math.log(c and CI.Tope(c, ven[3] - ven[1]) or CERCA), math.max(math.log(LEJOS), (meta or math.log(v.s)) + k))
+	ancla = { px, py, ux, uy }
 end
 -- Un viaje se aleja lo justo, cruza y se acerca, como un ave (van Wijk y Nuij): con dos lugares cerca casi no se aleja, y nunca marea.
 local RHO = 1.25
@@ -821,13 +976,16 @@ local function medio(q) return q.x + ((ven[1] + ven[3]) / 2 - RX) / q.s, q.y + (
 local function desdeMedio(x, y, s) return { x = x - ((ven[1] + ven[3]) / 2 - RX) / s, y = y - ((ven[2] + ven[4]) / 2 - RY) / s, s = s } end
 -- x, y: qué queda en el medio de lo que se ve. ya: sin viajar
 function M.Ir(x, y, s, ya)
-	s = math.min(CERCA, math.max(LEJOS, s or v.s))
+	s = math.max(LEJOS, s or v.s)
+	local c = s > CERCA and CI.Cerca(x, y, 20, 20)
+	s = math.min(s, c and CI.Tope(c, ven[3] - ven[1]) or CERCA)
 	local q = tope(desdeMedio(x, y, s))
 	meta = nil
 	if ya or not A.Prendido() or not raiz:IsVisible() then
 		viaje = nil
 		v.x, v.y, v.s = q.x, q.y, q.s
 		lapiz = nil
+		CI.Ya(v.s, v.s > CERCA and M.Debajo(v) or nil)
 		return M.Dibujar()
 	end
 	local W = ven[3] - ven[1]
@@ -857,6 +1015,12 @@ function M.IrAZona(id, ya)
 	local W, H = ven[3] - ven[1], ven[4] - ven[2]
 	M.Ir(U[1] + U[3] / 2, U[2] + U[4] / 2, math.max(1.32, math.min(2, W / U[3] * 1.04, H / U[4] * 1.04)), ya)
 end
+-- adentro de una ciudad, con ese lugar a la vista (en % de su plano); sin lugar, el medio
+function M.IrACiudad(id, x, y, ya)
+	local c = CI.D[id]
+	local a, b, s = CI.Encuadre(c, x or 50, y or 50, ven[3] - ven[1], ven[4] - ven[2])
+	M.Ir(a, b, s, ya)
+end
 -- encuadra esos lugares ({ { x, y } }, en u), sin pasarse de cerca
 function M.Encuadrar(T, cerca, ya)
 	local a, b, c, d = 1e9, -1e9, 1e9, -1e9
@@ -868,6 +1032,8 @@ end
 function M.Salir() -- un paso hacia afuera: de la zona al continente, y de ahí al mundo
 	local x, y = medio(v)
 	Z.sonar("elegir")
+	local c = v.s > CERCA and M.Debajo(v)
+	if c then return M.Ir(c.cx, c.cy, 2) end
 	if v.s > 0.8 then M.Ir(x > 1480 and 2430 or 560, y, 0.62) else M.Ir(MW / 2, MH / 2, LEJOS) end
 end
 local function mover(dt)
@@ -906,6 +1072,7 @@ function M.Parar() -- a su lugar, ya: antes de doblar la lámina
 		tope(v)
 	elseif viaje then v.x, v.y, v.s = viaje.fin.x, viaje.fin.y, viaje.fin.s end
 	meta, viaje = nil, nil
+	CI.Ya(v.s, v.s > CERCA and M.Debajo(v) or nil)
 	M.Secar()
 	M.Dibujar()
 end
@@ -964,9 +1131,13 @@ function M.Hacer(padre)
 	niveles.tinta = CreateFrame("Frame", nil, lienzo)
 	niveles.tinta:SetAllPoints()
 	niveles.tinta:SetFrameLevel(b + 6)
+	local ciudades = CreateFrame("Frame", nil, lienzo)
+	ciudades:SetAllPoints()
+	ciudades:SetFrameLevel(b + 7)
+	CI.Hacer(ciudades, ARTE)
 	aguada = CreateFrame("Frame", nil, lienzo)
 	aguada:SetAllPoints()
-	aguada:SetFrameLevel(b + 7)
+	aguada:SetFrameLevel(b + 8)
 	aguada.n = 0
 	M.aguada, M.niveles = aguada, niveles
 	local rosa = quieta(Z.imagen(aguada, ARTE .. "Rosa.tga", "BACKGROUND"))
@@ -974,14 +1145,23 @@ function M.Hacer(padre)
 	rosa:SetPoint("CENTER", aguada, "TOPLEFT", 1500, -1290)
 	letras = CreateFrame("Frame", nil, mapa)
 	letras:SetAllPoints(eje)
-	letras:SetFrameLevel(b + 9)
+	letras:SetFrameLevel(b + 10)
 	capa = CreateFrame("Frame", nil, mapa)
 	capa:SetAllPoints(eje)
-	capa:SetFrameLevel(b + 11)
+	capa:SetFrameLevel(b + 12)
 	M.letras, M.capa = letras, capa
+	capa.quien = CreateFrame("Frame", nil, capa)
+	capa.quien:SetFrameLevel(b + 16)
+	capa.quien.s = capa.quien:CreateTexture(nil, "BACKGROUND")
+	capa.quien.s:SetTexture(ARTE .. "Gota.tga")
+	capa.quien.s:SetVertexColor(238 / 255, 217 / 255, 168 / 255, 0.85)
+	capa.quien.s:SetAllPoints()
+	capa.quien.l = letra(capa.quien, 17, TINTA_ROJA)
+	capa.quien.l:SetPoint("CENTER")
+	capa.quien:Hide()
 	-- las manchas del pergamino, una sola vez y por encima de todo el dibujo
 	grano = CreateFrame("Frame", nil, mapa)
-	grano:SetFrameLevel(b + 8)
+	grano:SetFrameLevel(b + 9)
 	grano:SetPoint("TOPLEFT", raiz, "TOPLEFT", C.x0 - C.px2, 0)
 	grano:SetSize(C.x1 - C.x0, C.y1 - C.y0)
 	local g = grano:CreateTexture(nil, "ARTWORK")
@@ -990,12 +1170,12 @@ function M.Hacer(padre)
 	g:SetBlendMode("MOD")
 	yo = CreateFrame("Frame", nil, capa)
 	yo:SetSize(24, 24)
-	yo:SetFrameLevel(b + 16)
+	yo:SetFrameLevel(b + 17)
 	yo.t = quieta(Z.imagen(yo, ARTE .. "Yo.tga", "ARTWORK"))
 	yo.t:SetAllPoints()
 	yo:Hide()
 	cartel = CreateFrame("Frame", nil, mapa)
-	cartel:SetFrameLevel(b + 17)
+	cartel:SetFrameLevel(b + 18)
 	cartel:SetSize(120, 28)
 	cartel:SetPoint("TOPRIGHT", -10, -10)
 	for k, q in ipairs({ { MARRON, 0 }, { "F1DFB0", 1.5 }, { MARRON, 3.5 }, { "F1DFB0", 4.3 } }) do
@@ -1058,6 +1238,7 @@ function M.Hacer(padre)
 			lapiz = lapiz + math.max(-dt / 0.55, math.min(dt / 0.55, d))
 			movio = true
 		end
+		if not M.doblando and CI.Andar(dt, v.s, v.s > CERCA and M.Debajo(viaje and viaje.fin or v) or nil) then movio = true end
 		if movio then M.Dibujar() end
 		local si = IsAltKeyDown() and mapa:IsMouseOver() and not M.doblando
 		hueco:SetShown(si)
