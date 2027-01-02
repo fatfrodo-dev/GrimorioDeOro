@@ -1,4 +1,4 @@
-GRIMORIO DEL AVENTURERO, versión 0.20.0 (WoW Forever)
+GRIMORIO DEL AVENTURERO, versión 0.21.0 (WoW Forever)
 
 Abrir: botón del libro en el minimapa, o escribir /grimorio (o /gri). También con una tecla, que se elige en Opciones, arriba a la derecha.
 Pestañas: Inicio, Mi personaje (Equipo y Bolsas), Mazmorras (Mazmorras y Bandas), Profesiones, Hacer oro (con el Diario de oro) y Objetos. Las hojas de Mi personaje y de Mazmorras se cambian con la lengüeta de cuero del borde. Arriba a la derecha: Ayuda (Guía, Consejos y Sobre el libro) y Opciones
@@ -13,7 +13,7 @@ Créditos y agradecimientos
 - Creado por Fat Frodø.
 - Recetas, objetos, misiones y botín: LibForeverProfessions, SkillUp Forever y ForeverDB.
 - Dónde salen las vetas, las plantas y los bancos de peces: GatherLite, de Wuild, y ForeverNodes, de Lvcid (los dos con licencia MIT; el texto, en LICENCIAS.txt), y ForeverDB.
-- Mapa del libro: coordenadas de las zonas y lista de lugares, OpenMap (licencia MIT); letra, IM Fell English (licencia OFL). Los textos, en LICENCIAS.txt. Los dibujos son propios.
+- Mapa del libro: coordenadas de las zonas y lista de lugares, OpenMap (licencia MIT); letra, IM Fell English (licencia OFL); barcos, zepelines, maestros de vuelo y entradas, datos del juego, ForeverDB y Shortest Path Forever (GPL-3.0). Los textos, en LICENCIAS.txt. Los dibujos son propios.
 - Dibujos de las lengüetas de cuero: Lorc, https://game-icons.net, con licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Están pasados a dorado y puestos sobre cuero.
 - Números de las piezas de equipo y peso de cada uno: simulador WoWSims Forever (licencia MIT; el texto, en LICENCIAS.txt), wow-forever-items en unas pocas piezas, y guías de Warcraft Tavern e Icy Veins.
 - Nivel y rango de los monstruos y misiones de grupo: cmangos classic-db.
@@ -27,5 +27,5 @@ Antes de usarlo
 - Lo diseñó y programó una inteligencia artificial, con las decisiones y las pruebas de Fat Frodø. Puede tener errores.
 - Los precios salen de tu último escaneo de la subasta y cambian todo el tiempo. Las ganancias son un cálculo, no una promesa.
 - Se ofrece tal como está, sin garantías, y se usa bajo tu propio riesgo: el autor no se hace responsable del oro, los objetos o los datos que se pierdan.
-- No envía información: lo que anota queda en tu PC.
+- Lo que anota queda en tu PC. Lo único que envía es su número de versión, a los de tu grupo o hermandad que también tengan el libro, para avisar si hay una más nueva. Se apaga en Opciones.
 - Es el proyecto gratuito de un jugador. Blizzard Entertainment no lo hizo, no lo avala ni lo patrocina. World of Warcraft® y Blizzard® son marcas registradas de Blizzard Entertainment, Inc. en EE. UU. y otros países. El arte y los sonidos del juego son suyos.

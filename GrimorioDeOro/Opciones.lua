@@ -82,6 +82,9 @@ local function hacer(p)
 	Z.boton(p, M + 232, 430, 218, 25, "Reportar un problema", nil, function() G.Reporte.Abrir() end, 12)
 	Z.boton(p, M, 460, 218, 25, "Información y avisos", nil, function() L.Ir("Info") end, 12)
 
+	y = 490
+	casilla(M, "Avisar al pie si hay una versión nueva", "sinAviso", "Los libros de tu grupo y de tu hermandad se dicen qué versión tienen, y nada más. Si alguien tiene una más nueva, te aviso abajo del libro. Apagado, ni pregunta ni responde.", function() L.Refrescar() end)
+
 	Z.titulo(p, D, "Tus reglas")
 	y = 52
 	p.r[#p.r + 1] = Z.casilla(p, D, y, "No contar como ganancia un precio inflado", function() return G.AJUSTES.prudente end, function(v) G.Ajustar("prudente", v and true or false) end, H, "Si un precio está muy por encima de lo normal, calculo con el normal.")

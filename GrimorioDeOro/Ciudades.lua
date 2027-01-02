@@ -5,13 +5,15 @@ local D = G.CiudadesDatos
 local X = { D = D }
 G.Ciudades = X
 local A = G.Animar
-local ABRE, JUSTO = 4, 300 -- se abre desde este tamaño, y cuando mide más que esto en píxeles
+local ABRE, ANCHO = 3.7, 430 -- se abre desde este tamaño, y cuando su plano ya mide esto: con menos, los nombres de sus barrios se pisarían
 local ENTRA, SALE, CAMINA = 1.25, 0.5, 1.5 -- segundos
 
+X.ABRE = ABRE
 for id, c in pairs(D) do
 	c.id, c.p, c.q = id, 0, 0
 	local u, m = c.u, c.m
 	c.x0, c.y0, c.x1, c.y1 = u[1] + u[3] * m[1] / 100, u[2] + u[4] * m[2] / 100, u[1] + u[3] * m[3] / 100, u[2] + u[4] * m[4] / 100 -- lo pintado, en u
+	c.abre = math.max(ABRE, ANCHO / (c.x1 - c.x0))
 	c.cx, c.cy = (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2
 	c.ex, c.ey = u[1] + u[3] * c.e[1] / 100, u[2] + u[4] * c.e[2] / 100
 end
@@ -29,6 +31,8 @@ function X.Cerca(ux, uy, mx, my)
 	return cual
 end
 function X.Tope(c, ancho) return math.min(1.75 * ancho / c.u[3], 26) end
+-- desde qué tamaño tapa toda la ventana: de ahí para arriba, del país no se ve nada
+function X.Llena(c, ancho, alto) return math.min(X.Tope(c, ancho), math.max(ancho / (c.x1 - c.x0), alto / (c.y1 - c.y0))) end
 -- para verla entera, con lo que buscás y la puerta adentro
 function X.Encuadre(c, x, y, W, H)
 	local s = math.min(W / (c.x1 - c.x0), H / (c.y1 - c.y0)) * 1.42
@@ -123,10 +127,6 @@ local function cuadro(c, x, y)
 	local a = math.min(c.ancho - 1, math.max(0, math.floor((x - c.m[1]) * 2)))
 	local b = math.min(c.alto - 1, math.max(0, math.floor((y - c.m[2]) * 2)))
 	return b * c.ancho + a + 1
-end
-function X.Libre(c, x, y)
-	if not c.K then leer(c) end
-	return c.K[cuadro(c, x, y)] < NADA
 end
 -- De un lugar hacia afuera, lo más corto a cada cuadro. Va de a poco, entre cuadro y cuadro de la pantalla: nunca frena el juego
 local campos, turno = {}, {}
@@ -248,7 +248,7 @@ function X.Andar(dt, s, cual)
 	local cambio = X.llego
 	X.llego = nil
 	for _, c in pairs(D) do
-		local si = c == cual and s * c.u[3] > JUSTO * (c.p > 0 and 0.95 or 1) and s > ABRE * (c.p > 0 and 0.95 or 1)
+		local si = c == cual and s > c.abre * (c.p > 0 and 0.95 or 1)
 		local p, q = c.p, c.q
 		if not A.Prendido() then c.p = si and 1 or 0
 		else c.p = lim(p + (si and dt / ENTRA or -dt / SALE)) end
@@ -262,7 +262,7 @@ function X.Andar(dt, s, cual)
 end
 function X.Ya(s, cual) -- sin animación, para cuando la página recién aparece
 	for _, c in pairs(D) do
-		local p = c == cual and s * c.u[3] > JUSTO and s > ABRE and 1 or 0
+		local p = c == cual and s > c.abre and 1 or 0
 		if p ~= c.p then c.p, c.q = p, p pintar(c) end
 	end
 end

@@ -285,7 +285,11 @@ PARTES.fabricar = {
 		for _, e in ipairs(R.fabricar) do if e.n > 0 then S[#S + 1] = e end end
 		return S
 	end,
-	vacio = function(R) return #R.fabricar > 0 and "Hoy no te alcanza para fabricar ninguna." or "Hoy no conviene: los materiales rinden más como están." end,
+	vacio = function(R)
+		if #R.fabricar > 0 then return "Hoy no te alcanza para fabricar ninguna." end
+		if next(R.P.prof) == nil then return "Todavía no tenés profesiones." end
+		return "Hoy no conviene: los materiales rinden más como están."
+	end,
 	mas = function(n) return n == 1 and "Y otra receta" or "Y " .. n .. " recetas más" end,
 	suma = function(R)
 		if not R.fijo then return R.gana, "Te queda +" end

@@ -2,7 +2,7 @@
 
 Un libro dentro de WoW Forever que lee tus bolsas, tu banco, tus profesiones y los precios de tu subasta, y te dice qué vender, qué guardar, qué fabricar y qué equipo te conviene. Está en español.
 
-> **Es una versión de prueba.** El add-on está en desarrollo: puede tener errores y consejos equivocados, y va a cambiar seguido. Antes de vender, comprar o romper algo valioso, revisalo dos veces. No vende ni compra solo, y no envía datos a ningún lado.
+> **Es una versión de prueba.** El add-on está en desarrollo: puede tener errores y consejos equivocados, y va a cambiar seguido. Antes de vender, comprar o romper algo valioso, revisalo dos veces. No vende ni compra solo, y tus datos quedan en tu PC. Lo único que envía es su número de versión, a los de tu grupo o hermandad que también lo tengan, para avisar si hay una más nueva. Se apaga en Opciones.
 
 ## 1. Instalarlo (una sola vez)
 

@@ -94,10 +94,10 @@ local function delOficio(R, d)
 end
 local function montura(R)
 	local nv, hay = R.P.nivel, V.Monta()
-	if nv < 20 or hay == 60 or hay == 40 and nv < 40 then return end
+	if hay == 60 or hay == 40 and nv < 40 then return end
 	local _, clase = UnitClass("player")
 	local pedir = hay == 0 and 40 or 60
-	local x = { clave = "montura", nv = pedir, pide = { { nv >= pedir, "Nivel " .. pedir, nv >= pedir and "Tu nivel: " .. nv or "Te faltan " .. pedir - nv } } }
+	local x = { clave = "montura", lejos = nv < 20, nv = pedir, pide = { { nv >= pedir, "Nivel " .. pedir, nv >= pedir and "Tu nivel: " .. nv or "Te faltan " .. pedir - nv } } }
 	local c = hay == 0 and DE_CLASE[clase] and DE_CLASE[clase][G.esHorda and "H" or "A"]
 	if c then
 		x.icono, x.corto, x.costo, x.meta = I .. (clase == "PALADIN" and "Ability_Mount_RidingHorse" or "Ability_Mount_NightmareHorse"), "tu montura", 0, "tu montura"
@@ -139,12 +139,44 @@ local function deClase(R)
 		pide = { { false, "Nivel " .. p.nv, "Te faltan " .. p.nv - R.P.nivel } },
 		donde = { "Hablá con tu instructor de clase", n and "El precio es el que te mostró la última vez." or "Hablá una vez con él para registrar cada habilidad y su precio." }, ver = G.Extras.VerEntrenador }
 end
+-- ---- el que recién empieza: los dos oficios, el primer talento y la primera mazmorra. "dice": cómo vas, cuando no es cuestión de oro ni de puntos
+local function quedan(n) return (n == 1 and "Te falta " or "Te faltan ") .. n end
+local function losOficios(R)
+	local nv = R.P.nivel
+	if not G.Primeros.Falta(R) then return end
+	return { clave = "oficios", icono = I .. "Trade_Mining", corto = "tus dos oficios", nv = 5, costo = 0.2, sube = "Elegí cuáles, con su instructor en el mapa", pide = { { nv >= 5, "Nivel 5", nv >= 5 and "Tu nivel: " .. nv or quedan(5 - nv) } },
+		dice = nv >= 5 and "Ya podés aprenderlos" or "Los de recolectar, desde ahora", bien = true, boton = "Ver los oficios", sitio = { "Dos oficios principales", "Te los enseña un instructor de cada uno." },
+		donde = { "Dos oficios principales", "Minería, Herboristería y Desuello se aprenden desde el nivel 1. Los demás, desde el 5." },
+		ver = function()
+			L.PaginaDe("Profesiones").elige = true
+			L.Ir("Profesiones")
+		end }
+end
+local function elTalento(R)
+	local nv = R.P.nivel
+	if nv >= 10 then return end
+	return { clave = "talento", lejos = true, icono = I .. "Ability_Marksmanship", corto = "tu primer talento", nv = 10, sube = "Un punto por nivel desde acá", dice = "Un punto por nivel desde acá", pide = { { false, "Nivel 10", quedan(10 - nv) } },
+		sitio = { "En la ventana de talentos", "Se abre con la tecla N." }, donde = { "En la ventana de talentos", "Cada punto mejora una habilidad. Mi personaje ya los tiene en cuenta." } }
+end
+local function laMazmorra(R)
+	local nv, m = R.P.nivel, nil
+	for _, o in ipairs(G.Maz) do
+		if not G.Mazmorras.Lejana(o) and not o.z:find("(banda)", 1, true) and (not m or o.niv[1] < m.niv[1]) then m = o end
+	end
+	if not m or nv >= m.niv[1] then return end
+	return { clave = "mazmorra", lejos = true, icono = I .. "INV_Misc_Bone_Skull_02", corto = m.nombre, nv = m.niv[1], sube = "Tu primera mazmorra, en " .. m.en, dice = "Tu primera mazmorra, en " .. m.en, pide = { { false, "Nivel " .. m.niv[1], quedan(m.niv[1] - nv) } },
+		mazmorra = m.nombre, sitio = { m.nombre, "En " .. m.en }, donde = { m.nombre, "Para niveles " .. m.niv[1] .. " a " .. m.niv[2] .. ", en grupo de cinco." } }
+end
 function V.Lista(R)
 	local T, nv = {}, R.P.nivel
 	local function mas(x) if x then T[#T + 1] = x end end
+	mas(losOficios(R))
 	for _, d in ipairs(R.prof) do mas(delOficio(R, d)) end
 	mas(montura(R))
 	mas(deClase(R))
+	-- el camino entra entero en la hoja: con muchos oficios a la vez, primero ellos
+	if #T <= 5 then mas(elTalento(R)) end
+	if #T <= 5 then mas(laMazmorra(R)) end
 	for k, x in ipairs(T) do
 		x.listo, x.falta, x.k = true, 0, k
 		for _, q in ipairs(x.pide) do if not q[1] then x.listo = false end end
@@ -176,8 +208,9 @@ end
 -- La meta: la que elegiste; si no, lo primero que todavía no podés pagar, o lo primero que cuesta oro.
 function V.Meta(R, T)
 	for _, x in ipairs(T) do if x.clave == G.PJ.meta then return x end end
-	for _, x in ipairs(T) do if x.total and x.total > R.P.dinero then return x end end
-	for _, x in ipairs(T) do if (x.total or 0) > 0 then return x end end
+	for _, x in ipairs(T) do if x.clave == "oficios" then return x end end -- sin oficios, nada rinde más que aprenderlos
+	for _, x in ipairs(T) do if x.total and x.total > R.P.dinero and not x.lejos then return x end end
+	for _, x in ipairs(T) do if (x.total or 0) > 0 and not x.lejos then return x end end
 	return T[1]
 end
 -- A cuántos días está ese oro, según el diario. Con menos de dos semanas sería inventar: no lo dice.
@@ -193,7 +226,7 @@ end
 -- el renglón de Inicio: lo más cercano
 function V.Aviso(R)
 	local T = V.Lista(R)
-	for _, x in ipairs(T) do if x.clave ~= "clase" then return x, #T end end -- las habilidades de clase ya tienen su propio renglón
+	for _, x in ipairs(T) do if x.clave ~= "clase" and not x.lejos then return x, #T end end -- las habilidades de clase ya tienen su propio renglón
 end
 
 -- ---- la página
@@ -207,12 +240,13 @@ local CORTO = { ["Primeros auxilios"] = "P. auxilios" }
 -- la montura, con el continente de tu facción: se sabe recién con el personaje adentro del juego
 local ESTE, OESTE = Z.carga("EasternKingdom", 0.35), Z.carga("Kalimdor", 0.6)
 local function fondoMontura() return G.esHorda and OESTE or ESTE end
-local FONDO = { clase = Z.carga("Dalaran", 0.45), prof = Z.carga("OldIronforge", 0.5) }
+local FONDO = { oficios = Z.carga("OldIronforge", 0.5), clase = Z.carga("Dalaran", 0.45), prof = Z.carga("OldIronforge", 0.5) }
 
 local function grande(s) return (s:gsub("^%l", string.upper)) end
 local function teFalta(x, que) return "Te falta" .. (x.solo1 and " " or "n ") .. que end
 -- cómo vas con eso, en pocas palabras. El nivel ya lo dice la parada
 local function comoVa(x)
+	if x.dice then return x.dice, x.bien end
 	if x.listo then return x.oro > 0 and "Te faltan " .. G.Plata(x.oro) or x.junta and "Ya podés hacer la misión" or x.clave == "montura" and "Ya podés ir a buscarla" or "Ya podés aprenderlo", x.oro <= 0 end
 	if x.falta > 0 then return "Te falta" .. (x.falta == 1 and " " or "n ") .. faltan(x.falta, "punto", "puntos") end
 	if x.costo == 0 then return x.junta and "Se aprende con una misión" or "Gratis", true end
@@ -255,7 +289,7 @@ local function hacer(p)
 	end
 	p.camino = Z.camino(p, M + EJE)
 	p.paradas = {}
-	for k = 1, 8 do p.paradas[k] = Z.parada(p, M + EJE, 80, 46) end
+	for k = 1, 9 do p.paradas[k] = Z.parada(p, M + EJE, 80, 46) end
 	p.aca = en(p, M + SANGRIA, 60, 14, Z.SUAVE, "LEFT", ANCHO)
 	p.aca:SetText("Estás acá")
 	-- lo que va solo en su parada
@@ -394,6 +428,7 @@ local function ponerCamino(p, T, m, R)
 	local function notas(x)
 		local N = { x.queFalta ~= "" and teFalta(x, x.queFalta) .. "." or "Ya cumplís lo que pide." }
 		if x.costo then N[2] = x.costo > 0 and "Cuesta " .. G.Plata(x.costo) .. "." or x.junta and "No cuesta oro, pero es una misión que pide objetos." or "No cuesta oro." end
+		if x.dice then N = { x.dice .. "." } end
 		N[#N + 1] = x == m and "Es tu meta." or "Clic: ponerlo como meta."
 		return N
 	end
@@ -492,7 +527,8 @@ local function refrescar(p)
 	local m = V.Meta(R, T)
 	p.meta = m
 	local fin = ponerCamino(p, T, m, R)
-	p.nada:SetText(#T == 0 and "Llegaste a todo lo que este libro sabe anticipar. ¡Felicitaciones!" or "")
+	-- solo al nivel máximo es un logro: al que recién empieza todavía no le llegó nada
+	p.nada:SetText(#T > 0 and "" or R.P.nivel >= 60 and "Llegaste a todo lo que este libro sabe anticipar. ¡Felicitaciones!" or "Todavía no hay nada cerca: seguí subiendo de nivel.")
 	-- lo de la clase se sabe recién cuando el instructor lo muestra: si hay lugar, se dice; si no, espera en el signo de pregunta
 	local clase = false
 	for _, x in ipairs(T) do clase = clase or x.clave == "clase" end
@@ -565,7 +601,7 @@ local function refrescar(p)
 	if l then w.notas[#w.notas + 1] = "Está en " .. sitio(l.zona) .. string.format(" (%.1f, %.1f). ", l.x, l.y) .. cerca end
 	ir(p.mapa, m)
 	p.mas:SetShown(m.prof ~= nil or m.ver ~= nil)
-	p.mas:Poner(m.prof and (m.listo and "Ver el rango" or "Ver la ruta") or "Ver las habilidades")
+	p.mas:Poner(m.prof and (m.listo and "Ver el rango" or "Ver la ruta") or m.boton or "Ver las habilidades")
 	baja(p.mas, D + (H - 176) / 2, y + alto + 16)
 	p.tMeta.que:Mostrar(p.tMeta.que.x, m.nota)
 end

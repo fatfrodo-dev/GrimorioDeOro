@@ -11,11 +11,9 @@ reloj:Hide()
 -- cómo se mueve: rápido al principio y suave al llegar
 function A.frena(t) return 1 - (1 - t) ^ 3 end
 function A.suave(t) return t * t * (3 - 2 * t) end
--- se pasa apenas y vuelve, como algo que se apoya
-function A.rebota(t)
-	t = t - 1
-	return 1 + 2.7 * t * t * t + 1.7 * t * t
-end
+
+-- lo que dura un fundido, en todo el libro: corto para carteles y marcas, medio para páginas y ventanas
+A.CORTO, A.MEDIO = 0.16, 0.24
 
 function A.Prendido() return not (G.DB and G.DB.sinEfectos) end
 local function paso(v, t)
@@ -47,6 +45,7 @@ function A.Ir(clave, dura, fn, curva, espera, fin)
 	reloj:Show()
 end
 function A.Cortar(clave) sacar(clave) end
+function A.Cuantos() return cuantos end
 function A.Moviendo(clave) return vivos[clave] ~= nil end
 -- todo a su lugar, ya
 function A.Terminar()
@@ -84,9 +83,6 @@ reloj:SetScript("OnUpdate", function(self, dt)
 end)
 
 -- ---- los movimientos que se repiten en todo el libro
-function A.Aparecer(o, dura, desde)
-	A.Ir(o, dura or 0.15, function(t) o:SetAlpha((desde or 0) + (1 - (desde or 0)) * t) end)
-end
 -- Lo que se cierra con la misma suavidad con que se abrió: se va apagando y recién después se esconde.
 -- f.yendo: se está cerrando (ya no cuenta como abierto). f.SeVa(f), al empezar. f.Cerrando(f, t), para algo más que apagarse.
 function A.AlCerrar(f, dura)
@@ -120,7 +116,7 @@ function A.AlCerrar(f, dura)
 			self.sono = true
 		end
 		local desde = self:GetAlpha()
-		A.Ir(clave, dura or 0.14, function(t)
+		A.Ir(clave, dura or A.CORTO, function(t)
 			self:SetAlpha(desde * (1 - t))
 			if self.Cerrando then self:Cerrando(t) end
 		end, A.suave, nil, function() listo(self) end)
@@ -154,7 +150,7 @@ function A.AlMostrar(f, dura)
 	f:HookScript("OnShow", function(self)
 		a, mia = nil, nil
 		if self:GetNumPoints() == 1 and not self.sinCaer then a, de, b, x, y = self:GetPoint(1) end
-		A.Ir(self, dura or 0.22, function(t)
+		A.Ir(self, dura or A.MEDIO, function(t)
 			self:SetAlpha(t)
 			poner(self, y and y + 14 * (1 - t))
 		end, A.suave, nil, function() a = nil end)

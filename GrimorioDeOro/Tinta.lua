@@ -177,7 +177,7 @@ function Z.indice(p, x, y, ancho, alto, T, alTocar, porQueNo, letra, cada)
 			A.Cortar(trazo)
 			return bajo(trazo, x1, w1)
 		end
-		A.Ir(trazo, 0.18, function(q) bajo(trazo, x0 + (x1 - x0) * q, w0 + (w1 - w0) * q) end, A.suave)
+		A.Ir(trazo, A.CORTO, function(q) bajo(trazo, x0 + (x1 - x0) * q, w0 + (w1 - w0) * q) end, A.suave)
 	end
 	return f
 end

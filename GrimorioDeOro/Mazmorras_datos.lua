@@ -315,7 +315,7 @@ t[#t + 1] = { z = "Zahúrda Rajacieno", inst = 129, arte = "RazorfenDowns", en =
 		"96773;Ojo del Gélido;41;34;A;;Archimago Lan'dalock;Montañas de Alterac,1416,15.3,73.9;=;;0;;;Recupera el Ojo del Gélido de Zahúrda Rajacieno.;",
 		"97196;Ojo del Gélido;41;34;H;;Sutara Acechallanos;Mulgore,1412,34.6,23.0;=;;0;;;Recupera el Ojo del Gélido de Zahúrda Rajacieno.;",
 	} }
-t[#t + 1] = { z = "Bastión Krol'dok", inst = 3039, en = "Tierras de los Ríos", niv = { 40, 47 }, txt = "Una fortaleza de ogros con enviados del Martillo Crepuscular.",
+t[#t + 1] = { z = "Bastión Krol'dok", inst = 3039, en = "Claros del Río", niv = { 40, 47 }, txt = "Una fortaleza de ogros con enviados del Martillo Crepuscular.",
 	j = {
 		"Muelesclavos Grox;258966;1;42;3450;;141217;;0;;;273101;;11428 s - ~1280085 - - ~21049 f - ;F",
 		"Comandante Crepuscular Zarmok;258972;1;43;3452;;141219;;0;;;;;12057 - - ~1280011 ab - ~8599 f - ;F",
@@ -831,7 +831,7 @@ t[#t + 1] = { z = "Cima Hyjal (banda)", inst = 2981, carga = { "Interface\\Glues
 	m = {
 		"93314;Los dioses de la cima;60;60;;;;;=;;0;;;Explora a conciencia las áreas del Laberinto Glauco, la Sotoarboleda y las Cumbres del Sur en la Cima Hyjal.;",
 	} }
-t[#t + 1] = { z = "Cavernas del Túmulo (banda)", inst = 0, en = "Claro de la Luna", niv = { 60, 60 }, banda = true, txt = "Las cavernas donde duermen los druidas, invadidas por una pesadilla.",
+t[#t + 1] = { z = "Cavernas del Túmulo (banda)", inst = 0, en = "Monte Hyjal", niv = { 60, 60 }, banda = true, txt = "Las cavernas donde duermen los druidas, invadidas por una pesadilla.",
 	j = {
 		"Anciano Zarpanudo;259904;3;63;3486;;145087;;0;Elder Tangleclaw;;;;1302131 - - ~1298801 - - ~1302496 - - ;F",
 		"Khalith, la Hiladora de pavor;259902;3;63;3489;;144154;;0;Khalith the Dreadspinner;;;;1308207 - - ~1308194 - - ;F",

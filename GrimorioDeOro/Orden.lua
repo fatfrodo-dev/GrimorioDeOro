@@ -28,7 +28,7 @@ G.Orden = {
 	PALADIN = {
 		ord("sp=1.3 heal=1 sd=0.3|int=0.8|mp5=1 crit=0.6 haste=0.4|sta=0.6 spi=0.3|str=0.2 dps=0.3|arm=0.02"),
 		ord("sp=1.5|sta=1.4|int=0.8|str=0.8 ap=0.35 dps=2.5 hit=1 def=0.6 bv=0.6 dodge=0.4 parry=0.4 block=0.3 agi=0.4 crit=0.5|arm=0.05"),
-		ord("dps=14|str=2.2 ap=1 hit=2 exp=2|sta=1.6|sp=0.9|int=0.7 agi=0.8 crit=1.2 haste=1 spi=0.2|arm=0.03"),
+		ord("dps=14|str=2.2 ap=1 hit=2 exp=2|sta=1.6|sp=1.5|int=0.7 agi=0.8 crit=1.2 haste=1 spi=0.2|arm=0.03"),
 	},
 	HUNTER = { -- el arco y el arma, medidos en el simulador disparando de lejos y con mascota: valen bastante más que en los pesos publicados, que son peleando de cerca
 		ord("rdps=7|agi=1|ap=0.4 rap=0.4 hit=1.2|crit=0.8 haste=0.5|int=0.45|spi=0.35|sta=0.45|str=0.1 dps=0.2|arm=0.01"),
@@ -70,8 +70,8 @@ local DE_CERCA = 21
 
 -- Los pesos y el orden que valen para este nivel. A nivel 60 los números son los del simulador, con el mismo orden de importancia.
 local LISTAS = {}
--- pts: cuántos puntos de talento lleva en cada rama
-function G.PesoDe(clase, num, rama, nivel, pts)
+-- pts: cuántos puntos de talento lleva en cada rama. con: si tiene el talento que cambia los pesos de la suya (CLAVE, en Vestir.lua); nil, no se sabe
+function G.PesoDe(clase, num, rama, nivel, pts, con)
 	local mio = num
 	if clase == "HUNTER" and num == 3 and nivel < 60 then
 		local puestos = pts and pts[1] + pts[2] + pts[3] or 0
@@ -84,11 +84,11 @@ function G.PesoDe(clase, num, rama, nivel, pts)
 	end
 	local varita = (VARITA[clase] or {})[num] or 30
 	local tramo = nivel >= 60 and 3 or nivel < varita and 1 or 2
-	local k = clase .. mio .. num .. tramo
+	local k = clase .. mio .. num .. tramo .. tostring(con)
 	if not LISTAS[k] then
 		local p = {}
 		for n, v in pairs(tramo == 3 and rama.peso or o.peso) do p[n] = v end
-		p.arma, p.subiendo, p.num = rama.peso.arma, tramo < 3, num
+		p.arma, p.subiendo, p.num, p.con = rama.peso.arma, tramo < 3, num, con
 		if tramo == 1 and VARITA[clase] then p.rdps = 1.6 end
 		p.rango, p.orden = o.rango, o.orden
 		LISTAS[k] = p

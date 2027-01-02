@@ -383,10 +383,6 @@ function refrescarFaltan(g, p)
 end
 
 -- ---- parte 3: la ruta completa y la lista de compras
-local MODOS = {
-	{ "Usar primero mis materiales", "mio" },
-	{ "Comprar todo en la subasta", "subasta" },
-}
 local function modo(n) return G.PJ.modo[n] or "mio" end
 -- lo mismo que muestra la ruta de esa profesión: hasta dónde, cómo, y el plan si lo estás siguiendo
 function G.Objetivo(n, s, tope)
@@ -1504,6 +1500,11 @@ local function hacer(p)
 	p.partes = { hacerRangos(p), hacerFaltan(p), hacerRuta(p) }
 	p.nada = en(p, D, 108, 15, Z.SUAVE, "CENTER", H, 3)
 	p.libres = en(p, M, 60, 11, Z.SUAVE, "LEFT", H, 6)
+	p.pasos = G.Primeros.Hacer(p)
+	p.cuales = Z.boton(p, M, 60, 96, 19, "Ver cuáles", nil, function()
+		p.elige = true
+		L.Refrescar()
+	end, 11)
 end
 
 -- con pocas profesiones queda lugar en la lista: ahí va lo que todavía puede aprender
@@ -1523,18 +1524,32 @@ local function libres(p)
 	p.libres:SetWidth(H - x)
 	p.libres.ancho = H - x
 	p.libres:SetText(t)
-	p.libres:SetPoint("TOPLEFT", M + x, -(83 - p.libres:GetStringHeight() / 2))
+	-- el que tiene solo Cocina o Pesca todavía no eligió las suyas: un botón lo lleva a los primeros pasos
+	local falta = G.Primeros.Falta(R) and cuantas > 0
+	local alto = p.libres:GetStringHeight() + (falta and 25 or 0)
+	p.libres:SetPoint("TOPLEFT", M + x, -(83 - alto / 2))
+	p.cuales:SetShown(falta)
+	p.cuales:ClearAllPoints()
+	p.cuales:SetPoint("TOPLEFT", M + x, -(83 + alto / 2 - 19))
 end
 local REFRESCAR = { refrescarRangos, refrescarFaltan, refrescarRuta }
 local function refrescar(p)
 	local R = G.R
 	p.parte = p.parte or 3
 	libres(p)
-	p.indice:SetShown(R ~= nil and #R.profs > 0)
-	if not R or #R.profs == 0 then
+	if not G.Primeros.Falta(R) then p.elige = nil end
+	local pasos = R ~= nil and (#R.profs == 0 or p.elige == true)
+	p.indice:SetShown(R ~= nil and not pasos)
+	p.pasos:SetShown(pasos)
+	if pasos then
+		p.libres:SetText("")
+		p.cuales:Hide()
+		G.Primeros.Refrescar(p.pasos, p)
+	end
+	if not R or pasos then
 		for _, g in ipairs(p.partes) do g:Hide() end
 		for _, f in ipairs(p.lista) do f:Hide() end
-		p.nada:SetText(R and "Todavía no tenés profesiones. Aprendé alguna en una ciudad y volvé." or "Leyendo tus datos...")
+		p.nada:SetText(R and "" or "Leyendo tus datos...")
 		return
 	end
 	p.nada:SetText("")

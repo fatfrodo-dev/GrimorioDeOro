@@ -588,6 +588,8 @@ local function ficha(p)
 	g.cajas[2].v:SetText(hoy > 0 and neto > 0 and G.Plata(neto) or "no sé")
 	local npc = o and o.npc or q and q.vp or npcSuelto
 	g.cajas[3].v:SetText(npc > 0 and G.Plata(npc) or sabe and "nada" or "cargando")
+	-- la piedra de hogar y lo que se le parece: no se compra, no se vende y nadie lo suelta. Los casilleros vacíos no dicen nada
+	local propio = id == 6948
 	-- las tres partes
 	local usos = id > 0 and usosDe(id) or {}
 	local caminos = id > 0 and G.Caminos(id) or {}
@@ -596,7 +598,7 @@ local function ficha(p)
 			local vistos, otros = G.Origenes.QuienSolto(id)
 			local c = caminos[k]
 			local niv = c.d:match("nivel %d+ a %d+") or c.d:match("nivel %d+")
-			c.d = "Es pura suerte, de criaturas de " .. (niv or "nivel parecido") .. ". " .. (#vistos == 0 and "Todavía nadie anotó en WoW Forever de quién salió." or "Salió de estas (veces, de cuántas contadas)" .. (otros > 0 and " y " .. otros .. " más:" or ":"))
+			c.d = "Es pura suerte, de criaturas de " .. (niv or "nivel parecido") .. ". " .. (#vistos == 0 and "Nadie anotó todavía de quién salió." or "Salió de estas (veces, de cuántas contadas)" .. (otros > 0 and " y " .. otros .. " más:" or ":"))
 			for j, x in ipairs(vistos) do table.insert(caminos, k + j, x) end
 			break
 		end
@@ -722,12 +724,12 @@ local function ficha(p)
 		y = y + alto + 6
 	end
 	for k, c in ipairs(g.cajas) do
-		c:SetShown(id > 0 and (k == 3 or not liga))
+		c:SetShown(id > 0 and not propio and (k == 3 or not liga))
 		c:SetPoint("TOPLEFT", D + (k - 1) * 152.5, -y)
 	end
-	g.liga:SetShown(id > 0 and liga)
+	g.liga:SetShown(id > 0 and liga and not propio)
 	g.liga:SetPoint("TOPLEFT", D, -y)
-	if id > 0 then y = y + 50 end
+	if id > 0 and not propio then y = y + 50 end
 	g.tit:SetText(cara and "Cómo conseguirlo" or parte == 2 and "Fabricarlo" or #usos == 1 and "La receta que lo lleva" or "Las " .. #usos .. " recetas que lo llevan")
 	g.tit:SetPoint("TOPLEFT", D, -(y + 1))
 	g.raya:SetPoint("TOPLEFT", D, -(y + 22))
@@ -778,12 +780,14 @@ local function ficha(p)
 				f.d.ancho = maz and 206 or 310
 				f.d:SetWidth(f.d.ancho)
 				f.n:SetText(e.t)
+				Z.cortar(f.n)
 				Z.mejor(f.d, unpack(paso.textos))
+				Z.cortar(f.d)
 				f.nombre, f.notas = e.t, paso.notas
 			else
 				local n, en_ = #s.pasos, 0
 				for _, x in ipairs(s.pasos) do if G.Misiones.Paso(x).mazmorra then en_ = en_ + 1 end end
-				f.n:SetText("La conseguís con " .. n .. " misiones" .. (en_ == 0 and " seguidas" or en_ == 1 and ", una en mazmorra" or ", " .. en_ .. " en mazmorras"))
+				Z.mejor(f.n, "La conseguís con " .. n .. " misiones" .. (en_ == 0 and " seguidas" or en_ == 1 and ", una en mazmorra" or ", " .. en_ .. " en mazmorras"), "La conseguís con " .. n .. " misiones")
 				local va = G.Misiones.Para(s) .. (s.hechas > 0 and "Hiciste " .. s.hechas .. " de " .. n .. "." or "No hiciste ninguna.")
 				f.d.ancho = f.ir:IsShown() and 194 or 296
 				f.d:SetWidth(f.d.ancho)
@@ -795,9 +799,11 @@ local function ficha(p)
 			f.nombre, f.notas = e.t, { e.d, e.nota or e.elegida and (e.sobra and "" or "Te recomiendo esta. ") .. e.por or nil, e.tipo == "Fabricar" and r ~= nil and "Clic para ver los materiales." or nil }
 			f.va = e.tipo == "Fabricar" and r ~= nil
 			f.icono:SetTexture("Interface\\Icons\\" .. (e.tipo == "Fabricar" and G.IconoProf[e.ir and e.ir.p or e.t:match(" con (.+)$") or e.t:match("^Lo fabrica (.+)$") or ""] or e.tipo == "Juntar" and G.IconoProf[e.oficio or ""] or TIPO[e.tipo]))
-			f.n:SetText(e.t)
+			Z.mejor(f.n, e.t, (e.t:gsub('^Recompensa de "', 'Misión "')))
+			Z.cortar(f.n)
 			if e.cortos then Z.mejor(f.d, (e.elegida and e.por .. " " or "") .. e.d, e.d, unpack(e.cortos))
 			else Z.mejor(f.d, (e.elegida and e.por .. " " or "") .. e.d, e.elegida and e.por .. " " .. (e.d:match("^.-[^%d]%.%f[%s]") or e.d) or nil, e.d, f.ir:IsShown() and (e.d:gsub(" %(%d[%d%., ]*%)", "")) or nil, f.ir:IsShown() and (e.d:gsub("^Te falta la receta: ", ""):gsub(" %(%d[%d%., ]*%)", "")) or nil, f.ir:IsShown() and (e.d:gsub(" cuando aparece: es raro%.", ". Es raro.")) or nil, f.ir:IsShown() and (e.d:gsub(" cuando aparece: es raro%.", ". Es raro."):gsub("Es una mazmorra: andá en grupo", "Andá en grupo")) or nil, G.Origenes.Corto(e.d)) end
+			Z.cortar(f.d)
 			f.v:SetText(e.precio and G.Plata(e.precio) or e.tipo == "Subasta" and "no hay" or e.tipo == "Visto" and e.n or "gratis")
 			if e.tipo == "NPC" and not e.precio or e.tipo == "Todavía no" or e.tipo == "JcJ" or e.tipo == "Desencantar" or e.tipo == "Mercado negro" or e.tipo == "Evento" or e.tipo == "Ajeno" or e.tipo == "Botín al azar" or e.tipo == "Reputación" or e.tipo == "Fabricar" and not e.precio then f.v:SetText("") end
 			f.c:SetShown(e.elegida or false)
@@ -820,8 +826,9 @@ local function ficha(p)
 			f.c:Show()
 			f.c:Poner(r.sabida and "Ya la sabés" or tengo and (r.learn > tengo[1] and "Falta nivel" or "Te falta") or "Otra profesión", r.sabida and "2F8A36" or tengo and "B0241A" or "6A6A6A")
 		elseif k == 1 then
-			f.n:SetText(parte == 1 and "Origen desconocido" or "Ninguna receta lo lleva")
-			f.d:SetText(parte == 1 and "No figura en las bases de datos de WoW Forever que uso." or "No se usa para fabricar. El consejo de arriba tiene en cuenta lo demás.")
+			f.icono:SetTexture("Interface\\Icons\\" .. (parte == 1 and propio and TIPO.NPC or TIPO.Ajeno))
+			f.n:SetText(parte == 1 and (propio and "Te la da cualquier posadero" or "Origen desconocido") or "Ninguna receta lo lleva")
+			f.d:SetText(parte == 1 and propio and "Hablá con uno y pedile que esa posada sea tu hogar: si la perdiste, te da otra gratis." or parte == 1 and "No figura en las bases de datos de WoW Forever que uso." or "No se usa para fabricar. El consejo de arriba tiene en cuenta lo demás.")
 			f.v:SetText("")
 			f.c:Hide()
 		end

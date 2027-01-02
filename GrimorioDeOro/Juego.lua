@@ -55,9 +55,21 @@ function J.Ficha(id, link)
 	local p = not o and G.Pieza and G.Pieza(id)
 	return dice and dice ~= "" and dice or o and o.n or p and p.nombre or nil, o and o.s or 0, p and p.calidad or nil
 end
--- El juego avisa que cargó un objeto: ¿trajo algo que no sabíamos?
-function J.Llego(id)
+-- Que el juego traiga este objeto, si todavía no se le pidió: así su nombre sale en tu idioma y no en el de mis datos
+function J.QueVenga(id)
+	if ESPERO[id] or FICHAS[id] then return end
+	ESPERO[id] = { [id] = id }
+	C_Item.RequestLoadItemDataByID(id)
+end
+-- El juego avisa que cargó un objeto: ¿trajo algo que no sabíamos? Si no pudo, se le vuelve a pedir un par de veces, cada vez más tarde.
+local FALLO = {}
+function J.Llego(id, bien)
 	local E, nuevo = ESPERO[id], false
+	if E and bien == false then
+		FALLO[id] = (FALLO[id] or 0) + 1
+		if FALLO[id] <= 3 then C_Timer.After(5 * FALLO[id], function() C_Item.RequestLoadItemDataByID(id) end) end
+		return false
+	end
 	for clave, que in pairs(E or {}) do
 		if preguntar(clave, que) then
 			E[clave], nuevo = nil, true
@@ -316,9 +328,21 @@ function J.AnotarRecetas()
 	return cambio
 end
 
+-- El banco se pide recién cuando ya pisaste una ciudad: antes no hay banco ni nada guardado. Con nivel 12 se da por hecho.
+function J.PisaCiudad()
+	local m = C_Map.GetBestMapForUnit("player")
+	if m and G.CiudadesDatos[m] then G.PJ.ciudad = true end
+end
+local function pideBanco() return not G.PJ.banco and not J.bancoVivo and (G.PJ.ciudad or (UnitLevel("player") or 1) >= 12) end
+J.PideBanco = pideBanco
+-- ¿hay algo que convenga vender en la subasta? Hasta entonces, saber qué se vende rápido no sirve de nada
+function J.HayParaVender()
+	for _, o in ipairs(G.R and G.R.items or {}) do if o.act == "Subasta" then return true end end
+	return false
+end
 -- Lo que de verdad falta mostrarme. Casi todo se lee solo: esto pide abrir algo nada más que cuando no hay otra forma.
 function J.Falta()
-	local R, F = G.R, { precios = G.R ~= nil and G.R.dias == nil, banco = not G.PJ.banco and not J.bancoVivo, prof = {} }
+	local R, F = G.R, { precios = G.R ~= nil and G.R.dias == nil, banco = pideBanco(), prof = {} }
 	for p, s in pairs(R and R.P.prof or {}) do
 		if not G.Motor.RECOLECTAR[p] and s[1] > 1 and not R.P.conoce[p] then F.prof[#F.prof + 1] = p end
 	end
@@ -369,12 +393,12 @@ function J.Estados(todo)
 		t = not hay and (au == "falta" and "Falta instalar Auctionator" or "Auctionator está desactivado") or not d and "Falta escanear la subasta"
 			or como == "fresco" and "Al día, escaneo de " .. hace or como == "tibio" and "Escaneo de " .. hace .. ", conviene hacer otro" or como == "pasado" and "Escaneo de " .. hace .. ", hacé otro pronto" or "Vencidos, escaneo de " .. hace .. ": hacé otro" }
 	local vivo = J.bancoVivo
-	E[2] = { n = "Banco", ok = vivo or b ~= nil, hacer = hoja("Leer el banco", "No tengo los datos de tu banco. Se recuperan al abrirlo una vez, y después los recuerdo aunque cierres el juego.", {
+	E[2] = { n = "Banco", ok = vivo or b ~= nil or not pideBanco(), hacer = hoja("Leer el banco", "No tengo los datos de tu banco. Se recuperan al abrirlo una vez, y después los recuerdo aunque cierres el juego.", {
 		{ icono = "INV_Misc_Map_01", t = "1. Hablá con un banquero", d = "Hay bancos en las capitales y en algunos puertos neutrales." },
 		{ icono = "INV_Box_02", t = "2. Esperá un segundo con el banco abierto", d = "Se lee solo. No hace falta mover nada." } }),
-		t = vivo and "Al día" or b and "Al día, visto " .. G.Libro.piezas.hora(b.hora) or "No tengo sus datos, abrilo una vez" }
+		t = vivo and "Al día" or b and "Al día, visto " .. G.Libro.piezas.hora(b.hora) or "No tengo sus datos, abrilo una vez", titulo = "Falta leer tu banco" }
 	local p = F.prof[1]
-	E[3] = { n = "Recetas", ok = p == nil, t = p and "Faltan las de " .. table.concat(F.prof, ", ") .. ", abrí su ventana una vez" or "Al día, conocés " .. R.P.cuantas .. " recetas", hacer = function()
+	E[3] = { n = "Recetas", ok = p == nil, titulo = p and "Faltan tus recetas de " .. table.concat(F.prof, ", "), t = p and "Faltan las de " .. table.concat(F.prof, ", ") .. ", abrí su ventana una vez" or "Al día, conocés " .. R.P.cuantas .. " recetas", hacer = function()
 		-- abre la ventana de la profesión; si el juego no deja, explica cómo
 		local ok, abrio = pcall(function() return p and OFICIO[p] and C_TradeSkillUI.OpenTradeSkill(OFICIO[p]) end)
 		if not (ok and abrio) then hoja("Leer tus recetas", "No tengo las recetas de " .. (p or "tu profesión") .. ". Se recuperan al abrir su ventana una vez, y después las recuerdo.", { { icono = G.IconoProf[p] or "INV_Scroll_03", t = "Abrí " .. (p or "tu profesión"), d = "Desde tu libro de hechizos, o desde la barra donde la tengas." } })() end
@@ -388,7 +412,12 @@ function J.Estados(todo)
 		hacer = function() G.Tsm.Abrir() end }
 	if todo then return E end
 	local V_ = {}
-	for k, e_ in ipairs(E) do if not e_.ok or k ~= 2 and k ~= 3 then V_[#V_ + 1] = e_ end end
+	for k, e_ in ipairs(E) do if not e_.ok and (k ~= 4 or ts ~= "falta" or J.HayParaVender()) or e_.ok and k ~= 2 and k ~= 3 then V_[#V_ + 1] = e_ end end
+	-- lo que no es un dato: otro jugador tiene una versión más nueva de este libro
+	local nueva = G.Aviso.Nueva()
+	if nueva then V_[#V_ + 1] = { n = "Versión nueva", opcional = true, t = "La " .. nueva, hacer = hoja("Hay una versión nueva del libro", "Otro jugador ya usa la " .. nueva .. ". La tuya es la " .. G.Aviso.version .. ".", {
+		{ icono = "INV_Misc_Note_01", t = "1. Salí del juego y abrí WowUp", d = "O el programa con el que bajás tus add-ons." },
+		{ icono = "INV_Misc_Book_09", t = "2. Actualizá el Grimorio", d = "Tus datos y tus marcas quedan como están." } }), clic = "Clic para ver cómo actualizarlo." } end
 	return V_
 end
 
@@ -511,7 +540,6 @@ local function delJuego(link)
 	end
 	return t
 end
-J.DelJuego = delJuego
 local function cartelDe(link)
 	local ok, d = pcall(function() return C_TooltipInfo.GetHyperlink(link) end)
 	return ok and type(d) == "table" and d.lines or nil
@@ -568,6 +596,7 @@ function J.Numeros_(link, lineas)
 	local magia = false
 	for c in pairs(MAGIA) do magia = magia or t[c] ~= nil end
 	for c, v in pairs(frases or {}) do if not t[c] and not (magia and MAGIA[c]) then t[c] = v end end -- el juego ya lo dijo: es el mismo número
+	t.enc, t.salta = G.Talento.Encanto(link) -- lo que suma a cada golpe el encantamiento del arma
 	if next(t) and next(x) then NUMEROS[link] = t end -- sin cartel puede ser que todavía no lo cargó
 	return t
 end
@@ -589,6 +618,21 @@ function J.Equipo()
 	end
 	return L
 end
+-- el árbol de talentos que estás usando
+local function arbol() return C_SpecializationInfo.GetCombatConfigIDForSpecGroup(C_SpecializationInfo.GetActiveSpecGroup()) or C_ClassTalents.GetActiveConfigID() end
+-- ¿pusiste puntos en ese talento? nil si el juego no lo dice
+function J.Tiene(nodo)
+	local v = J.Rango(nodo)
+	return v and v > 0
+end
+-- cuántos puntos pusiste en él; nil si el juego no lo dice
+function J.Rango(nodo)
+	local ok, v = pcall(function()
+		local n = C_Traits.GetNodeInfo(arbol(), nodo)
+		return n and visible(n.ID) ~= 0 and visible(n.ranksPurchased) or nil -- el juego contesta con ID 0 cuando no conoce el talento
+	end)
+	return ok and type(v) == "number" and v or nil
+end
 -- Tu rama según los talentos que pusiste: devuelve número de rama y puntos en cada una. Sin talentos todavía, nil.
 function J.Rama()
 	local _, clase = UnitClass("player")
@@ -596,7 +640,7 @@ function J.Rama()
 	if not C then return end
 	local pts, total = { 0, 0, 0 }, 0
 	pcall(function()
-		local conf = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(C_SpecializationInfo.GetActiveSpecGroup()) or C_ClassTalents.GetActiveConfigID()
+		local conf = arbol()
 		for k, r in ipairs(C.ramas) do
 			for _, id in ipairs(r.nodos) do
 				local n = C_Traits.GetNodeInfo(conf, id)

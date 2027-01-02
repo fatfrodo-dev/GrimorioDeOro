@@ -2,7 +2,7 @@
 ## Title: |cffffd100Grimorio del Aventurero|r
 ## Notes: Un libro que lee tus bolsas, banco, profesiones y precios de Auctionator, y te dice qué guardar, vender, fabricar y ponerte.
 ## Author: Fat Frodø
-## Version: 0.20.0
+## Version: 0.21.0
 ## Category: Professions
 ## OptionalDeps: Auctionator, TradeSkillMaster, BagBrother, Bagnon
 ## SavedVariables: GrimorioDeOroDB
@@ -22,6 +22,7 @@ Efectos.lua
 Tocayos.lua
 Clases.lua
 Orden.lua
+Talentos.lua
 Extras_datos.lua
 Horda.lua
 Cosas.lua
@@ -55,6 +56,8 @@ Mapa.lua
 Mazmorras_datos.lua
 Mazmorras_botin.lua
 Mazmorras.lua
+Puertos_datos.lua
+Puertos.lua
 Misiones.lua
 Mazmorras_hojas.lua
 Paginas.lua
@@ -63,6 +66,7 @@ Balanza.lua
 Oro.lua
 Boleta.lua
 Cajones.lua
+Primeros.lua
 Profesiones.lua
 Objetos.lua
 Persona.lua
@@ -79,6 +83,7 @@ Opciones.lua
 Info.lua
 Tutorial.lua
 Tsm.lua
+Aviso.lua
 Autoprueba.lua
 Tooltip.lua
 Inicio.lua

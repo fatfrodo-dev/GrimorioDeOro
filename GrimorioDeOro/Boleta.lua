@@ -261,7 +261,7 @@ function B.Lista(p, x, w, max, alMover)
 		end
 		if not mueve then return A.Cortar(clave) end
 		ultima = clave
-		A.Ir(clave, 0.24, function(t)
+		A.Ir(clave, A.MEDIO, function(t)
 			for _, f in ipairs(T.f) do f.va = f.desde + (f.meta - f.desde) * t end
 			if t > 0 then alMover() end
 		end, A.suave, 0, L.Adornar)
@@ -331,14 +331,9 @@ function B.Pie(p, x, w)
 		local gasto, n = 0, 0
 		for _, e in ipairs(R.fabricar) do if e.n > 0 then gasto, n = gasto + e.gasto, n + 1 end end
 		local como, hace = G.Juego.Frescura()
-		local viejas = G.Ventas.Edad() > 3
 		if R.fijo then b.hacer, b.titulo, b.detalle = G.SoltarPlan, "Calcular de nuevo", "Suelta estas cantidades y vuelve a calcular qué conviene con los precios de hoy."
 		else b.hacer, b.titulo, b.detalle = function() L.VerOro("fabricar") end, "¿Cuánto querés gastar?", "Clic para cambiarlo y ver todas las recetas." end
 		local t = R.fijo and "Calcular de nuevo" or como == "viejo" and "Precios de " .. hace .. ": escaneá antes" or G.AJUSTES.oro > 0 and G.Plata(math.min(G.AJUSTES.oro, R.P.dinero)) .. " para gastar" or "Sin poner oro"
-		if not R.fijo and como ~= "viejo" and viejas and not self.entera then
-			t, b.titulo, b.detalle = "Poner las ventas al día", "Poner las ventas al día", "Los datos de qué se vende rápido tienen " .. G.Ventas.Edad() .. " días."
-			b.hacer = function() G.Juego.Estados(true)[4].hacer() end
-		end
 		b:SetShown(R.fijo or not self.entera)
 		b.t:SetText(t)
 		local an = math.min(215, math.ceil(b.t:GetUnboundedStringWidth()))

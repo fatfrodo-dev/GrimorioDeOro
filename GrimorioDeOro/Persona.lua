@@ -146,8 +146,7 @@ local ARRIBA, ALTO_MEJOR, ALTO_FILA, ALTO_ESPERA = 76, 156, 52, 22
 local CLARO = { [0] = "B8B8B8", [1] = "FFFFFF", [2] = "5CFF4A", [3] = "6FB8FF", [4] = "D59BFF", [5] = "FFB054" }
 local function hacer(p)
 	p.nombre = Z.titulo(p, M, "")
-	en(p, M, 53, 12, Z.VINO, "LEFT", 118):SetText("Tu estilo de juego")
-	p.rama = Z.lista(p, M + 130, 47, H - 130, function()
+	p.rama = Z.lista(p, M, 47, 304, function()
 		local O = { { "Según mis talentos", 0 } }
 		local _, C = G.MiRama()
 		for k, r in ipairs(C and C.ramas or {}) do O[k + 1] = { r.nombre, k } end
@@ -156,6 +155,13 @@ local function hacer(p)
 		G.PJ.rama = v > 0 and v or nil
 		G.Ya()
 	end, "Tu estilo de juego", "Define qué piezas son mejores para tu personaje. En automático, sigue a tus talentos.")
+	-- solo o en grupo: la llave la mueve el jugador, así los números no saltan al entrar y salir de un grupo
+	p.modo = Z.indice(p, M + 312, 46, H - 312, 27, { { "Solo", "Los consejos son para pelear sin compañía: el aguante cuenta entero." }, { "En grupo", "Los consejos son para mazmorras y grupos: si hacés daño, el aguante cuenta la mitad y un arma lenta puede rendir más. Para tanquear o curar, el aguante cuenta igual." } }, function(k)
+		if (G.PJ.grupo and 2 or 1) == k then return end
+		G.PJ.grupo = k == 2 or nil
+		p.modo:Poner(k)
+		G.Ya()
+	end, nil, 13)
 	p.f = {}
 	p.figura = figura(p, M + 58, 82, H - 116, 294)
 	p.sinConsejo = {}
@@ -191,8 +197,8 @@ local function hacer(p)
 		end)
 		p.num[k]:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	end
-	p.pie = Z.pregunta(p, M + H - 21, 17, "La flecha verde")
-	p.pie:Mostrar(M + H - 21, "Marca un espacio con una mejora. Al tocarlo, la ves a la derecha.")
+	p.pie = Z.pregunta(p, M + H - 21, 17, "Espacios con mejora")
+	p.pie:Mostrar(M + H - 21, "Tocá uno de los marcados: a la derecha ves cuánto suma cada pieza, en número y en barra.")
 
 	p.t = Z.titulo(p, D, "")
 	p.todo = Z.volver(p, D + H, "Todo el equipo", function()
@@ -364,6 +370,7 @@ local function refrescar(p)
 	local R = G.R
 	if not R then return end
 	p.rama:refrescar()
+	p.modo:Poner(G.PJ.grupo and 2 or 1)
 	p.filtro:refrescar()
 	p.cuando:Poner(G.PJ.despues and 2 or 1)
 	p.bolsas:Poner(L.EquipoAbierto() and "Cerrar equipo" or "Cambiar equipo")
@@ -562,6 +569,7 @@ local function refrescar(p)
 				Z.mejor(f.d1, dice .. (espera and " " .. espera or ""), dice .. (corta and " " .. corta or ""), dice, a.cortos and a.cortos[1], dice:match("^.-[^%d]%.%f[%s]"), "")
 				-- el botón lleva a donde se consigue
 				f.lleva = u and u[3] or function() L.VerObjeto(x.id) end
+				f.boton:SetShown(not m.tuya) -- la que ya está en las bolsas no hay que ir a buscarla
 				f.boton:Poner(u and (u[1] == "mision" and "Ver misión" or "Entrar") or "Cómo lograrlo")
 			else
 				f.c:Poner(cuanto, c)
