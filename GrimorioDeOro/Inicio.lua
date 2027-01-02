@@ -34,10 +34,14 @@ local AVISOS = {
 	QUEST_TURNED_IN = function() G.Pedir() end,
 	PLAYER_EQUIPMENT_CHANGED = function() G.Pedir() end,
 	PLAYER_MONEY = function() G.Pedir() end,
-	ZONE_CHANGED_NEW_AREA = function() G.Pedir() end,
-	ITEM_DATA_LOAD_RESULT = function(id) if G.Juego.Llego(id) then G.Pedir() end end,
+	ZONE_CHANGED_NEW_AREA = function()
+		G.Juego.PisaCiudad()
+		G.Pedir()
+	end,
+	ITEM_DATA_LOAD_RESULT = function(id, bien) if G.Juego.Llego(id, bien) then G.Pedir() end end,
 	PLAYER_REGEN_ENABLED = function() if G.sucio then G.Pedir() end end,
 	PLAYER_ENTERING_WORLD = function()
+		C_Timer.After(3, G.Juego.PisaCiudad)
 		G.Faccion(UnitFactionGroup("player") == "Horde")
 		G.Especialidades()
 		G.Diario.Empezar()
@@ -150,7 +154,7 @@ local function comando(t)
 		G.Libro.Refrescar(true)
 	elseif t == "opciones" then G.Libro.Abrir("Opciones")
 	elseif t == "" then G.Libro.Alternar()
-	else decir("/grimorio (o /gri) abre el libro. También: /grimorio opciones, tutorial, centrar, minimapa, tooltip, prueba, mazmorras, autoprueba o reporte.") end
+	else decir("/grimorio (o /gri) abre el libro. También: /grimorio opciones, tutorial, centrar, minimapa, tooltip o reporte.") end
 end
 
 function GrimorioDeOro_Abrir() G.Libro.Alternar() end
@@ -169,7 +173,8 @@ f:SetScript("OnEvent", function(_, evento, a)
 	if type(GrimorioDeOroDB) ~= "table" then GrimorioDeOroDB = {} end
 	if type(GrimorioDeOroPJ) ~= "table" then GrimorioDeOroPJ = {} end
 	G.DB, G.PJ = GrimorioDeOroDB, GrimorioDeOroPJ
-	sanar(G.DB, "ajustes autoprueba bloqueos deposito diario fallas lugar vigia", "angulo escaneo escala")
+	G.DB.tsmVisto = nil -- el cartel de TSM al abrir ya no existe
+	sanar(G.DB, "aviso ajustes autoprueba bloqueos deposito diario fallas lugar vigia", "angulo escaneo escala")
 	if type(G.DB.atajo) ~= "string" then G.DB.atajo = nil end
 	for k, v in pairs(G.DB.deposito or {}) do if type(k) ~= "number" or type(v) ~= "number" then G.DB.deposito[k] = nil end end
 	sanar(G.PJ, "banco diario entrenador fuente hasta mazmorra metaReceta modo nunca ocultos ofertas pocas publicado puntos recetas sigo usadas ventas marcas guia", "orden")
@@ -235,6 +240,8 @@ f:SetScript("OnEvent", function(_, evento, a)
 	G.Tooltip.Conectar()
 	G.Extras.Conectar()
 	G.Ventas.Conectar()
+	G.DB.aviso = G.DB.aviso or {}
+	G.Aviso.Empezar(C_AddOns.GetAddOnMetadata(NOMBRE, "Version"), (C_AddOns.GetAddOnMetadata(NOMBRE, "X-SinPublicar") or "") ~= "")
 	if G.Juego.HayAuctionator() and Auctionator.API.v1.RegisterForDBUpdate then
 		pcall(Auctionator.API.v1.RegisterForDBUpdate, NOMBRE, function()
 			G.Juego.PreciosCambiaron()

@@ -1,7 +1,7 @@
 -- El mapa pintado del libro: los dos continentes en un solo dibujo, a varios tamaños, con rueda, viajes, lápiz que pasa a tinta, nombres y marcas.
 -- Vive en la hoja derecha y nunca toca el mapa del juego. Las medidas del dibujo ("u") están en Atlas_datos.lua; las de la hoja, en píxeles del libro.
 local _, G = ...
-local L, Z, A, P, CI = G.Libro, G.Piezas_, G.Animar, G.AtlasDatos, G.Ciudades
+local Z, A, P, CI = G.Piezas_, G.Animar, G.AtlasDatos, G.Ciudades
 local M = {}
 G.Atlas = M
 local ARTE = Z.ARTE .. "Mapa\\"
@@ -19,15 +19,20 @@ local ABIERTA = { C.px1 + 10, C.y0 + AIRE, C.x1 - AIRE, C.y1 - AIRE }
 M.PLEGADA, M.ABIERTA = PLEGADA, ABIERTA
 -- El punto de la hoja que nunca se mueve: el medio de la lámina plegada. Al abrirla, el dibujo queda donde estaba y se ve más alrededor.
 local RX, RY = (PLEGADA[1] + PLEGADA[3]) / 2, (PLEGADA[2] + PLEGADA[4]) / 2
-local CERCA, LEJOS = 3.2, 0.178 -- cuántos píxeles mide una u, de lo más cerca a lo más lejos
+local CERCA, LEJOS = 6.4, 0.178 -- cuántos píxeles mide una u, de lo más cerca a lo más lejos. El país no aguanta más sin verse borroso
+local FINO = { 1.9, 2.3 } -- de qué tamaño a qué tamaño aparecen las láminas con el doble de detalle
+-- Las ciudades se abren en medio del país cuando su plano ya se lee. Más cerca que CERCA solo quedan ellas, tapando toda la ventana: entre una cosa y la otra se pasa, nunca se queda ahí
+local SUELTA = 70 -- cuántos píxeles se puede arrastrar fuera de la ciudad antes de salir al país
 
 local raiz, mapa, eje, lienzo, letras, capa, grano
 local v = { x = 2452, y = 876, s = 1.6 } -- qué u cae en el punto fijo, y a qué tamaño
 M.v = v
 local meta, ancla, viaje
+local va, quiere, dejada -- a qué tamaño se está pasando solo; cuánto estaba de cerca la ciudad de la que se salió arrastrando; y cuál es, hasta que se la pierde de vista
+local resto -- lo que el dibujo estaba corrido al tocar la rueda: se acomoda de a poco
 local ven = PLEGADA -- lo que se ve ahora
 local afuera = 1 -- lo que está fuera del paño plegado aparece de a poco al terminar de abrir
-local niveles, piezas = {}, {}
+local niveles = {}
 
 local function paso(x, a, b)
 	local k = math.min(1, math.max(0, (x - a) / (b - a)))
@@ -106,9 +111,9 @@ local function nivel(nombre, k)
 	end
 	niveles[nombre] = f
 end
+local function alrededor(q) return v.x - (RX - ABIERTA[1] + q) / v.s, v.y - (RY - ABIERTA[2] + q) / v.s, v.x + (ABIERTA[3] - RX + q) / v.s, v.y + (ABIERTA[4] - RY + q) / v.s end
 local function traer(f) -- con un margen, para que al pasear ya estén
-	local a0, b0 = v.x - (RX - ABIERTA[1] + 90) / v.s, v.y - (RY - ABIERTA[2] + 90) / v.s
-	local a1, b1 = v.x + (ABIERTA[3] - RX + 90) / v.s, v.y + (ABIERTA[4] - RY + 90) / v.s
+	local a0, b0, a1, b1 = alrededor(90)
 	for _, t in ipairs(f.piezas) do
 		local d = t.d
 		local si = d[2] < a1 and d[2] + d[4] > a0 and d[3] < b1 and d[3] + d[5] > b0
@@ -116,19 +121,28 @@ local function traer(f) -- con un margen, para que al pasear ya estén
 			t.puesta = true
 			t:SetTexture(ARTE .. d[1] .. ".blp", "CLAMP", "CLAMP", "TRILINEAR")
 			t:SetTexCoord(0, d[6], 0, d[7])
-			piezas[#piezas + 1] = t
+		elseif f.fina and t.puesta and not si then -- las de más detalle se sueltan al alejarse: en la memoria quedan solo las de acá
+			local x0, y0, x1, y1 = alrededor(420)
+			if d[2] > x1 or d[2] + d[4] < x0 or d[3] > y1 or d[3] + d[5] < y0 then
+				t.puesta = nil
+				t:SetTexture(nil)
+			end
 		end
 		t:SetShown(si)
 	end
+end
+
+local function soltar(f) -- de lejos no hace falta ninguna de las de más detalle
+	for _, t in ipairs(f.piezas) do if t.puesta then t.puesta = nil t:SetTexture(nil) t:Hide() end end
 end
 
 -- ---- lápiz que pasa a tinta: la parte que el juego da por explorada lleva encima la tinta, recortada con la forma de esa parte
 local ABRE = 1.12 -- un poco más grande que la forma del juego: sus bordes son blandos y sin esto quedan rendijas entre dos partes ya pisadas
 local partes = {} -- [zona] = { [clave] = { cx, cy, r, piezas = { { t, m, d = { x0, y0, x1, y1 en u }, ... } } } }
 M.partes = partes
-local function recorte(marco, d, x0, y0, x1, y1, mascara, mx, my, mw, mh)
-	local t = quieta(marco:CreateTexture(nil, "ARTWORK"))
-	t:SetTexture(ARTE .. d[1] .. ".blp", "CLAMP", "CLAMP", "TRILINEAR")
+local function recorte(marco, d, x0, y0, x1, y1, mascara, mx, my, mw, mh, despues)
+	local t = quieta(marco:CreateTexture(nil, "ARTWORK", nil, despues and 1 or 0))
+	if not despues then t:SetTexture(ARTE .. d[1] .. ".blp", "CLAMP", "CLAMP", "TRILINEAR") end
 	t:SetTexCoord((x0 - d[2]) / d[4] * d[6], (x1 - d[2]) / d[4] * d[6], (y0 - d[3]) / d[5] * d[7], (y1 - d[3]) / d[5] * d[7])
 	t:SetPoint("TOPLEFT", x0, -y0)
 	t:SetSize(x1 - x0, y1 - y0)
@@ -147,6 +161,61 @@ local function pinta(q, cual, mascara, x, y, ancho, alto, fw, fh)
 		if x1 - x0 > 0.05 and y1 - y0 > 0.05 then
 			q.piezas[#q.piezas + 1] = { t = recorte(niveles.tinta, d, x0, y0, x1, y1, mascara, x, y, fw, fh), d = d, x0 = x0, y0 = y0, x1 = x1, y1 = y1, mascara = mascara, x = x, y = y, w = fw, h = fh }
 		end
+	end
+end
+-- De cerca, encima de cada parte ya seca va la misma con el doble de detalle. Se arma y se carga la primera vez que se ve, y se suelta al alejarse
+local afinadas, afinando = {}, nil
+local function armarFina(q)
+	q.finas = {}
+	local cual = q.cx > 1480 and "fino_este" or "fino_kali"
+	for _, p in ipairs(q.piezas) do
+		for _, d in ipairs(P.LAMINAS[cual]) do
+			local x0, y0 = math.max(p.x0, d[2]), math.max(p.y0, d[3])
+			local x1, y1 = math.min(p.x1, d[2] + d[4] - 0.79), math.min(p.y1, d[3] + d[5] - 0.79)
+			if x1 - x0 > 0.05 and y1 - y0 > 0.05 then
+				q.finas[#q.finas + 1] = { t = recorte(niveles.tinta, d, x0, y0, x1, y1, p.mascara, p.x, p.y, p.w, p.h, true), d = d, x0 = x0, y0 = y0, x1 = x1, y1 = y1, mascara = p.mascara, x = p.x, y = p.y, w = p.w, h = p.h }
+			end
+		end
+	end
+end
+local function afinar(a)
+	if a <= 0 and not next(afinadas) then return end
+	local a0, b0, a1, b1 = alrededor(90)
+	local x0, y0, x1, y1 = alrededor(a > 0 and 420 or -9999)
+	local hechas = 0
+	afinando = nil
+	if a > 0 then
+		for id, H in pairs(partes) do
+			local U = P.ZONAS[id]
+			if U[1] - 30 < a1 and U[1] + U[3] + 30 > a0 and U[2] - 30 < b1 and U[2] + U[4] + 30 > b0 then
+				for _, q in pairs(H) do
+					if not afinadas[q] and not q.seca and q.cx - q.r < a1 and q.cx + q.r > a0 and q.cy - q.r < b1 and q.cy + q.r > b0 then
+						-- de a dos por cuadro: mientras tanto se ve la de siempre, que es el mismo dibujo
+						if q.finas or hechas < 2 then
+							if not q.finas then hechas = hechas + 1 armarFina(q) end
+							afinadas[q] = true
+						else afinando = true end
+					end
+				end
+			end
+		end
+	end
+	for q in pairs(afinadas) do
+		local queda
+		for _, p in ipairs(q.finas) do
+			local si = a > 0 and p.x0 < a1 and p.x1 > a0 and p.y0 < b1 and p.y1 > b0
+			if si and not p.puesta then
+				p.puesta = true
+				p.t:SetTexture(ARTE .. p.d[1] .. ".blp", "CLAMP", "CLAMP", "TRILINEAR")
+			elseif p.puesta and not si and (p.x0 > x1 or p.x1 < x0 or p.y0 > y1 or p.y1 < y0) then
+				p.puesta = nil
+				p.t:SetTexture(nil)
+			end
+			p.t:SetAlpha(a)
+			p.t:SetShown(si)
+			queda = queda or p.puesta
+		end
+		if not queda then afinadas[q] = nil end
 	end
 end
 -- Lee lo pisado de una zona y arma lo que falte. Devuelve las partes que no estaban la última vez que se miró el mapa
@@ -269,6 +338,7 @@ local CLASE = {
 	pueblo = { 1.3, 1.5, 9, 10 },
 	barrio = { 0, 0, 90, 99 },
 }
+local MAR = "Mare Magnum"
 local nombres = {}
 local function escribir(clase, t, x, y, tam, baja)
 	if not t or t == "" then return end
@@ -324,7 +394,7 @@ local function hacerNombres()
 	local k = escribir("continente", de(1414) or "Kalimdor", 790, 165, 24) if k then k.ix, k.iy = 560, 965 end
 	k = escribir("continente", de(1415) or "Reinos del Este", 1520, 480, 24) if k then k.ix, k.iy = 2430, 940 end
 	local puestos = {}
-	escribir("mar", "Mare Magnum", 1530, 960, 21)
+	escribir("mar", MAR, 1530, 960, 21)
 	local ciudad = {} -- una ciudad que además es una zona se escribe una sola vez, al lado de su dibujo
 	for _, q in ipairs(P.CIUDADES) do ciudad[q[1]] = P.ZONAS[q[1]] ~= nil end
 	for _, q in ipairs(P.NOMBRES) do local n = not ciudad[q[1]] and escribir("zona", de(q[1]), q[2], q[3], 15) if n then n.mapa = q[1] puestos[#puestos + 1] = n end end
@@ -743,7 +813,10 @@ local function dibujarMarcas()
 		local a, b = marcas[k - 1].m, marcas[k].m
 		if enCiudad(a) or enCiudad(b) then n = tramo(n, a, b, 17, 17, 1) else n = lineaDe(n, X[k - 1], Y[k - 1], X[k], Y[k], 17, 17, 1) end
 	end end end -- de un continente al otro se va en barco: no hay línea que seguir
-	for k = n + 1, #puntos do puntos[k]:Hide() end
+	-- el rumbo del barco o del zepelín que se está mirando
+	local R, k = G.Puertos.Rumbo()
+	if R then n = lineaPor(n, R, 14, 10, k) end
+	for j = n + 1, #puntos do puntos[j]:Hide() end
 end
 
 -- ---- la aguada: por dónde sale algo, en un solo color que se pinta creciendo. T: { x, y, ancho, alto (en u), a (cuánto se ve), espera (de 0 a 1) }
@@ -778,21 +851,41 @@ end
 
 -- ---- el cartel: qué se está mirando
 local cartel
+local sitios -- todos los lugares con nombre, y de qué zona son
+local ult = {}
+-- la zona de ese punto, como la dice el juego; donde no dice nada, la del lugar más cercano; lejos de todo, el mar (nada)
+local function zonaDe(x, y)
+	if ult.x and math.abs(ult.x - x) < 0.5 and math.abs(ult.y - y) < 0.5 then return ult.id end
+	if not sitios then
+		sitios = {}
+		for id, U in pairs(P.ZONAS) do
+			for _, q in ipairs(P.LUGARES[id] or { { 0, 50, 50 } }) do sitios[#sitios + 1] = { U[1] + U[3] * q[2] / 100, U[2] + U[4] * q[3] / 100, id } end
+		end
+	end
+	local z = M.Zona(x, y)
+	local id = z and P.ZONAS[z.mapa] and z.mapa
+	if not id then
+		local menos = 70 ^ 2
+		for _, q in ipairs(sitios) do
+			local d = (q[1] - x) ^ 2 + (q[2] - y) ^ 2
+			if d < menos then menos, id = d, q[3] end
+		end
+	end
+	ult.x, ult.y, ult.id = x, y, id or nil
+	return ult.id
+end
 local function queSeVe()
 	local x, y = v.x + ((ven[1] + ven[3]) / 2 - RX) / v.s, v.y + ((ven[2] + ven[4]) / 2 - RY) / v.s
 	if v.s < 0.3 then return "Azeroth" end
 	local function de(id) local i = C_Map.GetMapInfo(id) return i and i.name or "" end
 	if v.s < 0.8 then return de(x > 1480 and 1415 or 1414) end
 	local c = CI.Toda()
-	if c then return de(c.id), c.id end
-	-- entre dos zonas que se pisan, la de lo que elegiste
-	local U = P.ZONAS[M.deQuien or 0]
+	if c and x > c.x0 and x < c.x1 and y > c.y0 and y < c.y1 then return de(c.id), c.id end
+	-- entre dos zonas que se pisan, la de lo que elegiste, mientras no muevas el mapa
+	local U = not M.suelto and P.ZONAS[M.deQuien or 0]
 	if U and x > U[1] and x < U[1] + U[3] and y > U[2] and y < U[2] + U[4] then return de(M.deQuien), M.deQuien end
-	local cual, menos
-	for id, U in pairs(P.ZONAS) do
-		local d = ((x - U[1]) / U[3] - 0.5) ^ 2 + ((y - U[2]) / U[4] - 0.5) ^ 2
-		if not menos or d < menos then cual, menos = id, d end
-	end
+	local cual = zonaDe(x, y)
+	if not cual then return MAR end
 	return de(cual), cual
 end
 function M.ZonaALaVista() local _, id = queSeVe() return id end
@@ -819,7 +912,7 @@ local function ponerCartel()
 	-- se borra uno y se escribe el otro; el papel se estira a su medida
 	local w0, listo, a0 = cartel:GetWidth(), nil, cartel.t:GetAlpha()
 	local BAJO = 0.45 -- nunca queda en blanco
-	A.Ir(cartel, 0.26, function(t)
+	A.Ir(cartel, A.MEDIO, function(t)
 		if t >= 0.4 and not listo then
 			listo = true
 			poner()
@@ -849,7 +942,7 @@ local function asomarNombre(n, ve, a, c)
 	n.entra = si
 	n.filo = n.filo or {}
 	local desde = n.b
-	A.Ir(n.filo, 0.16, function(t)
+	A.Ir(n.filo, A.CORTO, function(t)
 		n.b = desde + ((si and 1 or 0) - desde) * t
 		if n.f and n.a then n.f:SetAlpha(n.a * (n.v or 1) * n.b) n.f:SetShown(n.a * n.b > 0.02) end
 	end)
@@ -858,24 +951,36 @@ end
 -- ---- la vista
 function M.Debajo(q) -- la ciudad que entra en la vista
 	local W, H = (ven[3] - ven[1]) / 2 / q.s, (ven[4] - ven[2]) / 2 / q.s
-	return CI.Cerca(q.x + ((ven[1] + ven[3]) / 2 - RX) / q.s, q.y + ((ven[2] + ven[4]) / 2 - RY) / q.s, W + 20, H + 20)
+	return CI.Cerca(q.x + ((ven[1] + ven[3]) / 2 - RX) / q.s, q.y + ((ven[2] + ven[4]) / 2 - RY) / q.s, W, H)
 end
-local function tope(q) -- que el dibujo no se vaya de la ventana; si entra entero, queda al medio
+local function masCerca(c) return math.max(CI.Tope(c, ven[3] - ven[1]), CERCA * 1.35) end -- una ciudad siempre deja acercarse más que el país
+local function llena(c) return math.min(masCerca(c), math.max(CI.Llena(c, ven[3] - ven[1], ven[4] - ven[2]), CERCA * 1.1)) end
+-- libre: sin acomodarlo a la ciudad de abajo; suya: a cuál, si ya se sabe
+local function tope(q, libre, suya) -- que el dibujo no se vaya de la ventana; si entra entero, queda al medio
 	-- solo arriba de una ciudad se puede bajar más
-	local c = q.s > CERCA and M.Debajo(q)
-	q.s = math.min(c and CI.Tope(c, ven[3] - ven[1]) or CERCA, math.max(LEJOS, q.s))
+	local c = not libre and q.s > CERCA and (suya or M.Debajo(q))
+	if not libre then q.s = math.min(c and masCerca(c) or CERCA, math.max(LEJOS, q.s)) end
 	for _, e in ipairs({ { "x", RX - ven[1], ven[3] - RX, MW }, { "y", RY - ven[2], ven[4] - RY, MH } }) do
 		local a, b = e[2] / q.s, e[3] / q.s
 		q[e[1]] = e[4] <= a + b and e[4] / 2 + (a - b) / 2 or math.min(e[4] - b, math.max(a, q[e[1]]))
 	end
 	if c and q.s > CERCA then -- y cuanto más cerca, menos se sale de lo pintado
-		local t = paso(q.s, CERCA, CERCA + 0.5 * (CI.Tope(c, ven[3] - ven[1]) - CERCA)) * 2 - 1
+		local t = paso(q.s, CERCA, llena(c)) * 2 - 1
 		for _, e in ipairs({ { "x", RX - ven[1], ven[3] - RX, c.x0, c.x1 }, { "y", RY - ven[2], ven[4] - RY, c.y0, c.y1 } }) do
 			local a, b = e[4] + e[2] / q.s * t, e[5] - e[3] / q.s * t
 			q[e[1]] = a > b and (a + b) / 2 or math.min(b, math.max(a, q[e[1]]))
 		end
 	end
 	return q
+end
+-- cuánto le sobra hasta el nombre más cercano; menos de 0, se pisan
+local escritos = {}
+local function aire(n, x, y)
+	local a = 99
+	for _, m in ipairs(escritos) do
+		if m ~= n and math.abs(m.px - x) < (m.ancho + n.ancho) / 2 + 4 then a = math.min(a, math.abs((m.cy or m.py) - y) - (m.tam + n.tam) / 2) end
+	end
+	return a
 end
 -- un nombre que quedaría detrás de una marca se corre para arriba o para abajo, hasta que se lee
 local function correr(x, y, n, s)
@@ -897,7 +1002,16 @@ local function correr(x, y, n, s)
 			if lado > 0 and math.abs(dy) < D then y = y + ((dy < 0 and -D or D) - dy) * lado end
 		end
 	end
-	return y
+	local y2 = G.Puertos.Correr(x, y, n, n.lado)
+	if math.abs(y2 - y) < 1 then return y2 end
+	-- que al correrse no caiga sobre otro nombre: si hay lugar del otro lado del dibujo, va ahí, y ahí se queda mientras se ve
+	local libre = aire(n, x, y2)
+	if libre >= 0 then return y2 end
+	local lado = y2 > y and -1 or 1
+	local y3 = G.Puertos.Correr(x, y, n, lado)
+	if aire(n, x, y3) < libre + 2 then return y2 end
+	n.lado = lado
+	return y3
 end
 local lapiz, lapizMeta
 function M.Dibujar()
@@ -926,32 +1040,48 @@ function M.Dibujar()
 	pon("lapiz_kali", z, kali)
 	pon("lapiz_este", z, este)
 	pon("tinta", z, true)
+	local fino = paso(s, FINO[1], FINO[2])
+	pon("fino_lapiz_kali", z * fino, kali)
+	pon("fino_lapiz_este", z * fino, este)
 	for _, f in pairs(niveles) do if f.piezas and f:IsShown() then traer(f) end end
+	if s < FINO[1] * 0.7 then for _, f in pairs(niveles) do if f.fina then soltar(f) end end end
+	afinar(z > 0 and fino or 0)
+	G.Puertos.Dibujar(v, ven, RX, RY, asoma)
 	local alfa, dentro = {}, nil
 	for _, c in pairs(CI.D) do if c.p > 0 then dentro = c end end
 	for c, q in pairs(CLASE) do alfa[c] = math.min(q[2] > 0 and paso(s, q[1], q[2]) or 1, 1 - paso(s, q[3], q[4])) end
+	wipe(escritos)
 	for _, n in ipairs(nombres) do
-		local a, si = alfa[n.clase], false
+		local a = alfa[n.clase]
 		if n.de then a = paso(n.de.p, 0.6, 1)
 		elseif dentro and n.x > dentro.x0 - 12 and n.x < dentro.x1 + 12 and n.y > dentro.y0 - 12 and n.y < dentro.y1 + 12 then a = a * (1 - paso(dentro.p, 0, 0.35)) end
 		if n.cabe then a = a * paso(s, n.cabe, n.cabe * 1.12) end
+		n.pa = nil
 		if a > 0.03 or n.entra ~= nil and n.b > 0.02 then
 			local x, y = (n.x - v.x) * s, (n.y - v.y) * s + (n.baja and n.baja * (11 + 4.5 * s) or 0)
-			si = x > ven[1] - RX - 90 and x < ven[3] - RX + 90 and y > ven[2] - RY - 12 and y < ven[4] - RY + 12
-			if si then
+			if x > ven[1] - RX - 90 and x < ven[3] - RX + 90 and y > ven[2] - RY - 12 and y < ven[4] - RY + 12 then
 				if not n.f then armar(n) end
-				y = correr(x, y, n, s)
-				n.f:SetPoint("CENTER", eje, "CENTER", x, -y)
-				n.a = asoma(x, y)
-				asomarNombre(n, a, entero(x, y, n.ancho / 2, n.tam / 2))
-				n.f:SetAlpha(n.a * (n.v or 1) * n.b)
-				si = n.entra or n.a * n.b > 0.02
+				n.px, n.py, n.pa, n.cy = x, y, a, nil
+				if a > 0.35 then escritos[#escritos + 1] = n end
 			end
+		end
+	end
+	for _, n in ipairs(escritos) do n.cy = correr(n.px, n.py, n, s) end -- primero a dónde va cada uno; después, si alguno cayó sobre otro
+	for _, n in ipairs(nombres) do
+		local si = false
+		if n.pa then
+			local x, y = n.px, correr(n.px, n.py, n, s)
+			n.cy = y
+			n.f:SetPoint("CENTER", eje, "CENTER", x, -y)
+			n.a = asoma(x, y)
+			asomarNombre(n, n.pa, entero(x, y, n.ancho / 2, n.tam / 2))
+			n.f:SetAlpha(n.a * (n.v or 1) * n.b)
+			si = n.entra or n.a * n.b > 0.02
 		end
 		if n.f then n.f:SetShown(si) end
 		if not si then -- si estaba apareciendo o yéndose, se corta ahí: quedaba escrito en el lugar que ya no se ve
 			if n.filo then A.Cortar(n.filo) end
-			n.entra, n.a = nil, nil
+			n.entra, n.a, n.lado = nil, nil, nil
 		end
 	end
 	if yo.x then yo:SetPoint("CENTER", eje, "CENTER", (yo.x - v.x) * s, -(yo.y - v.y) * s) end
@@ -961,11 +1091,15 @@ end
 
 -- ---- moverse
 local function rueda(k, px, py)
-	viaje = nil
+	viaje, va, quiere, M.suelto = nil, nil, nil, true
 	local ux, uy = v.x + px / v.s, v.y + py / v.s
-	local c = CI.Cerca(ux, uy, 20, 20) or v.s > CERCA and M.Debajo(v)
-	meta = math.min(math.log(c and CI.Tope(c, ven[3] - ven[1]) or CERCA), math.max(math.log(LEJOS), (meta or math.log(v.s)) + k))
-	ancla = { px, py, ux, uy }
+	local c = CI.Cerca(ux, uy, 0, 0) or v.s > CERCA and M.Debajo(v)
+	meta = math.min(math.log(c and masCerca(c) or CERCA), math.max(math.log(LEJOS), (meta or math.log(v.s)) + k))
+	if c and meta > math.log(CERCA) + 0.001 and meta < math.log(llena(c)) then meta = math.log(k > 0 and llena(c) or CERCA) end -- se entra a la ciudad, o se sale
+	local q = tope({ x = v.x, y = v.y, s = v.s }, nil, c)
+	if k < 0 then dejada = CI.Toda() or dejada end -- si salís de una ciudad con la rueda, no se abre sola al soltar el mapa
+	resto = { (v.x - q.x) * v.s, (v.y - q.y) * v.s }
+	ancla = { px, py, ux, uy, c or nil }
 end
 -- Un viaje se aleja lo justo, cruza y se acerca, como un ave (van Wijk y Nuij): con dos lugares cerca casi no se aleja, y nunca marea.
 local RHO = 1.25
@@ -973,19 +1107,21 @@ local function cosh(x) return (math.exp(x) + math.exp(-x)) / 2 end
 local function sinh(x) return (math.exp(x) - math.exp(-x)) / 2 end
 local function tanh(x) return sinh(x) / cosh(x) end
 local function medio(q) return q.x + ((ven[1] + ven[3]) / 2 - RX) / q.s, q.y + ((ven[2] + ven[4]) / 2 - RY) / q.s end
+function M.Centro() local x, y = medio(v) return x, y, v.s end
 local function desdeMedio(x, y, s) return { x = x - ((ven[1] + ven[3]) / 2 - RX) / s, y = y - ((ven[2] + ven[4]) / 2 - RY) / s, s = s } end
--- x, y: qué queda en el medio de lo que se ve. ya: sin viajar
-function M.Ir(x, y, s, ya)
+-- x, y: qué queda en el medio de lo que se ve. ya: sin viajar. seguir: es parte de haberlo movido a mano
+function M.Ir(x, y, s, ya, seguir)
 	s = math.max(LEJOS, s or v.s)
 	local c = s > CERCA and CI.Cerca(x, y, 20, 20)
-	s = math.min(s, c and CI.Tope(c, ven[3] - ven[1]) or CERCA)
+	s = c and math.max(llena(c), math.min(s, masCerca(c))) or math.min(s, CERCA)
 	local q = tope(desdeMedio(x, y, s))
-	meta = nil
+	meta, va, quiere = nil, nil, nil
+	if not seguir then M.suelto = nil end
 	if ya or not A.Prendido() or not raiz:IsVisible() then
 		viaje = nil
 		v.x, v.y, v.s = q.x, q.y, q.s
 		lapiz = nil
-		CI.Ya(v.s, v.s > CERCA and M.Debajo(v) or nil)
+		CI.Ya(v.s, M.Debajo(v))
 		return M.Dibujar()
 	end
 	local W = ven[3] - ven[1]
@@ -1032,18 +1168,26 @@ end
 function M.Salir() -- un paso hacia afuera: de la zona al continente, y de ahí al mundo
 	local x, y = medio(v)
 	Z.sonar("elegir")
-	local c = v.s > CERCA and M.Debajo(v)
+	local c = CI.Toda()
 	if c then return M.Ir(c.cx, c.cy, 2) end
 	if v.s > 0.8 then M.Ir(x > 1480 and 2430 or 560, y, 0.62) else M.Ir(MW / 2, MH / 2, LEJOS) end
 end
 local function mover(dt)
 	if meta then
 		local d = meta - math.log(v.s)
+		local cruza = (v.s > CERCA * 1.01) ~= (math.exp(meta) > CERCA * 1.01) -- entrar o salir de una ciudad lleva un poco más
 		local fin = math.abs(d) < 0.002 or not A.Prendido()
-		v.s = fin and math.exp(meta) or math.exp(math.log(v.s) + d * (1 - math.exp(-dt * 18)))
+		v.s = fin and math.exp(meta) or math.exp(math.log(v.s) + d * (1 - math.exp(-dt * (cruza and 9 or 18))))
 		v.x, v.y = ancla[3] - ancla[1] / v.s, ancla[4] - ancla[2] / v.s
-		tope(v)
-		if fin then meta = nil end
+		tope(v, nil, ancla[5])
+		if resto then
+			local k = fin and 0 or math.exp(-dt * 9)
+			resto[1], resto[2] = resto[1] * k, resto[2] * k
+			v.x, v.y = v.x + resto[1] / v.s, v.y + resto[2] / v.s
+			tope(v, true)
+			if math.abs(resto[1]) + math.abs(resto[2]) < 1 then resto = nil end
+		end
+		if fin and not resto then meta = nil end
 		return true
 	elseif viaje then
 		local c = viaje
@@ -1064,15 +1208,72 @@ local function mover(dt)
 		return true
 	end
 end
-function M.Quieto() return not (meta or viaje) end
+-- pasar solo de un tamaño a otro, sin mover lo que está al medio
+local function pasar(dt)
+	if not va then return end
+	local x, y = medio(v)
+	local d = math.log(va) - math.log(v.s)
+	local fin = math.abs(d) < 0.004 or not A.Prendido()
+	local q = desdeMedio(x, y, fin and va or math.exp(math.log(v.s) + d * (1 - math.exp(-dt * 8))))
+	v.x, v.y, v.s = q.x, q.y, q.s
+	tope(v, true)
+	if fin then
+		va = nil
+		if v.s > CERCA * 1.01 and not M.agarrado then M.Acomodar() end
+	end
+	return true
+end
+local function salirDe() -- arrastrando más allá de la ciudad: el país se ve a su tamaño, y se sigue de largo
+	dejada, quiere, va = M.Debajo(v), v.s, CERCA
+end
+-- agarrar el mapa en medio de un viaje o de la rueda: a medio entrar en una ciudad no se queda
+local function agarrar()
+	local hacia = viaje and viaje.fin.s or meta and math.exp(meta)
+	meta, viaje, resto = nil, nil, nil
+	if hacia and v.s > CERCA then
+		local c = M.Debajo(v)
+		if not c or hacia <= CERCA * 1.01 then va = CERCA elseif v.s < llena(c) then va = llena(c) end
+	end
+end
+local function arrastrar(dx, dy) -- en píxeles
+	if dx == 0 and dy == 0 then return end
+	M.suelto = true
+	v.x, v.y = v.x - dx / v.s, v.y - dy / v.s
+	tope(v, true)
+	if v.s > CERCA * 1.01 and not va then
+		local q = tope({ x = v.x, y = v.y, s = v.s })
+		if math.max(math.abs(v.x - q.x), math.abs(v.y - q.y)) * v.s > SUELTA then salirDe() end
+	end
+	if dejada then
+		local x, y = medio(v)
+		if x < dejada.x0 or x > dejada.x1 or y < dejada.y0 or y > dejada.y1 then dejada = nil end
+	end
+end
+-- al soltar: si quedó un poco corrida, vuelve; y si venías mirando ciudades de cerca y la que quedó al medio es una, se abre
+local function soltarMapa()
+	if va then return end
+	if v.s > CERCA * 1.01 then return M.Acomodar() end
+	if dejada or v.s < CI.ABRE then return end
+	local x, y = medio(v)
+	local c = CI.Cerca(x, y, 0, 0)
+	if not (c and math.abs(x - c.cx) < (c.x1 - c.x0) * 0.35 and math.abs(y - c.cy) < (c.y1 - c.y0) * 0.35) then return end
+	if quiere and v.s >= CERCA * 0.99 then M.Ir(x, y, quiere, nil, true)
+	elseif c.p <= 0 and v.s < c.abre then M.Ir(x, y, c.abre * 1.08, nil, true) end -- una más chica: un paso más cerca y se abre
+end
+function M.Quieto() return not (meta or viaje or va) end
 function M.Parar() -- a su lugar, ya: antes de doblar la lámina
 	if meta then
 		v.s = math.exp(meta)
 		v.x, v.y = ancla[3] - ancla[1] / v.s, ancla[4] - ancla[2] / v.s
-		tope(v)
-	elseif viaje then v.x, v.y, v.s = viaje.fin.x, viaje.fin.y, viaje.fin.s end
-	meta, viaje = nil, nil
-	CI.Ya(v.s, v.s > CERCA and M.Debajo(v) or nil)
+		tope(v, nil, ancla[5])
+	elseif viaje then v.x, v.y, v.s = viaje.fin.x, viaje.fin.y, viaje.fin.s
+	elseif va then
+		local x, y = medio(v)
+		local q = tope(desdeMedio(x, y, va))
+		v.x, v.y, v.s = q.x, q.y, q.s
+	end
+	meta, viaje, va, quiere, resto = nil, nil, nil, nil, nil
+	CI.Ya(v.s, M.Debajo(v))
 	M.Secar()
 	M.Dibujar()
 end
@@ -1087,8 +1288,10 @@ function M.Afuera(a) afuera = a end
 -- después de abrir o plegar: si el dibujo quedó corrido, se acomoda deslizándose
 function M.Acomodar()
 	local q = tope({ x = v.x, y = v.y, s = v.s })
-	if math.abs(q.x - v.x) * v.s < 1 and math.abs(q.y - v.y) * v.s < 1 then return end
-	M.Ir((medio(q)), (select(2, medio(q))), q.s)
+	local c = q.s > CERCA and M.Debajo(q)
+	if not (c and q.s < llena(c) - 0.01) and math.abs(q.x - v.x) * v.s < 1 and math.abs(q.y - v.y) * v.s < 1 then return end
+	local x, y = medio(q)
+	M.Ir(x, y, q.s, nil, true)
 end
 local function cursor() -- desde el punto fijo, en píxeles del libro
 	local e = eje:GetEffectiveScale()
@@ -1127,7 +1330,9 @@ function M.Hacer(padre)
 	lienzo = CreateFrame("Frame", nil, mapa)
 	lienzo:SetSize(MW, MH)
 	lienzo:SetFrameLevel(b + 1)
-	nivel("lejos", 1) nivel("medio_kali", 2) nivel("medio_este", 2) nivel("kali", 3) nivel("este", 3) nivel("lapiz_kali", 4) nivel("lapiz_este", 4)
+	nivel("lejos", 0) nivel("medio_kali", 1) nivel("medio_este", 1) nivel("kali", 2) nivel("este", 2) nivel("lapiz_kali", 3) nivel("lapiz_este", 3)
+	nivel("fino_lapiz_kali", 4) nivel("fino_lapiz_este", 4)
+	niveles.fino_lapiz_kali.fina, niveles.fino_lapiz_este.fina = true, true
 	niveles.tinta = CreateFrame("Frame", nil, lienzo)
 	niveles.tinta:SetAllPoints()
 	niveles.tinta:SetFrameLevel(b + 6)
@@ -1150,6 +1355,7 @@ function M.Hacer(padre)
 	capa:SetAllPoints(eje)
 	capa:SetFrameLevel(b + 12)
 	M.letras, M.capa = letras, capa
+	G.Puertos.Hacer(mapa, eje, b + 11)
 	capa.quien = CreateFrame("Frame", nil, capa)
 	capa.quien:SetFrameLevel(b + 16)
 	capa.quien.s = capa.quien:CreateTexture(nil, "BACKGROUND")
@@ -1196,16 +1402,18 @@ function M.Hacer(padre)
 	local agarre
 	mapa:SetScript("OnMouseDown", function(_, b_)
 		if M.doblando then return end
+		G.Puertos.Cerrar()
 		if b_ == "RightButton" then return M.Salir() end
-		meta, viaje = nil, nil
+		agarrar()
 		local x, y = cursor()
-		agarre = { x, y, v.x, v.y, IsAltKeyDown() }
+		agarre = { x, y, x, y, IsAltKeyDown() } M.agarrado = true -- dónde se agarró, y dónde estaba en el cuadro anterior
 	end)
 	local function soltar()
 		if not agarre then return end
 		local x, y = cursor()
 		local a = agarre
-		agarre = nil
+		agarre, M.agarrado = nil, nil
+		soltarMapa()
 		if a[5] and math.abs(x - a[1]) + math.abs(y - a[2]) < 6 and M.alAlt then M.alAlt(v.x + x / v.s, v.y + y / v.s) end
 	end
 	mapa:SetScript("OnMouseUp", soltar)
@@ -1222,10 +1430,11 @@ function M.Hacer(padre)
 		local movio = mover(dt)
 		if agarre then
 			local x, y = cursor()
-			v.x, v.y = agarre[3] - (x - agarre[1]) / v.s, agarre[4] - (y - agarre[2]) / v.s
-			tope(v)
+			arrastrar(x - agarre[3], y - agarre[4])
+			agarre[3], agarre[4] = x, y
 			movio = true
 		end
+		if pasar(dt) then movio = true end
 		falta = falta - dt
 		if falta <= 0 then
 			falta = 0.1
@@ -1238,8 +1447,8 @@ function M.Hacer(padre)
 			lapiz = lapiz + math.max(-dt / 0.55, math.min(dt / 0.55, d))
 			movio = true
 		end
-		if not M.doblando and CI.Andar(dt, v.s, v.s > CERCA and M.Debajo(viaje and viaje.fin or v) or nil) then movio = true end
-		if movio then M.Dibujar() end
+		if not M.doblando and CI.Andar(dt, v.s, M.Debajo(viaje and viaje.fin or v)) then movio = true end
+		if movio or afinando then M.Dibujar() end
 		local si = IsAltKeyDown() and mapa:IsMouseOver() and not M.doblando
 		hueco:SetShown(si)
 		if si then
@@ -1253,8 +1462,8 @@ function M.Hacer(padre)
 		M.Dibujar()
 	end)
 	raiz:SetScript("OnHide", function()
-		agarre, hueco.va = nil, nil
-		if meta or viaje then M.Parar() end
+		agarre, hueco.va, M.agarrado = nil, nil, nil
+		if meta or viaje or va then M.Parar() elseif v.s > CERCA * 1.01 then tope(v) end
 	end)
 	raiz:RegisterEvent("MAP_EXPLORATION_UPDATED")
 	raiz:SetScript("OnEvent", function() M.Pisado() end)

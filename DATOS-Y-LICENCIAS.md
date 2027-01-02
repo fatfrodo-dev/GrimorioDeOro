@@ -13,6 +13,7 @@ El código y el libro se comparten con la licencia GPL-3.0 (archivo `LICENSE`): 
 | Algunas habilidades y un retrato de jefes | Aeternum (sus hechizos, CC BY-SA 4.0) y ForeverDungeonRoutes | GPL-3.0 |
 | Dónde salen las vetas, las plantas y los peces | [GatherLite](https://github.com/Wuild/GatherLite), de Wuild, y ForeverNodes, de Lvcid | MIT; el texto de cada una, en `LICENCIAS.txt` |
 | Lugar de cada zona y nombres en el mapa del libro (`Atlas_datos.lua`) | [OpenMap](https://www.curseforge.com/wow/addons/openmap), © 2026 OpenMap contributors. Los dibujos del mapa son propios | MIT; el texto, en `LICENCIAS.txt` |
+| Barcos, zepelines, tranvía, maestros de vuelo y entradas de mazmorra (`Puertos_datos.lua`) | Datos del juego; los muelles y recorridos, a través de [Shortest Path Forever](https://github.com/cjber/shortest-path-forever), de Cillian Berragan y colaboradores; y ForeverDB | GPL-3.0 o posterior y GPL-3.0 |
 | Letra del mapa | IM Fell, © 2010 Igino Marini | SIL Open Font License 1.1; el texto, en `Arte/Fell-OFL.txt` |
 | Dibujos de las lengüetas | Lorc, [game-icons.net](https://game-icons.net), pasados a dorado | CC BY 3.0 |
 | Recetas | [LibForeverProfessions](https://github.com/Danpiel/LibForeverProfessions), © 2026 Danpiel | MIT |

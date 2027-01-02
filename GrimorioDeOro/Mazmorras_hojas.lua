@@ -211,6 +211,8 @@ local function lamina(t, m, cual, w, h)
 		return recorte(t, a, a + ancho, v0, v1)
 	end
 	local arte = m.arte == "Onyxia" and ONYXIA[cual] or m.arte or "Default"
+	-- la lámina grande sin dibujo propio es un signo de pregunta rojo del juego: va la de una parecida, con su color
+	if arte == "Default" and cual == "LOREBG" and PRESTADO[m.z] then arte = PRESTADO[m.z] c = nil end
 	t:SetTexture(EJ .. "EJ-" .. cual .. "-" .. arte)
 	aclarar(t, w > 40 and c or nil, EJ .. "EJ-" .. cual .. "-" .. arte)
 	if cual == "DUNGEONBUTTON" then recorte(t, 0, 0.6836, 0.03, 0.66)

@@ -2,8 +2,11 @@
 local _, G = ...
 
 local LUGAR = {} -- número de objeto = lugar en G.Piezas
+local IDS, PIDE = {}, {} -- lo mismo de cada lugar: su número y el nivel que pide, para no volver a abrirla solo por eso
 for k, s in ipairs(G.Piezas) do
-	LUGAR[tonumber(s:match("^(%d+)"))] = k
+	local id, _, _, _, req = strsplit(";", s, 6)
+	id = tonumber(id)
+	LUGAR[id], IDS[k], PIDE[k] = k, id, tonumber(req)
 end
 local CAMPOS = { "id", "nombre", "hueco", "tipo", "req", "calidad", "armadura", "dps", "vel", "liga", "numeros", "clase", "fuentes", "efecto", "ilvl" }
 local NUMERO = { id = true, hueco = true, req = true, calidad = true, armadura = true, dps = true, vel = true, efecto = true, ilvl = true }
@@ -19,15 +22,15 @@ end
 local function delCliente(p)
 	local nombre, _, _, _, pide = C_Item.GetItemInfo(p.id)
 	nombre, pide = G.Juego.visible(nombre), G.Juego.visible(pide)
-	if type(nombre) == "string" and nombre ~= "" then p.nombre = nombre end
+	if type(nombre) == "string" and nombre ~= "" then p.nombre = nombre
+	elseif p.id >= 200000 then G.Juego.QueVenga(p.id) end -- las piezas nuevas de Forever: de muchas solo tengo el nombre en inglés
 	if type(pide) == "number" and (pide > p.req or G.NivelEstimado[p.id] and pide > 0) then p.req = pide end
 	p.estimado = G.NivelEstimado[p.id] and not (type(pide) == "number" and pide > 0) or nil
 	return p
 end
 -- el nivel que pide, sin abrir la pieza entera. Si el mío es estimado y el juego ya la cargó, vale el del juego.
-local function nivelDe(s)
-	local id, _, _, _, req = strsplit(";", s, 6)
-	id, req = tonumber(id), tonumber(req)
+local function nivelDe(k)
+	local id, req = IDS[k], PIDE[k]
 	if G.NivelEstimado[id] then
 		local pide = G.Juego.visible((select(5, C_Item.GetItemInfo(id))))
 		if type(pide) == "number" and pide > 0 then return pide end
@@ -39,14 +42,15 @@ function G.Pieza(id) return LUGAR[id] and delCliente(abrir(G.Piezas[LUGAR[id]]))
 G.NombreNumero = { str = "Fuerza", agi = "Agilidad", sta = "Aguante", int = "Intelecto", spi = "Espíritu", ap = "Poder de ataque", rap = "Poder de ataque a distancia", sp = "Poder con hechizos", sd = "Daño con hechizos", sar = "Daño Arcano", sfu = "Daño de Fuego", sfr = "Daño de Escarcha", ssa = "Daño Sagrado", sna = "Daño de Naturaleza", sso = "Daño de Sombras", heal = "Sanación", crit = "Crítico", hit = "Golpe",
 	haste = "Celeridad", exp = "Pericia", def = "Defensa", dodge = "Esquivar", parry = "Parar", block = "Bloqueo", bv = "Valor de bloqueo", mp5 = "Maná cada 5 s", armor = "Armadura", barm = "Armadura extra", dps = "Daño por segundo", pro = "Daño de su efecto" }
 local ORDEN = { "dps", "pro", "str", "agi", "sta", "int", "spi", "ap", "rap", "sp", "sd", "sar", "sfu", "sfr", "ssa", "sna", "sso", "heal", "hit", "crit", "exp", "haste", "def", "dodge", "parry", "block", "bv", "mp5", "armor", "barm" }
--- Piezas que suben una sola escuela: qué parte del daño de cada rama sale de ella. Elemental y Equilibrio, medido en WoWSims Forever; las demás, estimado.
-local ESCUELA = { MAGE = { { sar = 1 }, { sfu = 1 }, { sfr = 1 } }, WARLOCK = { { sso = 1 }, { sso = 0.9, sfu = 0.1 }, { sso = 0.6, sfu = 0.4 } }, PRIEST = { { ssa = 0.8, sso = 0.2 }, { ssa = 0.8, sso = 0.2 }, { sso = 1 } },
-	SHAMAN = { { sna = 0.69, sfu = 0.31 }, { sna = 0.5, sfu = 0.5 }, {} }, DRUID = { { sar = 0.62, sna = 0.38 }, {}, {} }, PALADIN = { { ssa = 0.5 }, { ssa = 1 }, { ssa = 1 } } }
+-- Piezas que suben una sola escuela: qué parte del daño de cada rama sale de ella. Elemental, Equilibrio y Destrucción con Incinerar (con), medido en WoWSims Forever; las demás, estimado.
+local ESCUELA = { MAGE = { { sar = 1 }, { sfu = 1 }, { sfr = 1 } }, WARLOCK = { { sso = 1 }, { sso = 0.9, sfu = 0.1 }, { sso = 0.6, sfu = 0.4, con = { sfu = 0.7, sso = 0.3 } } }, PRIEST = { { ssa = 0.8, sso = 0.2 }, { ssa = 0.8, sso = 0.2 }, { sso = 1 } },
+	SHAMAN = { { sna = 0.9, sfu = 0.1 }, { sna = 0.5, sfu = 0.5 }, {} }, DRUID = { { sar = 0.62, sna = 0.38 }, {}, {} }, PALADIN = { { ssa = 0.5 }, { ssa = 1 }, { ssa = 1 } } }
 local ES_ESCUELA = { sar = true, sfu = true, sfr = true, ssa = true, sna = true, sso = true }
 -- cuánto vale para tu rama un punto de daño de esa escuela
 local function deEscuela(n, peso)
 	local E = ESCUELA[select(2, UnitClass("player"))]
-	E = E and E[peso.num or 0]
+	E = peso.escuela or E and E[peso.num or 0]
+	if E and peso.con and E.con then E = E.con end
 	return (E and E[n] or 0) * (peso.sd or peso.sp or 0)
 end
 -- El Golpe y la Pericia tienen tope: lo que pasa de ahí no suma. A nivel 60, contra un jefe de banda; subiendo, contra enemigos de tu nivel.
@@ -106,22 +110,44 @@ function G.Juntar(p, del)
 	if (del.str or 0) + (del.agi or 0) + (del.sta or 0) + (del.int or 0) + (del.spi or 0) > 0 then st.str, st.agi, st.sta, st.int, st.spi = nil, nil, nil, nil, nil end
 	local escuela = false -- "daño con hechizos" del juego y daño de una escuela en mis datos: es el mismo número, no se suma dos veces
 	for k in pairs(ES_ESCUELA) do if st[k] then escuela = true end end
-	for k, v in pairs(del) do if not (escuela and k == "sd" and not (p and p.st.sd)) and not (k == "barm" and p and (del.armor or 0) > p.armadura) then st[k] = v end end
+	for k, v in pairs(del) do if k ~= "enc" and k ~= "salta" and not (escuela and k == "sd" and not (p and p.st.sd)) and not (k == "barm" and p and (del.armor or 0) > p.armadura) then st[k] = v end end
+	-- el encantamiento del arma: lo que suma a cada golpe, repartido en su velocidad. Si cambiás de arma, lo perdés
+	if p and del.enc and st.dps and (p.vel or 0) > 0 then st.dps, st.enc = st.dps + del.enc / p.vel, del.enc end
+	st.salta = del.salta
 	return st
 end
 -- La velocidad del arma: los golpes que usan el daño del arma pegan más con una lenta. Cuánto vale un segundo más, como parte del daño del arma.
--- VEL, medido en WoWSims Forever a nivel 60. ANTES, hasta el nivel 40: estimado, porque hay menos golpes de esos (el pícaro los tiene desde el principio).
+-- VEL, medido en WoWSims Forever a nivel 60. ANTES, hasta el nivel 40: cuentas con los archivos del juego, porque hay menos golpes de esos.
 -- Entre los dos sube de a poco: esos golpes también suman el poder de ataque, que crece con el equipo. Antes saltaba entero al llegar a 40, y ese día una lenta de menos daño le ganaba a todas.
-local VEL = { PALADIN = { nil, nil, 0.48 }, WARRIOR = { 0.26, 0.255 }, SHAMAN = { nil, 0.22 }, ROGUE = { 0.2, 0.41, 0.4 }, HUNTER = { 0.12, 0.12, 0.12 } }
-local ANTES = { PALADIN = { nil, nil, 0.12 }, WARRIOR = { 0.1, 0.1 }, SHAMAN = { nil, 0.1 }, ROGUE = { 0.2, 0.35, 0.35 }, HUNTER = { 0.12, 0.12, 0.12 } }
+-- Paladín de Reprensión, chamán de Mejora y pícaro de Sutileza cambian según un talento, el de CLAVE: { con él, sin él, si el juego no lo dice }.
+local DESDE = { [105941] = 40, [105709] = 40, [105696] = 20, [104743] = 25, [105748] = 30, [105874] = 40 } -- el nivel en que se consigue cada uno
+local CLAVE = { WARRIOR = { 105941 }, PALADIN = { [3] = 105696 }, SHAMAN = { [2] = 104743 }, ROGUE = { 105709, nil, 105748 }, WARLOCK = { [3] = 105874 } } -- Golpe mortal, Sello de orden, Golpe de tormenta, Mutilar, Hemorragia, Incinerar
+-- Medido de las dos formas: en grupo el poder de ataque y las ayudas agrandan esos golpes, y la lenta vale más (en Furia, casi nada contra mucho). Antes del 40 no hay con qué separarlo.
+local VEL = { PALADIN = { nil, -0.06, { 0.31, -0.12, 0.36 } }, WARRIOR = { { 0.175, 0.12, 0.175 }, 0.01 }, SHAMAN = { nil, { 0.17, 0, 0.19 } }, ROGUE = { { -0.03, 0.04, 0 }, 0.29, 0.24 }, HUNTER = { 0.12, 0.12, 0.37 } }
+local VEL_GRUPO = { PALADIN = { nil, -0.07, { 0.42, -0.12, 0.48 } }, WARRIOR = { 0.36, 0.32 }, SHAMAN = { nil, { 0.19, 0, 0.22 } }, ROGUE = { { 0.17, 0.24, 0.2 }, 0.41, 0.4 }, HUNTER = { 0.12, 0.12, 0.37 } }
+local ANTES = { PALADIN = { nil, 0, { 0.2, 0.05, 0.12 } }, WARRIOR = { 0.1, 0.1 }, SHAMAN = { nil, { 0.12, 0, 0.1 } }, ROGUE = { 0.12, 0.12, { 0.17, 0.12, 0.12 } }, HUNTER = { 0.12, 0.12, 0.24 } }
 -- Cuánto rinde un arma en la mano izquierda, comparada con la derecha. Medido igual; cazador, sin medir.
 local IZQUIERDA = { WARRIOR = { 0.41, 0.41, 0.41 }, ROGUE = { 0.43, 0.38, 0.22 } }
+-- En la izquierda del pícaro, al revés: el veneno salta por golpe, pegue lento o rápido, así que conviene rápida. Desde que hay venenos, nivel 20.
+local VEL_IZQ, ANTES_IZQ, VENENO = { ROGUE = { -0.25, -0.5, -0.5 } }, { ROGUE = { -0.25, -0.25, -0.25 } }, 20
+local function plus(antes, a60, peso)
+	local _, clase = UnitClass("player")
+	local a, b = antes[clase] and antes[clase][peso.num or 0], a60[clase] and a60[clase][peso.num or 0]
+	local cual = peso.con and 1 or peso.con == false and 2 or 3
+	if type(a) == "table" then a = a[cual] end
+	if type(b) == "table" then b = b[cual] end
+	return a and b and a + (b - a) * math.max(0, math.min(1, ((G.Juego.visible(UnitLevel("player")) or 1) - 40) / 20))
+end
+local function hasta1(x) return math.max(-1, math.min(1, x)) end
 local function porVelocidad(peso, hueco, vel)
-	local clase, sube = select(2, UnitClass("player")), math.max(0, math.min(1, ((G.Juego.visible(UnitLevel("player")) or 1) - 40) / 20))
-	local a, b = ANTES[clase] and ANTES[clase][peso.num or 0], VEL[clase] and VEL[clase][peso.num or 0]
-	local k = a and b and a + (b - a) * sube
-	if not k or not vel or vel <= 0 or (hueco == 18) ~= (peso.arma == "c") then return 1 end -- en el cazador, la del arco
-	return 1 + k * math.max(-1, math.min(1, vel - (hueco == 16 and 3.3 or hueco == 18 and 2.8 or peso.arma == "d" and 1.8 or 2.4)))
+	local k = plus(ANTES, peso.grupo and VEL_GRUPO or VEL, peso)
+	local cerca = peso.arma ~= "c" or peso.num == 3 -- el cazador pega con el arco, menos en Supervivencia de cerca
+	if not k or not vel or vel <= 0 or (hueco == 18) == cerca then return 1 end
+	return 1 + k * hasta1(vel - ((hueco == 16 or peso.arma == "c" and cerca) and 3.3 or hueco == 18 and 2.8 or peso.arma == "d" and 1.8 or 2.4))
+end
+local function porVelocidadIzquierda(peso, vel)
+	local k = vel and vel > 0 and (G.Juego.visible(UnitLevel("player")) or 1) >= VENENO and plus(ANTES_IZQ, VEL_IZQ, peso)
+	return k and 1 + k * hasta1(vel - 1.8) or 1
 end
 -- Cuántos puntos vale para tu rama. hueco 18 (a distancia) solo cuenta de verdad para el cazador.
 function G.Puntaje(st, peso, hueco, vel)
@@ -138,16 +164,17 @@ function G.Puntaje(st, peso, hueco, vel)
 end
 -- lo mismo, número por número: cuánto vale cada uno
 local EN_IZQUIERDA = setmetatable({}, { __mode = "k" }) -- cuánto vale su daño si va en la mano izquierda
-local function partes(st, peso, hueco, vel)
+local function partes(st, peso, hueco, vel, tipo)
 	local V = {}
 	for n, x in pairs(st or {}) do V[n] = G.Puntaje({ [n] = x }, peso, hueco, vel) end
 	if V.dps then
 		local k = IZQUIERDA[select(2, UnitClass("player"))]
-		EN_IZQUIERDA[V] = V.dps / porVelocidad(peso, hueco, vel) * (k and k[peso.num or 0] or 0.5)
+		EN_IZQUIERDA[V] = V.dps / porVelocidad(peso, hueco, vel) * (k and k[peso.num or 0] or 0.5) * (peso.izquierda or 1) * porVelocidadIzquierda(peso, vel) * G.Talento.PorTipo(peso, tipo, 17)
+		V.dps = V.dps * G.Talento.PorTipo(peso, tipo, 16)
 	end
 	return V
 end
--- el arma de la mano izquierda pega bastante menos, y ahí la velocidad no ayuda: por eso la mejor va en la derecha
+-- el arma de la mano izquierda pega bastante menos, y ahí una lenta no ayuda: por eso la mejor va en la derecha
 local function enMano(V, r)
 	if r ~= 17 or not V.dps then return V end
 	local t = {}
@@ -185,6 +212,11 @@ local function pega(peso, r)
 	return (r == 16 or r == 17) and k or nil
 end
 G.PegaCon = pega
+-- el renglón del "por qué" con el talento que más mueve esta comparación, o nil
+function G.RenglonTalento(m, vieja, peso)
+	local clave = CLAVE[select(2, UnitClass("player"))]
+	return G.Talento.Renglon(m, vieja, peso, porVelocidad, clave and clave[peso.num or 0])
+end
 local function deDano(V)
 	local v = 0
 	for _, n in ipairs(PEGAN) do v = v + (V[n] or 0) end
@@ -224,6 +256,19 @@ local function sumar(a, b)
 end
 -- Tu rama y sus pesos. Si todavía no pusiste talentos, la que mejor sube sola.
 local SOLA = { WARRIOR = 1, PALADIN = 3, HUNTER = 1, ROGUE = 2, PRIEST = 3, SHAMAN = 2, MAGE = 3, WARLOCK = 1, DRUID = 2 }
+-- los pesos de la rama con lo que tu personaje tiene de verdad (Talentos.lua); se rehacen solo si algo cambió
+local AJUSTADOS = setmetatable({}, { __mode = "k" })
+local function ajustado(clase, r, m, peso)
+	local huella = r .. "/" .. tostring(m) .. "/" .. G.Talento.Huella(clase, r, m)
+	local T = AJUSTADOS[peso] or {}
+	AJUSTADOS[peso] = T
+	if not T[huella] then
+		local p = {}
+		for n, v in pairs(peso) do p[n] = v end
+		T[huella] = G.Talento.Ajustar(clase, p, r, m)
+	end
+	return T[huella]
+end
 function G.MiRama()
 	local _, clase = UnitClass("player")
 	local C = G.Clases[clase]
@@ -232,7 +277,11 @@ function G.MiRama()
 	local elegida = C.ramas[G.PJ.rama or 0] and G.PJ.rama or nil -- lo guardado puede venir roto
 	local r = elegida or m or SOLA[clase] or 1
 	local rama = C.ramas[r]
-	local peso = G.PesoDe(clase, r, rama, G.Juego.visible(UnitLevel("player")) or 1, pts)
+	local clave = CLAVE[clase] and CLAVE[clase][r]
+	local con = clave and G.Juego.Tiene(clave)
+	-- mirando una rama que no es la de tus talentos, lo que te serviría si la jugaras: a ese nivel lo tendrías
+	if con == false and r ~= m then con = (G.Juego.visible(UnitLevel("player")) or 1) >= DESDE[clave] end
+	local peso = ajustado(clase, r, m, G.PesoDe(clase, r, rama, G.Juego.visible(UnitLevel("player")) or 1, pts, con))
 	return { nombre = rama.nombre, nodos = rama.nodos, peso = peso }, C, r, m, pts
 end
 
@@ -530,7 +579,7 @@ end
 local LUEGO, DE, DE0, VUELTAS = nil, nil, nil, 0
 local DESDE, HASTA = 0, math.huge -- con cuánta plata sigue valiendo la lista: lo más caro que alcanzaba y lo más barato que no
 function G.Proximas(M, P, C, clase, pausa)
-	local clave = { clase, M.num or 0, P.nivel, P.dinero > 0 and "" or "0", M.rama.nombre }
+	local clave = { clase, M.num or 0, P.nivel, P.dinero > 0 and "" or "0", M.rama.nombre, tostring(M.rama.peso) } -- los pesos son otra tabla si cambió un talento o la llave de Solo / En grupo
 	for r = 1, 18 do clave[#clave + 1] = M.puesto[r] and M.puesto[r].id or 0 end
 	for n, d in pairs(P.prof) do clave[#clave + 1] = n .. math.floor(d[1] / 25) end
 	clave = table.concat(clave, ",")
@@ -540,12 +589,12 @@ function G.Proximas(M, P, C, clase, pausa)
 	local base2 = esDeDos(M.puesto[16])
 	for k, s in ipairs(G.Piezas) do
 		if k % 60 == 0 then pausa() end
-		local req = nivelDe(s)
+		local req = nivelDe(k)
 		if req and req > P.nivel and req <= 60 then
 			local p = abrir(s)
 			if p.calidad >= 2 and p.calidad < 5 and G.PuedeUsar(p, C, clase, req) then
 				local solo = G.ParaQuien[p.id]
-				local suyas = not solo and partes(p.st, peso, p.hueco, p.vel)
+				local suyas = not solo and partes(p.st, peso, p.hueco, p.vel, p.tipo)
 				if not solo or G.LeSirve(p, M.num or 1, peso) then for _, r in ipairs(G.Ranuras(p, C, M.rama)) do
 					local e = M.puesto[r]
 					local vacio, suma, pierde, sube = not (e and e.id), 0, nil, nil
@@ -660,7 +709,7 @@ function G.CalcularMejoras(P, pausa)
 		local z = e.id and G.Pieza(e.id)
 		if e.id then e.st = G.Juntar(z, e.st or {}) end
 		e.pieza = z
-		e.partes = e.id and enMano(partes(e.st, peso, z and z.hueco or e.ranura, z and z.vel), e.ranura) or {}
+		e.partes = e.id and enMano(partes(e.st, peso, z and z.hueco or e.ranura, z and z.vel, z and z.tipo), e.ranura) or {}
 		e.vale = suma_(e.partes)
 		puesto[e.ranura], valor[e.ranura] = e, e.vale
 	end
@@ -699,9 +748,9 @@ function G.CalcularMejoras(P, pausa)
 	end
 	for k, s in ipairs(G.Piezas) do
 		if k % 60 == 0 then pausa() end
-		local req = nivelDe(s)
+		local req = nivelDe(k)
 		-- las tuyas se miran siempre: en un hueco vacío hasta una pieza vieja suma
-		if req and (req <= nivel + 1 and (req >= nivel - 25 or req <= 1) or req <= nivel + 8 and tuyas[tonumber((strsplit(";", s, 2)))]) then
+		if req and (req <= nivel + 1 and (req >= nivel - 25 or req <= 1) or req <= nivel + 8 and tuyas[IDS[k]]) then
 			local p = abrir(s)
 			if p.calidad >= 1 and p.calidad < 5 and (tuyas[p.id] or not (req <= 1 and p.ilvl > nivel + 12)) and tuyas[p.id] ~= "puesta" and G.PuedeUsar(p, C, clase, nivel, tuyas[p.id]) then
 				local mia = tuyas[p.id]
@@ -709,7 +758,7 @@ function G.CalcularMejoras(P, pausa)
 					p.st = G.Juntar(p, G.Juego.Numeros_(mia.link))
 				end
 				local vale = G.Puntaje(p.st, peso, p.hueco, p.vel)
-				local suyas = partes(p.st, peso, p.hueco, p.vel)
+				local suyas = partes(p.st, peso, p.hueco, p.vel, p.tipo)
 				if G.ParaQuien[p.id] then -- vale por su efecto: no hay números para comparar
 					if p.req <= nivel and G.LeSirve(p, num, peso) then for _, r in ipairs(G.Ranuras(p, C, rama)) do
 						M.efecto[r] = M.efecto[r] or {}
@@ -763,7 +812,7 @@ function G.CalcularMejoras(P, pausa)
 		for r = 16, 17 do
 			local e = puesto[r]
 			if e and e.id then
-				table.insert(manos, 1, { p = e.pieza or { id = e.id, nombre = "", hueco = esDeDos(e) and 16 or nil }, V = partes(e.st, peso, e.pieza and e.pieza.hueco or r, e.pieza and e.pieza.vel), H = e.pieza and huecos(e.pieza, C, rama) or { r }, puesta = r }) -- primero: si da igual, queda la puesta
+				table.insert(manos, 1, { p = e.pieza or { id = e.id, nombre = "", hueco = esDeDos(e) and 16 or nil }, V = partes(e.st, peso, e.pieza and e.pieza.hueco or r, e.pieza and e.pieza.vel, e.pieza and e.pieza.tipo), H = e.pieza and huecos(e.pieza, C, rama) or { r }, puesta = r }) -- primero: si da igual, queda la puesta
 			end
 		end
 		for _, m in ipairs(manos) do
@@ -977,7 +1026,7 @@ function G.ValorPieza(id, link, lineas, soloLibro)
 	local _, clase = UnitClass("player")
 	if G.Juego.OtraClase(id) or not G.PuedeUsar(p, C, clase, math.max(p.req, UnitLevel("player") or 1), e.tuyas and e.tuyas[id]) then return nil, nil, p end
 	local st = G.Juntar(p, soloLibro and {} or (link or lineas) and G.Juego.Numeros_(link or "item:" .. id, lineas) or {})
-	local suyas, r, suma, pierde, sube = partes(st, e.rama.peso, p.hueco, p.vel), nil, nil, nil, nil
+	local suyas, r, suma, pierde, sube = partes(st, e.rama.peso, p.hueco, p.vel, p.tipo), nil, nil, nil, nil
 	local puesta = e.puesto[16]
 	local dos = esDeDos(puesta)
 	for _, n in ipairs(huecos(p, C, e.rama, dos)) do if not chocan(id, n, e.puesto) then
@@ -1070,14 +1119,5 @@ function G.AvisoHabilidad(p)
 	if G.NoSabeUsar(p) then return "No sabés usar este tipo de arma. Te lo enseña un maestro de armas" .. (p.tipo == "as" and " desde el nivel 20, por 1 de oro." or " por 10 de plata.") .. " Al principio vas a fallar golpes: se pasa peleando." end
 	if type(rango) ~= "number" or rango <= 0 then return "Si todavía no sabés usar este tipo de arma, te lo enseña un maestro de armas." end
 	if rango < nivel * 4 then return "Tu habilidad con este tipo de arma es " .. rango .. " de " .. nivel * 5 .. ": sube rápido contra enemigos de menor nivel." end
-end
--- "Casi igual a lo que llevás", con el motivo. L: los cambios, del que más pesa al que menos
-function G.PorQueCasi(suma, L, rama)
-	local da, quita
-	for _, c in ipairs(L) do if c.sube then da = da or c elseif not quita then quita = c end end
-	local n = quita and (G.NombreNumero[quita.n] or quita.n)
-	if suma > 0 then return "Casi igual a lo que llevás: para " .. rama .. " suma muy poco." end
-	if quita and da then return "Casi igual a lo que llevás: para " .. rama .. " pesa un poco más lo que perdés de " .. n .. "." end
-	return "Casi igual a lo que llevás: la diferencia es mínima."
 end
 

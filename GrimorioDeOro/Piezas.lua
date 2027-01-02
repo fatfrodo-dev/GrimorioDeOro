@@ -11,7 +11,6 @@ Z.MARGEN, Z.HOJA = 64, 450 -- ancho útil de cada página; en el margen va la es
 Z.DERECHA = Z.ANCHO - 2 * Z.COSTADO - Z.MARGEN - Z.HOJA
 Z.TINTA, Z.VINO, Z.SUAVE, Z.VERDE, Z.ORO = "2B1A0A", "4F1404", "4E3416", "17480C", "FFD100"
 local TINTA, VINO, SUAVE, HOJA = Z.TINTA, Z.VINO, Z.SUAVE, Z.HOJA
-Z.ACCIONES = { "Subasta", "Fabricar", "Para profesiones", "Al vendedor", "Aprender", "Usar", "Guardar", "No vale la pena" }
 Z.COLOR = { ["Subasta"] = "2F8A36", ["Fabricar"] = "C06A10", ["Para profesiones"] = "A83A80", ["Al vendedor"] = "2A6CB8", ["Aprender"] = "7E44B8", ["Usar"] = "1F8080", ["Guardar"] = "7A6038", ["No vale la pena"] = "6A6A6A" }
 Z.CARTEL = { ["Subila ya"] = "2F8A36", ["De a poco"] = "2A6CB8", ["Esperá"] = "C06A10", ["Jugando"] = "7E44B8", ["Pasá de rango"] = "A83020" }
 Z.CALIDAD = { [0] = "6B6B6B", [2] = "1B5010", [3] = "0B4590", [4] = "5F2496", [5] = "9A4600" }
@@ -46,6 +45,11 @@ function Z.sonar(n)
 	end
 	tocar()
 end
+
+-- ---- armar de a pedacitos: mientras una página se hace de fondo, cada pieza nueva pregunta si ya se acabó el tiempo de este cuadro
+local cortando, hastaCorte
+function Z.cortes(co, hasta) cortando, hastaCorte = hasta and co, hasta end
+function Z.respiro() if cortando and debugprofilestop() > hastaCorte and coroutine.running() == cortando then coroutine.yield() end end
 
 -- ---- colores e imágenes
 local function color(padre, capa, h, a)
@@ -124,6 +128,7 @@ function juntos(t, s, menos)
 	return r
 end
 local function texto(padre, tam, h, alinear, ancho, titulo)
+	Z.respiro()
 	local t = padre:CreateFontString(nil, "OVERLAY")
 	t.fuente, t.cuerpo, t.ancho = letra(titulo), tam, ancho
 	t:SetFont(t.fuente, tam, "")
@@ -189,6 +194,20 @@ function Z.mejor(t, ...)
 			t:SetText(s)
 			if select(2, t:GetFont()) >= t.cuerpo - 1 and not (t.renglones and t:IsTruncated()) then return end
 		end
+	end
+end
+-- Lo que ni así entra se corta en una palabra, con puntos suspensivos, y nunca se achica más de un punto. Solo donde el cartel lo dice entero.
+function Z.cortar(t)
+	local function entra() return select(2, t:GetFont()) >= t.cuerpo - 1 and not (t.renglones and t:IsTruncated()) end
+	if entra() then return end
+	local s = t:GetText() or ""
+	local cola = s:find('"', 1, true) and s:sub(-1) == '"' and '…"' or "…"
+	for _ = 1, 40 do
+		local m = s:match("^(.*%S)%s+%S+$")
+		if not m then return end
+		s = m
+		t:SetText(s:gsub("[%.;:,]$", "") .. cola)
+		if entra() then return end
 	end
 end
 -- doble: si ni achicado dos puntos entra, va en dos renglones de letra 10 en vez de seguir achicándose
@@ -257,6 +276,7 @@ end
 
 -- ícono con el borde de los casilleros
 local function icono(padre, tam, x, y)
+	Z.respiro()
 	local b = imagen(padre, "Interface\\Buttons\\UI-Quickslot2", "OVERLAY", 0.17, 0.83, 0.17, 0.83)
 	b:SetSize(tam + 4, tam + 4)
 	b:SetPoint("TOPLEFT", x - 2, -(y - 2))
@@ -649,13 +669,13 @@ function Z.casilla(p, x, y, t, leer, ponerlo, ancho, detalle)
 		if not v and A.Prendido() and not leer() then -- y se va de a poco
 			b.tilde:Show()
 			poner(b.tilde, -4, 0, 26, 26)
-			A.Ir(b, 0.14, function(q) b.tilde:SetAlpha(1 - q) end, A.suave, nil, function()
+			A.Ir(b, A.CORTO, function(q) b.tilde:SetAlpha(1 - q) end, A.suave, nil, function()
 				b:refrescar()
 				b.tilde:SetAlpha(1)
 			end)
 		end
 		-- el tilde cae en su lugar
-		if v then A.Ir(b, 0.16, function(q)
+		if v then A.Ir(b, A.CORTO, function(q)
 			local m = 26 + 10 * (1 - q)
 			poner(b.tilde, -4 - (m - 26) / 2, -(m - 26) / 2, m, m)
 			b.tilde:SetAlpha(0.3 + 0.7 * q)
@@ -683,7 +703,6 @@ local ESCUDO = { -- archivo, recorte dentro de sus 64 píxeles, y alto en la pá
 	Alliance = { "Interface\\TargetingFrame\\UI-PVP-Alliance", 6, 34, 1, 40, 43 },
 	Horde = { "Interface\\TargetingFrame\\UI-PVP-Horde", 1, 40, 1, 40, 41 },
 }
-Z.ALTO_ADORNO = 40
 function Z.adorno(p, medio, y)
 	local RAYA = "Interface\\QuestFrame\\UI-HorizontalBreak" -- la imagen es de 256 × 32
 	local e, t = ESCUDO and ESCUDO[UnitFactionGroup("player") or ""], nil
@@ -821,7 +840,7 @@ local function renglon(p, k, x, y, ancho, alto)
 		if not vale or G.Libro.seco or not (u:IsVisible() and self:IsVisible()) then return end
 		local dx, dy = (u:GetLeft() or 0) - (self:GetLeft() or 0), (u:GetTop() or 0) - (self:GetTop() or 0)
 		if math.abs(dx) > 4 then return end -- de otra lista
-		A.Ir(guia, 0.16, function(t) guia:SetPoint("TOPLEFT", 0, dy * (1 - t)) end)
+		A.Ir(guia, A.CORTO, function(t) guia:SetPoint("TOPLEFT", 0, dy * (1 - t)) end)
 	end
 	f:marcar(false)
 	f:SetScript("OnEnter", function(self)
@@ -895,56 +914,7 @@ function Z.tarjeta(p, x, y, cual, t, detalle, h)
 	return f
 end
 
--- barra de progreso: Poner(0 a 1), Mostrar
-local function L_() return G.Libro end
 Z.LLENAR = 0.55 -- lo que tarda en llenarse cualquier barra del libro
-function Z.progreso(p, x, y, ancho, alto, h)
-	local f = CreateFrame("Frame", nil, p)
-	f:SetPoint("TOPLEFT", x, -y)
-	f:SetSize(ancho, alto)
-	color(f, "BACKGROUND", "1A0F06", 0.75):SetAllPoints()
-	local b = imagen(f, BARRA, "BORDER")
-	b:SetPoint("TOPLEFT", 2, -2)
-	b:SetHeight(alto - 4)
-	b:SetVertexColor(hex(h))
-	b.tenido = true
-	tresTramos(f, BARRA_BORDE, "ARTWORK", 0.008, 0.99, 0.2, 0.8, 0.03, 6)
-	f.t = sombra(texto(f, math.min(12, alto - 5), "FFFFFF", "CENTER", ancho - 10))
-	f.t:SetPoint("CENTER", 0, 0.5)
-	f.barra = b
-	local chispa = imagen(f, "Interface\\CastingBar\\UI-CastingBar-Spark", "OVERLAY")
-	chispa:SetBlendMode("ADD")
-	chispa:SetSize(alto * 1.2, alto * 2)
-	chispa:SetPoint("CENTER", b, "RIGHT", 0, 0)
-	chispa:Hide()
-	local va, meta = 0, nil
-	local function dibujar(v)
-		va = v
-		b:SetShown(v > 0)
-		b:SetWidth(math.max(1, (ancho - 4) * math.min(1, v)))
-	end
-	-- de: a quién mide la barra. Si es el mismo de antes, sube o baja hasta el valor nuevo; si es otro, cambia sin moverse.
-	-- La primera vez que se ve la página, se llena desde cero.
-	function f:Poner(v, t, de)
-		self.t:SetText(t or "")
-		local desde = L_().estrena and 0 or de ~= nil and de == self.de and va or nil
-		self.de = de
-		if v == meta and not L_().estrena then return end
-		meta = v
-		if not desde or not self:IsVisible() and not L_().estrena then
-			A.Cortar(self)
-			chispa:Hide()
-			return dibujar(v)
-		end
-		A.Ir(self, Z.LLENAR, function(q)
-			dibujar(desde + (v - desde) * q)
-			chispa:SetShown(q > 0.02 and q < 0.97 and v > 0.02)
-			chispa:SetAlpha(math.min(1, (1 - q) * 3))
-		end, nil, L_().espera)
-	end
-	function f:Mostrar(si) self:SetShown(si) end
-	return f
-end
 
 local renglonesDe, deslizar
 -- ---- las listas se deslizan hasta su lugar. Los renglones no viajan de verdad: cada uno cambia de contenido y arranca donde ese contenido estaba.
@@ -1399,7 +1369,7 @@ function Z.desplegar(ancla, ancho, opciones, elegido, alElegir, max)
 	local alto = f:GetHeight()
 	f.alto = alto
 	f:SetClipsChildren(true)
-	A.Ir(f, 0.18, function(t)
+	A.Ir(f, A.CORTO, function(t)
 		f:SetAlpha(t)
 		f:SetHeight(alto * (0.35 + 0.65 * t))
 	end, A.suave)
@@ -1556,9 +1526,9 @@ function Z.aviso()
 	local R = G.R
 	if G.error then return "Hubo un error. Escribí /grimorio reporte y enviá ese texto.", true end
 	if not R then return "Leyendo tus datos..." end
-	if not G.Juego.HayAuctionator() then return "No encuentro Auctionator: uso precios de referencia, del 22/12.", true end
-	if not R.dias then return "Uso precios de referencia, del 22/12: escaneá la subasta con Auctionator.", true end
-	if not G.PJ.banco and not G.Juego.bancoVivo then return "Falta leer tu banco: abrilo una sola vez.", true end
+	if not G.Juego.HayAuctionator() then return "No encuentro Auctionator: uso precios de referencia, del " .. G.Base.fecha .. ".", true end
+	if not R.dias then return "Uso precios de referencia, del " .. G.Base.fecha .. ": escaneá la subasta con Auctionator.", true end
+	if G.Juego.PideBanco() then return "Falta leer tu banco: abrilo una sola vez.", true end
 	local f = G.Juego.Falta().prof[1]
 	if f then return "Faltan tus recetas de " .. f .. ": abrí su ventana una sola vez.", true end
 	local como, hace = G.Juego.Frescura()

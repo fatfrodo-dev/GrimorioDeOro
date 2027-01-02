@@ -295,7 +295,7 @@ end
 -- todo lo dibujado en el mapa, tal como está: { archivo, x0, y0, x1, y1 (en la hoja), u0, u1, v0, v1, color, alfa, capa, sub, mezcla, mascara }
 local CX0, CY0 = (M.PLEGADA[1] + M.PLEGADA[3]) / 2, (M.PLEGADA[2] + M.PLEGADA[4]) / 2
 local function aHoja(x, y) return CX0 + (x - M.v.x) * M.v.s, CY0 + (y - M.v.y) * M.v.s end
-local NIVELES = { "lejos", "medio_kali", "medio_este", "kali", "este", "lapiz_kali", "lapiz_este" }
+local NIVELES = { "lejos", "medio_kali", "medio_este", "kali", "este", "lapiz_kali", "lapiz_este", "fino_lapiz_kali", "fino_lapiz_este" }
 local BLANCO = { 1, 1, 1 }
 local function dibujos()
 	local T, v = {}, M.ABIERTA
@@ -317,12 +317,16 @@ local function dibujos()
 		end end end
 	end
 	local f = M.niveles.tinta
-	if f:IsShown() then for _, H in pairs(M.partes) do for _, q in pairs(H) do for _, p in ipairs(q.piezas) do
+	local function partes(q, L, sub) for _, p in ipairs(L) do if p.t:IsShown() then
 		local x0, y0 = aHoja(p.x0, p.y0)
 		local x1, y1 = aHoja(p.x1, p.y1)
 		local d, mx, my = p.d, aHoja(p.x, p.y)
-		suma({ ARTE .. d[1] .. ".blp", x0, y0, x1, y1, (p.x0 - d[2]) / d[4] * d[6], (p.x1 - d[2]) / d[4] * d[6], (p.y0 - d[3]) / d[5] * d[7], (p.y1 - d[3]) / d[5] * d[7], BLANCO, f:GetAlpha(), "ARTWORK", 0, nil, { p.mascara, mx, my, p.w * M.v.s, p.h * M.v.s } })
-	end end end end
+		suma({ ARTE .. d[1] .. ".blp", x0, y0, x1, y1, (p.x0 - d[2]) / d[4] * d[6], (p.x1 - d[2]) / d[4] * d[6], (p.y0 - d[3]) / d[5] * d[7], (p.y1 - d[3]) / d[5] * d[7], BLANCO, f:GetAlpha() * (sub > 0 and p.t:GetAlpha() or 1), "ARTWORK", sub, nil, { p.mascara, mx, my, p.w * M.v.s, p.h * M.v.s } })
+	end end end
+	if f:IsShown() then for _, H in pairs(M.partes) do for _, q in pairs(H) do
+		partes(q, q.piezas, 0)
+		if q.finas then partes(q, q.finas, 1) end
+	end end end
 	for k = 1, M.aguada.n do
 		local q = M.manchas[k].q
 		local x0, y0 = aHoja(q.x - q.ancho / 2, q.y - q.alto / 2)
@@ -505,7 +509,7 @@ local function terminar(si, fin)
 	ponerPunta(0)
 	crecer(punta:IsMouseOver() and GRANDE or CHICA, 0.22, A.frena)
 	-- lo escrito y las marcas aparecen cuando el papel ya se apoyó
-	if si then A.Ir("lo escrito del mapa", 0.24, function(t)
+	if si then A.Ir("lo escrito del mapa", A.MEDIO, function(t)
 		M.Afuera(t)
 		for k = 1, 2 do quieto.pliegue[k]:SetAlpha(t) end
 		if F.escrito then F.escrito(t) end

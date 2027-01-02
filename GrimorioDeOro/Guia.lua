@@ -40,7 +40,7 @@ local CAPITULOS = {
 		{ "INV_Misc_Note_01", "Marcá los lugares a los que querés ir", "Tocá la chinche al lado de \"Mapa\". La del pie abre \"Mis marcas\", con una flecha que te guía. En las ciudades, el camino va por las calles." } }, "Información completa antes de comprar o vender." },
 	{ "INV_Chest_Plate05", "Mejorar mi equipo", "Según tus talentos, en la pestaña Mi personaje.", {
 		{ "INV_Sword_04", "Revisá las mejoras", "Marrón es la tuya; verde, lo que suma la nueva. Si conviene esperar, arriba te digo cuál. Lo que todavía no podés usar está en \"Más adelante\"." },
-		{ "INV_Misc_Eye_01", "Compará con Mayús", "Pasá el cursor sobre una pieza de tus bolsas y mantené Mayús: qué gana y qué pierde. En el libro, clic derecho te dice por qué." },
+		{ "INV_Misc_Eye_01", "Compará con Mayús", "Pasá el cursor sobre una pieza de tus bolsas y mantené Mayús: qué gana y qué pierde. En el libro, el signo \"?\" te dice por qué." },
 		{ "INV_Misc_Book_09", "Recompensas de misión", "Cuando hay que elegir una, te indico al lado cuál elegiría y por qué." },
 		{ "INV_Misc_Bone_Skull_02", "Mirá qué suelta cada jefe", "En la pestaña Mazmorras: qué piezas te mejoran en cada una, qué misiones tomar y por dónde empezar." } }, "Un personaje más fuerte, sin gastar de más." },
 	{ "INV_Hammer_20", "Cómo decide el libro", "Los criterios que hay detrás de cada consejo.", {
@@ -121,7 +121,7 @@ local IDEAS = {
 	{ "Trade_BlackSmithing", "Transformá antes de vender", "Una mena de cobre y una de estaño hacen 2 barras de bronce. Comprobá si valen más que las menas sueltas." },
 	{ "Spell_Holy_SealOfSacrifice", "Subir puede ser gratis", "Un vendedor te paga las vendas de seda casi lo mismo que cuesta el paño." },
 	{ "INV_Misc_Bag_08", "Cantidades que se venden bien", "Materiales en grupos de 20, consumibles en grupos de 5 o 10 y equipo de a uno." },
-	{ "INV_Misc_Food_15", "Preparar cada salida", "Comé antes de salir: mejora tus estadísticas y da 5% más de experiencia por matar. Asigná una tecla a las vendas." },
+	{ "INV_Misc_Food_15", "Preparar cada salida", "Comé algo cocinado antes de salir: mejora tus estadísticas y da 5% más de experiencia por matar. Asigná una tecla a las vendas." },
 }
 local function hacerAprende(p)
 	Z.titulo(p, M, "Ayuda")

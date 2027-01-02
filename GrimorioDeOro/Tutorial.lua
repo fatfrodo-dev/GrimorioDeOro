@@ -31,7 +31,7 @@ local PASOS = {
 	{ p = "Mi personaje", z = DER, t = "Mejorar tu equipo", d = "Comparo miles de piezas con las tuyas, según tus talentos.", s = {
 		{ "medida", 0.6, "Marrón, lo que da la tuya. Verde, lo que agrega la nueva." },
 		{ "icono", I .. "INV_Misc_PocketWatch_01", "Si conviene esperar, arriba te digo cuál y en qué nivel." },
-		{ "espacio", I .. "INV_Shoulder_02", "En tu personaje, tocá un espacio con flecha y ves solo esas piezas." } } },
+		{ "espacio", I .. "INV_Shoulder_02", "En tu personaje, tocá un espacio marcado: cuánto suma cada pieza, en número y en barra." } } },
 	{ p = "Bolsas y banco", z = IZQ, t = "Qué vender", d = "En Mi personaje, la lengüeta Bolsas.", s = {
 		{ "banda", "Subasta", "Rinde más en la subasta." },
 		{ "banda", "Al vendedor", "Cualquier vendedor te lo compra." } } },
@@ -67,6 +67,10 @@ local PASOS = {
 	{ p = "Objetos", z = IZQ, t = "Buscar cualquier objeto", d = "Escribí dos letras. A la derecha ves qué hace, para qué te sirve y dónde se consigue.", s = {
 		{ "aguja", 0.2, "La aguja a la izquierda: hoy está barato. A la derecha: caro." },
 		{ "icono", I .. "INV_Misc_Bag_08", "@ATAJO@ sobre un objeto de tus bolsas abre su ficha." } } },
+	{ p = "Mis marcas", mapa = true, z = DER, t = "Un mapa de todo Azeroth", d = "Se abre con la chinche del pie. Arrastralo para moverte y usá la rueda para acercarte.", s = {
+		{ "plano", nil, "Cada ciudad se abre por dentro, con sus barrios." },
+		{ "barco", nil, "De cerca, tocá un barco y vas a su destino; una mazmorra, y ves sus jefes." },
+		{ "chinche", nil, "Lo que marcás queda acá, con el camino para llegar." } } },
 	{ p = "Guía", z = { 22 + 892, 70, Z.ANCHO - 44 - 892, 36 }, t = "¡Listo!", d = "Para abrir el libro, usá el botón del minimapa o escribí /grimorio.", s = {
 		{ "icono", I .. "INV_Misc_QuestionMark", "Ayuda: cada cosa, paso a paso. Desde ahí podés repetir este recorrido." },
 		{ "icono", I .. "INV_Misc_Gear_01", "Opciones: idioma, tamaño, sonidos y teclas." } }, pie = "Ahora, a Inicio. ¡Buena suerte!" },
@@ -106,6 +110,9 @@ local DIBUJO = {
 	parada = function(f, c) Z.parada(f, MX, MY, 28):Poner(c[1], c[2]) end,
 	aguja = function(f, v) Z.aguja(f, 7, MY - 5, ANCHO_ - 14, 10):Poner(v) end,
 	candado = function(f) Z.poner(Z.imagen(f, Z.ARTE .. "Candado.tga"), MX - 13, MY - 13, 26, 26) end,
+	chinche = function(f) Z.chinche(f, MX, MY, 30):Poner(nil, "puesta") end,
+	barco = function(f) Z.poner(Z.imagen(f, G.Atlas.ARTE .. "Puertos.tga", "ARTWORK", 0, 96 / 512, 16 / 128, 112 / 128), MX - 17, MY - 17, 34, 34) end,
+	plano = function(f) Z.poner(Z.imagen(f, G.Atlas.ARTE .. "ciu1453_12.blp", "ARTWORK", 0.1, 0.72, 0.42, 0.72), 2, 2, ANCHO_ - 4, ALTO_ - 4) end, -- un pedazo de Ventormenta
 	tilde = function(f)
 		Z.poner(Z.imagen(f, "Interface\\Buttons\\UI-CheckBox-Up"), MX - 14, MY - 14, 28, 28)
 		Z.poner(Z.imagen(f, "Interface\\Buttons\\UI-CheckBox-Check", "OVERLAY"), MX - 14, MY - 14, 28, 28)
@@ -252,6 +259,11 @@ function T.Ir(n)
 	elseif e.parte then
 		if G.R and G.R.prof[1] then L.VerProfesion(L.PaginaDe("Profesiones").elegida or G.R.prof[1].nombre, e.parte) else L.Ir(e.p) end
 	else L.Ir(e.p) end
+	if e.mapa then -- apoyada la hoja, el mapa viaja hasta tu capital, que se abre delante tuyo
+		C_Timer.After(G.Animar.Prendido() and 0.9 or 0, function()
+			if PASOS[paso] == e and capa:IsShown() and L.Actual() == e.p then G.Atlas.IrACiudad(G.esHorda and 1454 or 1453) end
+		end)
+	end
 	local z = e.z
 	cubrir(z)
 	local c = capa.c

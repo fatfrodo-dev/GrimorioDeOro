@@ -1,7 +1,7 @@
 -- Datos del Grimorio. Lo arma un programa: no hace falta tocarlo.
 -- Recetas y objetos: clientes y bases públicas de WoW Forever. Ventas por día y precio de venta entre reinos: TradeSkillMaster (tradeskillmaster.com), 23/12/2026. Precios de referencia de b.obj: 22/12/2026.
 local _, G = ...
-local b = {}
+local b = { fecha = "22/12/2026" } -- el día de los precios de referencia
 G.Base = b
 b.rec = {}
 do local t = b.rec

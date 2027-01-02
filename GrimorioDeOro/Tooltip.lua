@@ -93,6 +93,9 @@ function T.Pintar(tooltip, q)
 		elseif t == "Casi igual" then color = "D8D0C0" end
 		if base > 0 or m.suma > 0.5 then t = T.Barra(base, m.suma) .. "  |cff" .. color .. G.T(t) .. "|r" else t = "|cff" .. color .. G.T(t) .. "|r" end
 		tooltip:AddLine(t)
+		-- en las armas, aparte y más chico: cuánto cambia el daño entero. El número de arriba es contra la otra arma
+		local d = m.pega and not (m.vacio and m.ranura ~= 17) and math.floor(math.abs(m.pega) * 100 + 0.5) or 0
+		if d > 0 then tooltip:AddLine(SUAVE .. G.T("Tu daño " .. (m.pega > 0 and "sube" or "baja") .. " cerca de " .. d .. "%") .. "|r") end
 	end
 	local solo = not m.vacio and juegoCompara()
 	for _, sube in ipairs({ true, false }) do
@@ -113,12 +116,12 @@ end
 function T.Soltar() T.de = nil end
 -- en las bolsas, con Mayús
 function T.Comparar(tooltip, id, link, lineas)
-	local suma, r, pieza, st, _, nota, _, no = G.ValorPieza(id, link, lineas)
+	local suma, r, pieza, st, _, nota, pega, no = G.ValorPieza(id, link, lineas)
 	if not suma then return end
 	local e = G.R.equipo
 	local antes = e.puesto[r]
 	if antes and antes.id == id and G.Juego.Variante(antes.link) == G.Juego.Variante(link) then return end
-	local m, L = { suma = suma, ranura = r, p = pieza, vacio = not (antes and antes.id) }, G.Cambios(st, antes and antes.st, e.rama.peso)
+	local m, L = { suma = suma, pega = pega, ranura = r, p = pieza, vacio = not (antes and antes.id) }, G.Cambios(st, antes and antes.st, e.rama.peso)
 	local tope
 	for _, c in ipairs(L) do if c.tope then tope = tope or "Ya llegaste al tope de " .. G.NombreNumero[c.n] .. ": casi no te suma" end end
 	local nivel = math.max(pieza.req or 0, 0)

@@ -1,5 +1,21 @@
 Versión de prueba. Puede tener errores y consejos equivocados.
 
+**Nuevo en la 0.21.0**
+- El mapa, redibujado con el doble de detalle: te podés acercar el doble y se sigue viendo nítido.
+- Barcos, zepelines, tranvía, maestros de vuelo y entradas de mazmorra, al acercarte. Tocá un barco y el mapa te lleva a su destino; tocá una entrada y ves sus jefes.
+- El mapa es continuo: desde adentro de una ciudad seguís de largo hacia las zonas vecinas.
+- Los consejos de equipo leen tus talentos y lo cuentan en el "por qué". En Mi personaje elegís "Solo" o "En grupo".
+- Personaje nuevo: el libro propone con qué profesiones arrancar y quién te las enseña.
+- Un renglón al pie avisa si alguien de tu grupo o hermandad tiene una versión más nueva. Los libros solo se dicen su número de versión, y se apaga en Opciones.
+- Dibujos rehechos a tinta en todo el libro, y un paso nuevo del tutorial sobre el mapa.
+
+**Arreglado en la 0.21.0**
+- El libro se abre con menos tirones y hace cuentas más livianas.
+- Ocho errores de cálculo en los consejos de equipo.
+- Mirar otra rama en Mi personaje ya no da consejos como si te faltara su talento principal.
+
+Incluye los arreglos de la 0.20.1, que no salió por separado. Pesa más para bajar (166 MB) por el mapa nuevo. Trae archivos nuevos: cerrá el juego antes de actualizar.
+
 **Nuevo en la 0.20.0**
 - Las seis ciudades por dentro: acercate con la rueda y se abren en el mapa, con el camino por las calles hasta donde vas.
 - "Fabrica para vender" tiene su boleta: tocá una receta y ves qué tenés, qué comprás, cuánto gastás y cuánto te queda. Una sola lista lleva todo a Auctionator.

@@ -131,19 +131,29 @@ local function rutaMasBarata(recetas, s0, meta, pausa, pasos, peso, verde) -- pe
 		if verde then c = c + verde * max(0, tb - max(ta, (r.y + r.z) / 2)) end
 		return c
 	end
-	local E = {}
+	-- F: las que sirven para ese tramo. Las demás cuestan IMPOSIBLE y no pueden ganar nunca: no hace falta mirarlas en cada pasada
+	local E, F = {}, {}
 	for j, t in ipairs(T) do
-		local e = {}
-		for i = 1, nR do e[i] = costo(recetas[i], t[1], t[2]) end
-		E[j] = e
+		local e, f, n = {}, {}, 0
+		for i = 1, nR do
+			local c = costo(recetas[i], t[1], t[2])
+			e[i] = c
+			if c < IMPOSIBLE then n = n + 1 f[n] = i end
+		end
+		E[j], F[j] = e, f
 		pausa()
 	end
 	local function pasada(extra)
 		local p = {}
 		for j = 1, #T do
-			local m, k, e = 9.9e8, 0, E[j]
-			for i = 1, nR do
-				local v = redondear((e[i] + (extra and extra[i] or 0)) * 1000)
+			local m, k, e, f = 9.9e8, 0, E[j], F[j]
+			for q = 1, #f do
+				local i = f[q]
+				local x = (e[i] + (extra and extra[i] or 0)) * 1000
+				-- lo mismo que redondear(x), sin llamarla: esto se hace miles de veces
+				local y = x < 0 and -x or x
+				local v = floor(y + 0.5 + y * 1e-15)
+				if x < 0 then v = -v end
 				if v < m then m, k = v, i end
 			end
 			p[j] = k

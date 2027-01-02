@@ -5,7 +5,6 @@ local L, Z, A = G.Libro, G.Piezas_, G.Animar
 local K = {}
 G.Marcas = K
 local en, texto, renglon = Z.en, Z.texto, Z.renglon
-local M, D, H = Z.MARGEN, Z.DERECHA, Z.HOJA
 local LLEGA = 25 -- a cuántos metros de una marca libre ya cuenta como llegar
 local PAGINA = "Mis marcas"
 local VERBO = { aprender = "Aprender", comprar = "Comprar", tomar = "Tomar", entregar = "Entregar", hacer = "Hacer" }
@@ -276,9 +275,9 @@ function K.Instructor(oficio, l, dibujo)
 	return K.Que(l, "i:" .. oficio .. ":" .. l.quien, "aprender", nil, nil, (leFaltan(oficio, l.quien)))
 end
 
--- ---- el sello: un redondel de tinta con una chinche de mapa que, al tocarlo, se vuelve lacre con el dibujo de lo que hay ahí
+-- ---- el sello: un redondel de tinta con una tachuela que, al tocarlo, se vuelve lacre con el dibujo de lo que hay ahí
 local HOJA_SELLOS = Z.ARTE .. "Marcas.tga"
-local CUAL = { lacre = 0, izq = 1, der = 2, hueco = 3, gota = 4, disco = 5, medalla = 6, aro = 7 }
+local CUAL = { lacre = 0, hueco = 3, gota = 4, disco = 5, medalla = 6, aro = 7 }
 function Z.pieza(f, cual, tam, capa, sub)
 	local n = CUAL[cual]
 	local t = Z.imagen(f, HOJA_SELLOS, capa or "ARTWORK", n % 4 / 4, (n % 4 + 1) / 4, math.floor(n / 4) / 2, math.floor(n / 4) / 2 + 0.5)
@@ -296,7 +295,7 @@ local function redondo(f, t)
 end
 Z.redondo = redondo
 -- Un sello en p, con su centro en (x, y). Poner(dibujo, estado, número): estado "puesta", "hecha" o nada para el hueco.
--- Caer() y Quebrar(fin): los dos movimientos. Se usa en las listas, en la hoja, en el pie y en el mapa.
+-- Caer(): el golpe de lacre. Se usa en las listas, en la hoja, en el pie y en el mapa.
 function Z.lacre(p, x, y, tam, tinta)
 	local f = CreateFrame("Button", nil, p)
 	f:SetSize(tam, tam)
@@ -322,11 +321,6 @@ function Z.lacre(p, x, y, tam, tinta)
 	f.num.t = f.num:CreateFontString(nil, "OVERLAY")
 	f.num.t:SetPoint("CENTER", 0, 0)
 	f.num.t:SetTextColor(Z.hex("2B1A0A"))
-	f.mitades = {}
-	for k, n in ipairs({ "izq", "der" }) do
-		f.mitades[k] = Z.pieza(f, n, tam, "ARTWORK")
-		f.mitades[k]:Hide()
-	end
 	f.gotas = {}
 	local luz = Z.pieza(f, "aro", tam * 1.25, "HIGHLIGHT")
 	luz:SetBlendMode("ADD")
@@ -347,7 +341,6 @@ function Z.lacre(p, x, y, tam, tinta)
 		self:SetSize(t, t)
 		self.hueco:SetSize(t, t)
 		luz:SetSize(t * 1.25, t * 1.25)
-		for _, m in ipairs(self.mitades) do m:SetSize(t, t) end
 		f.num:SetPoint("CENTER", s, "BOTTOMRIGHT", -t * 0.14, t * 0.14)
 		medir(1)
 	end
@@ -371,7 +364,6 @@ function Z.lacre(p, x, y, tam, tinta)
 	end
 	function f:Parar()
 		A.Cortar(self)
-		for _, m in ipairs(self.mitades) do m:Hide() end
 		for _, g in ipairs(self.gotas) do g:Hide() end
 	end
 	-- golpe de lacre: cae, golpea, salpica y se apoya
@@ -406,26 +398,6 @@ function Z.lacre(p, x, y, tam, tinta)
 			end
 		end, function(q) return q end, espera or 0, function() f:Poner(dibujo, f.estado, numero, sigue) end)
 	end
-	-- se quiebra en dos y queda el hueco
-	function f:Quebrar(fin)
-		self:Parar()
-		self:Poner(nil, nil)
-		if not A.Prendido() or not self:IsVisible() then
-			if fin then fin() end
-			return
-		end
-		self.hueco:SetAlpha(0)
-		A.Ir(self, 0.42, function(t)
-			for k, m in ipairs(f.mitades) do
-				local lado = k == 1 and -1 or 1
-				m:SetShown(t < 1)
-				m:ClearAllPoints()
-				m:SetPoint("CENTER", lado * tam * 0.34 * t, -tam * 0.5 * t * t)
-				m:SetAlpha(1 - t * t)
-			end
-			f.hueco:SetAlpha(0.75 * t)
-		end, function(q) return q end, 0, fin)
-	end
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	f:HookScript("OnHide", function(self)
 		self:Parar()
@@ -434,7 +406,7 @@ function Z.lacre(p, x, y, tam, tinta)
 	f:Poner(nil, nil)
 	return f
 end
--- La chinche: mientras no marcaste nada, el redondel de rayitas; puesta, una chinche roja clavada; hecha, la misma gastada.
+-- La chinche: mientras no marcaste nada, el redondel de rayitas; puesta, una tachuela de bronce clavada; hecha, la misma gastada.
 -- Clavar(espera), Sacar(fin): los dos movimientos. alto: cuánto se separa de la hoja (0 a 1), giro en grados.
 local CHINCHE, PUNTA = Z.ARTE .. "Chinche.tga", 25 / 64 -- cuánto baja la punta desde el medio del dibujo
 function Z.chinche(p, x, y, tam, tinta)
@@ -518,7 +490,7 @@ function Z.chinche(p, x, y, tam, tinta)
 		if not habia or not A.Prendido() or not self:IsVisible() then return end
 		self.pin:Show()
 		self.sombra:Show()
-		A.Ir(self, 0.24, function(t)
+		A.Ir(self, A.MEDIO, function(t)
 			f:Medir(1 + 0.2 * t, t, -14 * t)
 			f.pin:SetAlpha(1 - t * t)
 			f.sombra:SetAlpha(0.5 * (1 - t))

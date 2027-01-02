@@ -380,7 +380,6 @@ function T.Abrir()
 	v:Show()
 	v:Raise()
 	Z.sonar("abrir")
-	G.DB.tsmVisto = true -- ya sabe que existe: el cartel no hace falta
 	local como = T.Como()
 	if como == "falta" then return T.ParaQue() end
 	local agregar = { "Agregar mi reino", function() camino = "tengo" ir(1) end }
@@ -396,6 +395,7 @@ function T.Ventana() return v end
 -- para la autoprueba y las pruebas: todas las hojas, de a una
 function T.Hojas()
 	if not v then hacer() end
+	v:Show()
 	local F = { { "para", T.ParaQue } }
 	for _, c in ipairs({ "nuevo", "tengo" }) do for n, k in ipairs(CAMINOS[c]) do F[#F + 1] = { c .. " " .. k, function() camino = c ir(n) end } end end
 	for k in pairs(ARREGLO) do F[#F + 1] = { k, function() hoja(k, ARREGLO[k][1], function(c) arreglo(c, k) end, 0, 0, { { ARREGLO[k][5] or "Entendido", cerrar }, { "Agregar mi reino", cerrar }, { "Ahora no", cerrar } }) end } end
@@ -403,58 +403,15 @@ function T.Hojas()
 	return v, F
 end
 
--- ---- el aviso: una sola vez al abrir el libro, y un renglón en Inicio hasta que diga que no
+-- ---- el aviso: un renglón en Inicio hasta que diga que no, y el pie. Nada más en todo el libro. Instalarlo se sugiere recién cuando hay algo para vender
 function T.Aviso()
 	if G.DB.tsmNo then return end
 	local como = T.Como()
 	if como == "dia" or como == "vieja" or como == "sindatos" and not G.Ventas.probado then return end
 	local si = como == "falta"
+	if si and not G.Juego.HayParaVender() then return end
 	return { icono = "INV_Misc_Note_01", t = si and "Poné las ventas al día con TSM" or como == "apagado" and "TSM está apagado" or "TSM perdió sus datos", d = si and "Gratis, una sola vez. Te muestro cómo." or "Uso ventas del @VENTAS@. Te muestro cómo arreglarlo.", hacer = T.Abrir, no = function()
 		G.DB.tsmNo = true
 		L.Refrescar()
 	end }
-end
-local cartel
-local function mostrarCartel()
-	if not cartel then
-		-- el libro se oscurece detrás, para que se lea una sola cosa
-		cartel = CreateFrame("Button", nil, _G.GrimorioDeOroLibro or UIParent)
-		cartel:SetAllPoints()
-		cartel:SetFrameLevel(L.Encima() + 20)
-		local negro = Z.imagen(cartel, BLANCO, "BACKGROUND")
-		negro:SetPoint("TOPLEFT", 8, -8)
-		negro:SetPoint("BOTTOMRIGHT", -8, 8)
-		negro:SetVertexColor(0, 0, 0)
-		negro:SetAlpha(0.55)
-		local d = Z.dialogo(cartel, 510, 148)
-		d:SetPoint("CENTER", 0, 10)
-		cartel.d = d
-		local h = Z.marco(d, 20, 20, 470, 70, "EAD3A0", 1, "8A6A3A")
-		en(h, 16, 13, 20, Z.VINO, "LEFT", 390, nil, true):SetText("¿Ponemos las ventas al día?")
-		en(h, 16, 42, 13, Z.TINTA, "LEFT", 440):SetText("Con TSM, gratis, sé qué se vende hoy. Sin él uso ventas del @VENTAS@.")
-		Z.boton(d, 20, 101, 300, 28, "Mostrame cómo", nil, function()
-			cartel:Hide()
-			T.Abrir()
-		end, 13)
-		Z.boton(d, 380, 101, 110, 28, "Ahora no", nil, function() cartel:Hide() end, 13)
-		cartel:SetScript("OnShow", function(self) A.Ir(self, 0.22, function(t) self:SetAlpha(t) end, A.suave) end)
-		A.AlCerrar(cartel)
-		cartel:Hide()
-	end
-	cartel:Show()
-	cartel.d:Show()
-	Z.sonar("abrir")
-end
-T.Cartel = mostrarCartel
-function T.CartelAbierto() return cartel and cartel:IsShown() and not cartel.yendo and cartel or nil end
-local function puede()
-	return not G.DB.tsmVisto and not G.DB.tsmNo and L.Abierto() and G.R and T.Como() == "falta" and not (G.Tutorial and G.Tutorial.Falta()) and not (G.Autoprueba and G.Autoprueba.Corriendo) and not InCombatLockdown()
-end
-function T.AlAbrir()
-	if G.DB.tsmVisto or G.DB.tsmNo then return end
-	C_Timer.After(1.4, function() -- cuando el libro ya se acomodó, y TSM tuvo tiempo de dar sus datos
-		if not puede() then return end
-		G.DB.tsmVisto = true
-		mostrarCartel()
-	end)
 end

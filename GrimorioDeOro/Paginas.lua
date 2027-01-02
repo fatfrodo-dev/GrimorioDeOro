@@ -222,7 +222,7 @@ local function refrescarInicio(p)
 	-- lo que ya está al día se ve en el pie: acá, solo lo que falta, y adelante de todo porque los consejos salen de ahí
 	local A = {}
 	for _, e in ipairs(G.Juego.Estados()) do
-		if not e.ok and (e.naranja or not e.opcional) then A[#A + 1] = { icono = ICONO_DATO[e.n], t = e.t, d = e.n .. ": clic para ver cómo.", hacer = e.hacer, color = e.naranja and "B24A00" or "A01408" } end
+		if not e.ok and (e.naranja or not e.opcional) then A[#A + 1] = { icono = ICONO_DATO[e.n], t = e.titulo or e.t, d = e.n .. ": clic para ver cómo.", hacer = e.hacer, color = e.naranja and "B24A00" or "A01408" } end
 	end
 	local tsm = G.Tsm.Aviso()
 	if tsm then table.insert(A, 1, tsm) end
@@ -259,7 +259,8 @@ local function refrescarInicio(p)
 		end
 	end
 	p.sinProf:SetShown(#R.prof == 0)
-	p.xp:Poner(R.P.nivel, R.P.xp, R.P.xpMax)
+	p.xp:SetShown((R.P.xpMax or 0) > 0) -- en el nivel máximo no queda nada que llenar
+	if p.xp:IsShown() then p.xp:Poner(R.P.nivel, R.P.xp, R.P.xpMax) end
 end
 L.Pagina("Inicio", hacerInicio, refrescarInicio)
 

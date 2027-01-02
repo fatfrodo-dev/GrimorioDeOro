@@ -152,14 +152,19 @@ function Q.Pieza(m)
 	local _, rinde = G.Contra(m)
 	if rinde then L[#L + 1] = { icono = "INV_Misc_Spyglass_03", t = "Contra la tuya", d = m.p.hueco == 16 and m.ranura == 16 and E.puesto[17] and E.puesto[17].id and "Reemplaza lo que llevás en las dos manos." or "Cuánto más rinde esta para vos.", val = (G.CuantoDe(m)) } end
 	if m.pega and not (m.vacio and m.ranura ~= 17) then
-		L[#L + 1] = { icono = "INV_Sword_27", t = "Tu daño total", d = "Cuánto más pegás contando todo lo que hacés, no solo el arma.", val = "cerca de " .. math.floor(m.pega * 100 + 0.5) .. "%" }
+		L[#L + 1] = { icono = "INV_Sword_27", t = "Tu daño", d = "Cuánto sube contando todo lo que hacés, no solo el arma.", val = "cerca de " .. math.floor(m.pega * 100 + 0.5) .. "%" }
 		local a, b = x.vel, v and v.pieza and v.pieza.vel
-		if a and b and b > 0 and math.abs(a - b) >= 0.2 then L[#L + 1] = { icono = "INV_Misc_PocketWatch_01", t = "Velocidad", d = a > b and "Es más lenta: cada golpe pega más fuerte." or "Es más rápida: cada golpe pega menos.", val = (string.format("%.1f", a):gsub("%.", ",")) } end
+		if a and b and b > 0 and math.abs(a - b) >= 0.2 then L[#L + 1] = { icono = "INV_Misc_PocketWatch_01", t = "Velocidad", d = a > b and "Es más lenta: pega más fuerte, pero menos seguido." or "Es más rápida: pega más suave, pero más seguido.", val = (string.format("%.1f", a):gsub("%.", ",")) } end
+	end
+	-- el talento tuyo que más cambia esta comparación, si hay uno
+	L[#L + 1] = G.RenglonTalento(m, v, E.rama.peso)
+	if v and v.st and (v.st.enc or v.st.salta) then
+		L[#L + 1] = { icono = "INV_Enchant_ShardBrilliantSmall", t = "El encantamiento de la tuya", d = v.st.enc and "Lo conté: si cambiás de arma, lo perdés." or "Salta al pegar y el juego no dice cada cuánto: no lo conté.", val = v.st.enc and "+" .. v.st.enc .. " de daño" or "", tono = Z.TINTA }
 	end
 	for k, c in ipairs(G.Cambios(x.st, v and v.st, E.rama.peso)) do
 		if k <= 5 then L[#L + 1] = { icono = c.sube and "Spell_ChargePositive" or "Spell_ChargeNegative", t = c.t, d = c.tope and "Ya llegaste al tope: casi no te suma." or c.sube and "Lo ganás." or "Lo perdés.", val = "" } end
 	end
-	L[#L + 1] = { icono = "INV_Misc_Book_11", t = "Tu estilo de juego", d = "Le doy más valor a lo que más le sirve a " .. E.rama.nombre .. (E.rama.peso.subiendo and " mientras sube de nivel." or "."), val = "" }
+	L[#L + 1] = { icono = "INV_Misc_Book_11", t = "Tu estilo de juego", d = "Vale más lo que le sirve a " .. E.rama.nombre .. (E.rama.peso.subiendo and " al subir de nivel." or "."), val = "" }
 	if m.pierde and G.NombreNumero[m.pierde] then L[#L + 1] = { icono = "Spell_ChargeNegative", t = "Lo que perdés pesa", d = G.NombreNumero[m.pierde] .. " es importante: las mejoras menores cuentan la mitad.", val = "" } end
 	if x.estimado and not m.luego then L[#L + 1] = { icono = "INV_Misc_PocketWatch_01", t = "Nivel que pide", d = "Es un cálculo mío: puede variar un poco. Miralo en el objeto.", val = "cerca de " .. x.req } end
 	local a = m.camino

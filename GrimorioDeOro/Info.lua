@@ -9,11 +9,11 @@ local I = "Interface\\Icons\\"
 G.PROBADO = "1.60.1" -- la versión del juego con la que se probó este libro: cambiarla después de probarlo con otra
 local FECHA = "2 de enero de 2027" -- la de esta versión: cambiarla con cada una
 local NUEVO = {
-	"Las seis ciudades por dentro del mapa, con el camino por las calles.",
-	"Fabricá para vender con su boleta: qué tenés y qué te falta comprar.",
-	"Todos los jefes de mazmorra, con su retrato y lo que sueltan.",
-	"Los consejos de equipo, con números nuevos hechos para Forever.",
-	"Cómo poner las ventas al día, paso a paso: tocá \"Ventas\", al pie.",
+	"El mapa, redibujado con el doble de detalle: acercate mucho más.",
+	"Barcos, zepelines, maestros de vuelo y entradas de mazmorra en el mapa.",
+	"Personaje nuevo: con qué profesiones arrancar y quién te las enseña.",
+	"El consejo lee tus talentos. En Mi personaje elegís Solo o En grupo.",
+	"Todos los dibujos del libro, rehechos a tinta.",
 }
 -- {ícono, título, texto, alto}. Lo que suelen avisar otros add-ons (sin relación con Blizzard, marcas, sin garantía) y las normas de uso de marcas de Blizzard.
 local AVISOS = {
@@ -21,16 +21,9 @@ local AVISOS = {
 	{ "INV_Gizmo_02", "Hecho con inteligencia artificial", "Lo diseñó y programó una inteligencia artificial, con las decisiones y las pruebas de Fat Frodø. Puede tener errores.", 68 },
 	{ "INV_Misc_Coin_02", "Los precios cambian", "Salen de tu último escaneo de la subasta. Las ganancias son un cálculo, no una promesa.", 68 },
 	{ "INV_Shield_06", "Lo usás bajo tu propio riesgo", "Antes de vender, comprar o fabricar algo valioso, revisalo dos veces. El autor no se hace responsable del oro ni de los objetos que pierdas. Se ofrece tal como está, sin garantías.", 84 },
-	{ "INV_Box_02", "Tus datos quedan en tu PC", "No envío información a ningún lado. Tampoco vendo ni compro por mi cuenta: siempre pido tu confirmación.", 68 },
+	{ "INV_Box_02", "Tus datos quedan en tu PC", "A otros libros de tu grupo solo les digo mi versión; se apaga en Opciones. Nunca vendo ni compro sin tu confirmación.", 68 },
 	{ "INV_Misc_Note_01", "Sin relación con Blizzard", "Es el proyecto gratuito de un jugador. Blizzard Entertainment no lo hizo, no lo avala ni lo patrocina. World of Warcraft® y Blizzard® son marcas registradas de Blizzard Entertainment, Inc. en EE. UU. y otros países. El arte y los sonidos del juego son suyos.", 100 },
 }
--- Los lugares para hablar con el autor. Cuando existan: poner la dirección en "va" y el botón la muestra para copiar.
--- Donaciones no: las normas de Blizzard no dejan pedirlas dentro del juego (van en la página de descarga).
-local CONTACTO = {
-	{ "INV_Misc_GroupLooking", "Discord", "Próximamente", nil },
-	{ "INV_Letter_15", "Correo", "Próximamente", nil },
-}
-
 local function hacer(p)
 	Z.titulo(p, M, "Ayuda")
 	L.Partes(p, "Info")
@@ -69,16 +62,7 @@ local function hacer(p)
 		en(p, M + 16, 359 + (k - 1) * 15, 12, Z.TINTA, "LEFT", H - 16):SetText(t)
 	end
 
-	Z.titulo(p, M, "Contacto con el autor", 435, 16)
-	for k, c in ipairs(CONTACTO) do
-		local f = Z.marco(p, M + (k - 1) * 232, 459, 218, 35, "FFF3D0", c[4] and 0.5 or 0.25)
-		local i = Z.icono(f, 24, 5.5, 6)
-		i:SetTexture(I .. c[1])
-		i:SetDesaturated(not c[4])
-		en(f, 38, 3, 12, c[4] and Z.VINO or Z.SUAVE, "LEFT", 168):SetText(c[2])
-		en(f, 38, 17, 11, Z.SUAVE, "LEFT", 168):SetText(c[4] or c[3])
-	end
-	Z.boton(p, M, 497, 218, 24, "Reportar un problema", nil, function() G.Reporte.Abrir() end, 12)
+	Z.boton(p, M, 446, 218, 25, "Reportar un problema", nil, function() G.Reporte.Abrir() end, 12)
 
 	Z.titulo(p, D, "Antes de empezar")
 	y = 48

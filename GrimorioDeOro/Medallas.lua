@@ -110,7 +110,7 @@ function Z.medallon(p, x, y, tam, tipo)
 			return dibujar(meta)
 		end
 		dibujar(desde)
-		A.Ir(f, 0.65, function(q) dibujar(desde + (meta - desde) * q) end, nil, espera)
+		A.Ir(f, Z.LLENAR, function(q) dibujar(desde + (meta - desde) * q) end, nil, espera)
 	end
 	function f:Llenar(espera) if meta then llenar(0, espera) end end
 	function f:Poner(cual, parte, numero, de)
@@ -139,7 +139,6 @@ function Z.medallon(p, x, y, tam, tipo)
 	end
 	return f
 end
-Z.TINTE_VERDE = VERDE
 
 -- ---- las paradas de un camino, y la línea de puntadas que las une. x, y: el centro
 function Z.parada(p, x, y, tam)
@@ -387,7 +386,7 @@ function Z.aguja(p, x, y, ancho, alto)
 			A.Cortar(self)
 			return ir(v)
 		end
-		A.Ir(self, 0.25, function(q) ir(mismo + (v - mismo) * q) end, A.suave)
+		A.Ir(self, A.MEDIO, function(q) ir(mismo + (v - mismo) * q) end, A.suave)
 	end
 	return f
 end
@@ -428,7 +427,7 @@ function Z.lamina(p, x, y, w, h, oscura)
 	end
 	local function ir(meta)
 		local desde = cerca
-		if desde ~= meta then A.Ir(f, 0.25, function(q) mirar(desde + (meta - desde) * q) end, A.suave) end
+		if desde ~= meta then A.Ir(f, A.MEDIO, function(q) mirar(desde + (meta - desde) * q) end, A.suave) end
 	end
 	function f:Arte(cual)
 		self.cual = cual

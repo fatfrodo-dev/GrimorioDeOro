@@ -72,7 +72,7 @@ function L.Modelo3D(f, p, x0, x1)
 		if not pasa then
 			if papel == "llega" and f:IsVisible() then
 				local a = f:GetAlpha()
-				A.Ir(f, 0.25, function(q) f:SetAlpha(a + (1 - a) * q) end)
+				A.Ir(f, A.MEDIO, function(q) f:SetAlpha(a + (1 - a) * q) end)
 			else f:SetAlpha(1) end
 			papel = nil
 			return
@@ -156,15 +156,52 @@ local function mostrar(p, si)
 	p.der.recorte:SetShown(si)
 end
 -- Cada página se arma la primera vez que se abre.
+-- Las demás se van armando de fondo y de a pedacitos: cada uno usa unos milisegundos del cuadro y sigue en el próximo, así nada se traba.
+-- Z.respiro() marca dónde se puede cortar (Piezas.lua). Si abren una a medio armar, se termina en el acto.
+local obra, TROZO = nil, 3
+local function hacerPagina(n)
+	local p = lado()
+	p.der, p.Refrescar, p.AlIrse, p.AlLlegar = lado(), COMO[n][2], false, false
+	return p
+end
+local function empezarObra(n)
+	local o = { n = n, p = hacerPagina(n) }
+	o.co = coroutine.create(function()
+		COMO[n][1](o.p)
+		partir(o.p, o.p.der)
+		o.armada = true
+		if not o.ya then o.p.Refrescar(o.p) end -- y se escribe una vez: los renglones también se crean la primera vez
+	end)
+	obra = o
+end
+-- Un pedacito más, o todo lo que falta. Devuelve true cuando la página quedó lista (o hay que armarla de nuevo, de una vez).
+local function seguirObra(todo)
+	local o = obra
+	o.ya = todo -- la abrieron: quien la abre la escribe
+	Z.cortes(o.co, not todo and debugprofilestop() + TROZO or nil)
+	local ok, e = coroutine.resume(o.co)
+	Z.cortes()
+	if ok and coroutine.status(o.co) ~= "dead" then return false end
+	obra = nil
+	if o.armada then paginas[o.n] = o.p
+	else -- no se dejó armar por partes: se descarta, y al abrirla se arma entera
+		mostrar(o.p, false)
+		L.entera = L.entera or {}
+		L.entera[o.n] = tostring(e)
+	end
+	return true
+end
 local function pagina(n)
+	if not paginas[n] and obra and obra.n == n then seguirObra(true) end
 	if not paginas[n] then
-		local p = lado()
-		p.der, p.Refrescar, p.AlIrse, p.AlLlegar, paginas[n] = lado(), COMO[n][2], false, false, p
+		local p = hacerPagina(n)
+		paginas[n] = p
 		probar(n, COMO[n][1], p)
 		probar(n, function() partir(p, p.der) end)
 	end
 	return paginas[n]
 end
+function L.Obra() return obra and obra.n end
 L.PaginaDe = pagina
 
 -- ---- pasar de a una página: se toca la esquina de abajo o el borde de afuera de la hoja, como en los lectores de libros.
@@ -1392,7 +1429,7 @@ local function hacerLibro()
 	-- en la piedra de abajo, como en el registro de misiones: qué tan al día está todo, y el botón de cerrar
 	-- cada dato se toca por su cuenta y muestra cómo ponerlo al día
 	libro.estado = {}
-	for k = 1, 4 do
+	for k = 1, 5 do
 		local b = CreateFrame("Button", nil, libro)
 		b:SetHeight(21)
 		b.t = sombra(texto(b, 12, "C8B080", "LEFT"))
@@ -1416,7 +1453,7 @@ local function hacerLibro()
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			G.CT(e.n)
 			G.CL(e.t, e.ok and 0.4 or 1, e.ok and 0.9 or e.naranja and 0.6 or e.opcional and 0.88 or 0.4, 0.35, true)
-			G.CL(e.ok and "Clic para ver cómo se mantiene al día." or "Clic para ver cómo ponerlo al día.", 0.6, 0.9, 0.6, true)
+			G.CL(e.clic or e.ok and "Clic para ver cómo se mantiene al día." or "Clic para ver cómo ponerlo al día.", 0.6, 0.9, 0.6, true)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1554,12 +1591,27 @@ local function hacerLibro()
 	agarrar()
 	L.Vela()
 
+	libro.armador = CreateFrame("Frame", nil, libro)
+	libro.armador:SetScript("OnUpdate", function(self, dt)
+		if pase or not G.R then return end
+		-- lo que se mueve va primero; si algo no para nunca, a los tres segundos sigue igual
+		if A.Cuantos() > 0 and self.quieto < 3 then self.quieto = self.quieto + dt return end
+		self.espera = self.espera - dt
+		if self.espera > 0 then return end
+		if not obra then
+			local falta
+			for _, x in ipairs(L.ORDEN) do if not paginas[x] and not (L.entera and L.entera[x]) then falta = x break end end
+			if not falta then return self:Hide() end
+			empezarObra(falta)
+		end
+		if seguirObra() then self.espera, self.quieto = 0.15, 0 end
+	end)
 	libro:SetScript("OnShow", function(self)
 		Z.sonar("abrir")
 		visto = {}
 		if G.NoVuelve then G.NoVuelve() end
 		G.Junto.AlAbrir()
-		A.Ir(self, 0.24, function(t) self:SetAlpha(t) end, A.suave)
+		A.Ir(self, A.MEDIO, function(t) self:SetAlpha(t) end, A.suave)
 		G.Ya()
 		-- la primera vez que lo abrís en el día de juego, se abre por la primera hoja, que tiene tu nombre
 		local primera = not guarda.vista and A.Prendido() and not G.DB.sinAnimacion and not (G.Tutorial and G.Tutorial.Falta())
@@ -1567,22 +1619,12 @@ local function hacerLibro()
 		if primera then ponerGuarda() end
 		if not guarda.puesta then L.Estrenar(actual, 0.1) end
 		if G.Tutorial then G.Tutorial.AlAbrir() end
-		G.Tsm.AlAbrir()
 		invitar()
-		-- las demás páginas se arman de a una, sin apuro, para que al pasar varias hojas ya tengan lo suyo
-		local function armar()
-			if not libro:IsVisible() then return end
-			if not pase and G.R then
-				local falta
-				for _, x in ipairs(L.ORDEN) do if not paginas[x] then falta = x break end end
-				if not falta then return end
-				probar(falta, pagina(falta).Refrescar, paginas[falta])
-			end
-			C_Timer.After(0.25, armar)
-		end
-		C_Timer.After(0.6, armar)
+		-- las demás páginas se arman de a una, sin apuro, para que al pasar varias hojas ya tengan lo suyo; nunca mientras algo se mueve
+		libro.armador.espera, libro.armador.quieto = 0.6, 0
+		libro.armador:Show()
 	end)
-	A.AlCerrar(libro, 0.18)
+	A.AlCerrar(libro, A.CORTO)
 	A.Suena(libro, "cerrar")
 	libro:HookScript("OnHide", function()
 		L.Volver()

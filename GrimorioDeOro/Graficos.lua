@@ -210,7 +210,7 @@ local function hacerIzquierda(p)
 			GameTooltip:Show()
 		end)
 		b:SetScript("OnLeave", function(self)
-			A.Ir(self.luz, 0.25, function(t) self.luz:SetAlpha(1 - t) end)
+			A.Ir(self.luz, A.MEDIO, function(t) self.luz:SetAlpha(1 - t) end)
 			p.punto(nil)
 			GameTooltip:Hide()
 		end)
@@ -366,7 +366,7 @@ local function hacerDerecha(p)
 		if p.vistaD ~= "torta" then return end
 		local desde = {}
 		for i = 1, 5 do desde[i] = l.torta.luz[i] or 1 end
-		A.Ir("mirar" .. lado, 0.15, function(t)
+		A.Ir("mirar" .. lado, A.CORTO, function(t)
 			for i = 1, 5 do
 				local v = desde[i] + ((k == nil or i == k) and 1 - desde[i] or 0.4 - desde[i]) * t
 				l.torta.luz[i] = v
@@ -419,7 +419,7 @@ local function rayas(p, V) -- V: { {y, valor}, ... }
 			p.nums[k]:SetPoint("TOPRIGHT", p.graf, "TOPLEFT", X0 - 6, -(v[1] - 6))
 			-- al costado entra un solo número con su moneda: "11,6 oro" en vez de "11 oro 60 platas"
 			local n = math.abs(v[2])
-			p.nums[k]:SetText(v[2] == 0 and "0" or n >= 10000 and n % 10000 ~= 0 and (string.format("%.1f", n / 10000):gsub("%.", ",")) .. cobre(10000):gsub("^1", "") or cobre(v[2]))
+			p.nums[k]:SetText(v[2] == 0 and "0" or (v[2] < 0 and "-" or "") .. (n >= 10000 and n % 10000 ~= 0 and (string.format("%.1f", n / 10000):gsub("%.", ",")) .. cobre(10000):gsub("^1", "") or cobre(n)))
 		end
 	end
 end
@@ -433,7 +433,7 @@ local function dibujarBarras(p, S, mueve)
 	local cero = math.floor(arriba + ne * paso * u + 0.5)
 	local V = {}
 	for k = 1, ne do V[#V + 1] = { cero - k * paso * u, k * paso } end
-	for k = 1, ns do V[#V + 1] = { cero + k * paso * u, k * paso } end
+	for k = 1, ns do V[#V + 1] = { cero + k * paso * u, -k * paso } end
 	rayas(p, V)
 	Z.poner(p.eje, X0 - 4, cero, ANCHO_G + 8, 1)
 	local n = #S
@@ -938,7 +938,7 @@ local function refrescar(p)
 	if otra and hay and not estrena and p.dibujado then -- el gráfico viejo se va de a poco, mientras se dibuja el nuevo
 		local va = vista == "oro" and p.gBarras or p.gLinea
 		va:Show()
-		A.Ir("izquierda vieja", 0.16, function(t) va:SetAlpha(1 - t) end, nil, nil, function()
+		A.Ir("izquierda vieja", A.CORTO, function(t) va:SetAlpha(1 - t) end, nil, nil, function()
 			va:SetAlpha(1)
 			va:SetShown(p.vista == (va == p.gLinea and "oro" or "dias"))
 		end)

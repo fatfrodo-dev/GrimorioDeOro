@@ -19,7 +19,6 @@ local function veta(s)
 	return t[4]:match("^[^.]+") .. ": " .. t[3]
 end
 
-G.Veta = veta
 function G.Pesca(s)
 	local h = G.esHorda
 	return s < 75 and "Las aguas de tu zona de inicio o de tu capital" or s < 150 and (h and "Orgrimmar o Los Baldíos" or "Canales de Ventormenta") or s < 225 and (h and "Laderas de Trabalomas" or "Los Humedales") .. "; con cebo, Arathi o Vega de Tuercespina" or "Tanaris o Feralas, con cebo"
@@ -111,7 +110,7 @@ end
 -- "fabricar Vara de plata", "fundir bronce"
 function G.ParaHacer(r) return r.es:find("^Fundir ") and r.es:gsub("^F", "f") or "fabricar " .. r.es end
 -- el cálculo se reparte en varios cuadros para que el juego no se trabe
-local MILISEGUNDOS = 6
+local MILISEGUNDOS, CERRADO = 6, 3 -- con el libro cerrado estás jugando: menos por cuadro, aunque tarde un rato más
 local trabajo, limite
 local function pausa()
 	if limite and debugprofilestop() > limite then coroutine.yield() end
@@ -119,17 +118,30 @@ end
 -- Repartir el oro entre lo que hay que comprar, para que deje lo más posible. Cada x es { cost, gb, op = { cuántas, ... } }; de cada una se elige una cantidad, o ninguna.
 -- Los costos se redondean para arriba en 400 partes: nunca se pasa de lo que hay. Con las cuentas de los montos más chicos adentro, poner más oro nunca da menos.
 local PARTES = 400
+local HECHAS = setmetatable({}, { __mode = "k" }) -- en una misma cuenta se reparten varios montos entre las mismas cosas: lo ya hecho no se repite
 local function mochila(X, oro)
+	local H = HECHAS[X]
+	if not H then H = {} HECHAS[X] = H end
+	if H[oro] then return H[oro] end
 	local g, elige = {}, {}
 	local u = oro / PARTES
 	for c = 0, PARTES do g[c] = 0 end
 	for k, x in ipairs(X) do
 		local d, n = {}, {}
+		local O, W, B = {}, {}, {} -- las cantidades que entran, cuánto cuesta y cuánto deja cada una
+		for _, q in ipairs(x.op) do
+			local w = math.ceil(q * x.cost / u - 1e-9)
+			if w <= PARTES then O[#O + 1], W[#W + 1], B[#B + 1] = q, w, q * x.gb end
+		end
+		local nO = #O
 		for c = PARTES, 0, -1 do
 			local m = g[c]
-			for _, q in ipairs(x.op) do
-				local w = math.ceil(q * x.cost / u - 1e-9)
-				if w <= c and g[c - w] + q * x.gb > m + 1e-9 then m, n[c] = g[c - w] + q * x.gb, q end
+			for j = 1, nO do
+				local w = W[j]
+				if w <= c then
+					local v = g[c - w] + B[j]
+					if v > m + 1e-9 then m, n[c] = v, O[j] end
+				end
 			end
 			d[c] = m
 		end
@@ -141,6 +153,7 @@ local function mochila(X, oro)
 		local q = elige[k][c] or 0
 		r[k], c = q, c - (q > 0 and math.ceil(q * X[k].cost / u - 1e-9) or 0)
 	end
+	H[oro] = r
 	return r
 end
 local function repartir(X, oro)
@@ -192,7 +205,6 @@ end
 local function suyo(q) return math.min(q.op, q.ra > 0 and q.ra or q.op) end -- lo que vale lo tuyo: lo que te darían, y nunca más que volver a comprarlo
 -- cuánto cobrás por cada vez que la hacés, vendiendo todo. El depósito va aparte: vuelve si se vende.
 local function cobra(r) return r.ver == "Al vendedor" and r.npc or r.sale * (1 - G.Motor.COMISION) end
-G.CobraPor = cobra
 -- La boleta: E en orden, cada una con n. Lo tuyo se reparte en ese orden (lo que usa una receta ya no cuenta para la siguiente); primero lo que sale entero de las bolsas.
 local function boletas(R, E, libre, guarda)
 	local queda, bolsas = setmetatable({}, { __index = function(_, i) return libre(i) end }), {}
@@ -674,11 +686,12 @@ local function calcular()
 	end
 	-- las rutas se calculan al pedirlas y se guardan hasta la próxima cuenta
 	local rutas = {}
+	local corre = pausa -- mientras dura esta cuenta, también las rutas descansan entre cuadro y cuadro; después las pide una página y salen de una vez
 	function R.Ruta(p, hasta, modo, fijo, pocas)
 		if pocas == nil then pocas = G.PJ.pocas[p] or "igual" end
 		local k = p .. hasta .. modo .. (fijo and "f" or tostring(pocas))
 		if not (R.P.prof[p] and R.deProf[p]) then return { pasos = {}, compras = {}, total = 0, recetas = 0, limpio = 0, llega = hasta, veces = 0, verdes = 0 } end
-		rutas[k] = rutas[k] or R.camino(p, hasta, 40, { modo = modo, fuente = G.PJ.fuente, fijo = fijo, pocas = pocas })
+		rutas[k] = rutas[k] or R.camino(p, hasta, 40, { modo = modo, fuente = G.PJ.fuente, fijo = fijo, pocas = pocas, pausa = corre })
 		return rutas[k]
 	end
 	function R.OlvidarRutas() rutas = {} end
@@ -686,11 +699,14 @@ local function calcular()
 	R.plan, R.suma = plan(R, R.prof)
 	R.total = 0
 	for _, v in pairs(R.suma) do R.total = R.total + v end
+	corre = nil
 	return R
 end
 
 cuadro:SetScript("OnUpdate", function(self)
-	limite = debugprofilestop() + (not G.R and G.Libro.Abierto() and 25 or MILISEGUNDOS) -- con el libro abierto y todavía vacío, se apura
+	local abierto = G.Libro.Abierto()
+	if G.R and not abierto and InCombatLockdown() then return end -- en combate y con el libro cerrado espera, igual que una cuenta que todavía no empezó
+	limite = debugprofilestop() + (abierto and (G.R and MILISEGUNDOS or 25) or G.R and CERRADO or MILISEGUNDOS) -- con el libro abierto y todavía vacío, se apura
 	local ok, r = coroutine.resume(trabajo)
 	if ok and coroutine.status(trabajo) ~= "dead" then return end
 	self:Hide()

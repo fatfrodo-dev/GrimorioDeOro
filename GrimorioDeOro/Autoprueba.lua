@@ -12,7 +12,7 @@ local caja, pantalla, marcha, antes, avisado, vistas, enMapa, retratados
 -- Lo que cambió en ESTA versión, por página. true: la página entera. Una lista: solo esas pantallas, por un pedazo de su nombre; con "$" al final, las que terminan ahí; con un número, a lo sumo esa cantidad de fotos.
 -- La portada de cada página va siempre. Además de las páginas: "Carteles" (comparar con el juego), "Mapa" y "Paso" (el cartel del paso terminado).
 -- Se rehace con cada versión, para que saque entre 30 y 70 fotos: pruebas/consejos/cambio.py dice qué falta. Si CAMBIO_DE no es la versión instalada, la corta no se fía y hace la completa.
-Ap.CAMBIO_DE = "0.20.0"
+Ap.CAMBIO_DE = "0.21.0"
 Ap.CAMBIO = {
 	["Inicio"] = {},
 	["Mi personaje"] = { "con luz$", "Más adelante$", { "Mi personaje, bajando", 1 }, ", por qué$", { ", hueco", 4 } },
@@ -114,7 +114,7 @@ local function medir()
 	for _, t in ipairs(T) do
 		local o, s = t.o, t.s
 		local _, tam = o:GetFont()
-		if s:find("%f[%a]nil%f[%A]") or s:find("table: ") or s:find("%%[ds]") or s:find("%-nan") or s:find("%f[%a]inf%f[%A]") or s:find("^%s*×") or s:find("×%s*$") then anotar("TEXTO RARO", s) end
+		if s:find("%f[%a]nil%f[%A]") or s:find("table: ") or s:find("%%[ds]") or s:find("%-nan") or s:find("%f[%a]inf%f[%A]") or s ~= "×" and (s:find("^%s*×") and not s:find("^×%d+$") or s:find("×%s*$")) then anotar("TEXTO RARO", s) end
 		if o:IsTruncated() then anotar("CORTADO", s, tam, o:GetWidth())
 		elseif not o:CanWordWrap() and o.ancho and o:GetUnboundedStringWidth() > o.ancho + 1 then anotar("NO ENTRA", s, tam, o:GetUnboundedStringWidth(), o.ancho) end
 		if o.cuerpo and tam < o.cuerpo - 2.5 and tam < 9.5 then anotar("CHICO", s, tam, o.cuerpo) end
@@ -1006,8 +1006,25 @@ local function recorrido(corta)
 		ver("Mapa, lámina abierta", function() F.Poner(true, nil, true) end, quieta)
 		ver("Mapa, lámina abierta, el continente", function() M.Ir(2430, 940, 0.62, true) end, quieta)
 		ver("Mapa, lámina abierta, el mundo", function() M.Ir(1480, 950, 0.178, true) end, quieta)
-		ver("Mapa, lámina abierta, bien cerca", function() local x, y = M.Lugar(1437, 49.9, 39.4) M.Ir(x, y, 3.2, true) end, quieta)
+		ver("Mapa, lámina abierta, bien cerca", function() local x, y = M.Lugar(1437, 49.9, 39.4) M.Ir(x, y, 6.4, true) end, quieta)
 		F.Poner(false, nil, true)
+		do -- barcos, entradas y maestros de vuelo: que estén, con su nombre en el idioma del juego
+			local Q, hay = G.Puertos, {}
+			for _, q in ipairs(Q.P) do hay[q.que] = (hay[q.que] or 0) + 1 end
+			if not (hay.barco and hay.zepelin and hay.tranvia and hay.entrada and hay.vuelo) then anotar("NO RESPONDE", "los barcos, las entradas o los maestros de vuelo") end
+			local barco, maz
+			for _, q in ipairs(Q.P) do
+				if q.que == "barco" and q.va[1].mapa > 0 and not G.Ciudades.D[q.mapa] then barco = barco or q end
+				if q.que == "entrada" and not G.Ciudades.D[q.mapa] then maz = maz or q end
+			end
+			if barco then
+				ver("Mapa, un barco de cerca", function() M.Ir(barco.x, barco.y, 2.4, true) end, quieta)
+				ver("Mapa, a dónde va el barco", function() Q.Viajar(barco) end, { espera = 5, igual = true, sinPasar = true })
+				if not (Q.volver and Q.volver:IsShown()) then anotar("NO RESPONDE", "el viaje del barco") end
+				Q.Soltar()
+			end
+			if maz then ver("Mapa, la entrada de una mazmorra", function() M.Ir(maz.x, maz.y, 3, true) Q.Ficha(maz) end, { espera = 1.2, igual = true, sinPasar = true }) Q.Cerrar() end
+		end
 		for id, c in pairs(G.Ciudades.D) do -- las ciudades por dentro; una, con la lámina abierta
 			local i = C_Map.GetMapInfo(id)
 			local nombre = i and i.name or id
@@ -1149,7 +1166,7 @@ local function terminar(porque)
 	G.Tooltip.siempre = nil
 	G.Tutorial.Ocultar()
 	G.DB.tutorialVisto = antes.tutorial
-	G.DB.tsmVisto, G.DB.tsmNo = antes.tsm[1], antes.tsm[2]
+	G.DB.tsmNo = antes.tsm
 	for _, f in ipairs(Z.DIALOGOS) do if f ~= Ap.cartel and f:IsVisible() then f:Hide() end end
 	if antes.idioma ~= G.Idioma.Cual() then G.Idioma.Poner(antes.idioma) end
 	for _, k in ipairs(GUARDA) do
@@ -1218,7 +1235,7 @@ function Ap.Empezar(corta)
 	G.DB.autoprueba = caja
 	avisado, vistas, retratados = {}, {}, { cartel = {} }
 	soloEstas = nil
-	antes = { idioma = G.Idioma.Cual(), pagina = L.Actual(), diario = G.DB.diario, escala = G.DB.escala or 1, lugar = G.DB.lugar, tutorial = G.DB.tutorialVisto, tsm = { G.DB.tsmVisto, G.DB.tsmNo }, pj = {}, paginas = {} }
+	antes = { idioma = G.Idioma.Cual(), pagina = L.Actual(), diario = G.DB.diario, escala = G.DB.escala or 1, lugar = G.DB.lugar, tutorial = G.DB.tutorialVisto, tsm = G.DB.tsmNo, pj = {}, paginas = {} }
 	for _, k in ipairs(GUARDA) do antes.pj[k] = type(G.PJ[k]) == "table" and copiar(G.PJ[k]) or G.PJ[k] end
 	for _, n in ipairs(L.ORDEN) do antes.paginas[n] = sueltas(L.PaginaDe(n)) end
 	G.DB.diario = copiar(antes.diario)
