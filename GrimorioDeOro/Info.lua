@@ -7,7 +7,7 @@ local M, D, H = Z.MARGEN, Z.DERECHA, Z.HOJA
 local I = "Interface\\Icons\\"
 
 G.PROBADO = "1.60.1" -- la versión del juego con la que se probó este libro: cambiarla después de probarlo con otra
-local FECHA = "1 de enero de 2027" -- la de esta versión: cambiarla con cada una
+local FECHA = "2 de enero de 2027" -- la de esta versión: cambiarla con cada una
 local NUEVO = {
 	"Cada pieza muestra cuánto mejora, con su número y su barra.",
 	"El mapa plegado ocupa toda la hoja y se pliega más rápido.",
